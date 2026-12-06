@@ -315,7 +315,7 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = try await Self.sendQueued(request)
         } catch {
             if let urlError = error as? URLError, urlError.code == .cancelled {
                 throw CancellationError()
@@ -334,6 +334,22 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
             throw RecommendationClientError.httpStatus(code: http.statusCode, message: message)
         }
         return data
+    }
+
+    /// Envoie la demande, et la remet dans la file quand elle est pleine.
+    ///
+    /// Le serveur fait un calcul à la fois par instance ; les autres demandes
+    /// attendent leur tour. Au bout d'une dizaine de secondes, la file rend
+    /// 429 sans avoir transmis la demande : la renvoyer ne compte rien deux
+    /// fois. Le délai est tiré au hasard, pour que des demandes refusées
+    /// ensemble ne reviennent pas toutes ensemble.
+    private static func sendQueued(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        for attempt in 1...3 {
+            let result = try await URLSession.shared.data(for: request)
+            guard (result.1 as? HTTPURLResponse)?.statusCode == 429 else { return result }
+            try await Task.sleep(for: .seconds(Double(attempt) * .random(in: 0.5...1.5)))
+        }
+        return try await URLSession.shared.data(for: request)
     }
 
     private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
