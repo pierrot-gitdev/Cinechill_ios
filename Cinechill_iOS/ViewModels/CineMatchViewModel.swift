@@ -484,21 +484,19 @@ final class CineMatchViewModel {
         replaceOutcome = nil
     }
 
-    /// « Pas celui-là ». Le refus part au serveur tout de suite, sans être
-    /// attendu : c'est le refus d'un film précis, dans cette séance, et il
-    /// compte même si l'on ne remplace rien. Revenir dessus (« Je le garde,
-    /// en fait ») ne l'efface pas : l'hésitation reste un signal.
-    /// « Pas celui-là », avec sa raison en un toucher. La raison part tout de
-    /// suite : le remplacement qui suit la relit dans le journal de la soirée,
-    /// et remplace aussi les films gardés qu'elle écarte.
+    /// « Pas celui-là », avec sa raison en un toucher. Le refus part au serveur
+    /// tout de suite, sans être attendu : il compte même si l'on ne remplace
+    /// rien. Le remplacement qui suit porte la raison lui aussi, et remplace
+    /// les films gardés qu'elle écarte.
     func markRefused(_ film: CineMatchFilm, reason: CineMatchRefusalReason?) {
         guard step == .five, films.contains(where: { $0.id == film.id }) else { return }
         marks[film.id] = .refused
+        refusalReasons[film.id] = reason
         replaceOutcome = nil
         let client = client
         let format = format
         let evening = eveningID
-        Task {
+        sendRefusal {
             try? await client.recordPass(tmdbID: film.id, reason: reason, format: format, evening: evening)
         }
     }
@@ -508,12 +506,28 @@ final class CineMatchViewModel {
     func unmark(_ film: CineMatchFilm) {
         let wasRefused = marks[film.id] == .refused
         marks[film.id] = nil
+        refusalReasons[film.id] = nil
         replaceOutcome = nil
         guard wasRefused else { return }
         let client = client
         let format = format
         let evening = eveningID
-        Task { try? await client.recordUnpass(tmdbID: film.id, format: format, evening: evening) }
+        sendRefusal { try? await client.recordUnpass(tmdbID: film.id, format: format, evening: evening) }
+    }
+
+    /// La raison de chaque film écarté, tant qu'il n'est pas remplacé.
+    private var refusalReasons: [Int: CineMatchRefusalReason] = [:]
+    /// Le dernier envoi d'un refus ou de son retrait.
+    private var refusalSending: Task<Void, Never>?
+
+    /// Les refus et leurs retraits partent l'un après l'autre : « Je le garde,
+    /// en fait », arrivé avant le refus qu'il annule, l'aurait laissé en place.
+    private func sendRefusal(_ send: @escaping () async -> Void) {
+        let previous = refusalSending
+        refusalSending = Task {
+            await previous?.value
+            await send()
+        }
     }
 
     /// « Rien ne me tente » : cinq films montrés, aucun lancé. La soirée le
@@ -568,9 +582,6 @@ final class CineMatchViewModel {
         let marked = films.filter { marks[$0.id] != nil }
         guard !marked.isEmpty else { return }
         let keepIDs = films.filter { marks[$0.id] == nil }.map(\.id)
-        let isKept: (CineMatchFilm, Set<Int>) -> Bool = { [marks] film, dropped in
-            marks[film.id] == nil && !dropped.contains(film.id)
-        }
         let refusedIDs = marked.filter { marks[$0.id] == .refused }.map(\.id)
         let seenIDs = marked.filter { marks[$0.id] != .refused }.map(\.id)
 
@@ -586,26 +597,23 @@ final class CineMatchViewModel {
                 situation: situation, anchorID: fiveAnchorID, secondID: fiveSecondID, facet: fiveFacet,
                 tweak: fiveTweak, style: fiveStyle, format: format,
                 replacing: CineMatchReplacement(
-                    sessionID: sessionID, keepIDs: keepIDs, seenIDs: seenIDs, refusedIDs: refusedIDs
+                    sessionID: sessionID, keepIDs: keepIDs, seenIDs: seenIDs, refusedIDs: refusedIDs,
+                    reasons: refusalReasons.filter { refusedIDs.contains($0.key) }
                 ),
                 evening: eveningID
             )
             guard !Task.isCancelled, step == .five, replaceGeneration == generation else { return }
             // Les films gardés qu'un refus motivé écarte cèdent leur place eux
-            // aussi : « Trop long » ne laisse pas un film plus long encore.
-            let dropped = Set(response.dropped).intersection(keepIDs)
-            var spares = response.films
-                .filter { !keepIDs.contains($0.id) && marks[$0.id] == nil }
-                .makeIterator()
-            var next: [CineMatchFilm] = []
-            var arrived: Set<Int> = []
-            for film in films {
-                if isKept(film, dropped) {
-                    next.append(film)
-                } else if let spare = spares.next() {
-                    next.append(spare)
-                    arrived.insert(spare.id)
-                }
+            // aussi : « Trop long » ne laisse pas un film plus long encore. Les
+            // films marqués sont servis d'abord, et un film gardé ne part que
+            // si un autre prend sa place : personne n'a demandé à le perdre.
+            let markedIDs = marked.map(\.id)
+            let leaving = markedIDs + response.dropped.filter(keepIDs.contains)
+            let spares = response.films.filter { !keepIDs.contains($0.id) && !markedIDs.contains($0.id) }
+            let replacements = Dictionary(zip(leaving, spares), uniquingKeysWith: { first, _ in first })
+            let arrived = Set(replacements.values.map(\.id))
+            let next = films.compactMap { film in
+                replacements[film.id] ?? (markedIDs.contains(film.id) ? nil : film)
             }
             // Plus rien à proposer : on garde la proposition et ses marques,
             // l'écran le dit.
@@ -616,9 +624,10 @@ final class CineMatchViewModel {
             let firstArrival = next.firstIndex { arrived.contains($0.id) }
             films = next
             marks = [:]
+            refusalReasons = [:]
             freshFilmIDs = arrived
             replaceOutcome = .replaced(
-                count: arrived.count, dropped: marked.count + dropped.count - arrived.count, seen: seenIDs.count
+                count: arrived.count, dropped: max(0, marked.count - arrived.count), seen: seenIDs.count
             )
             currentIndex = firstArrival ?? min(currentIndex, next.count - 1)
             queueFiveExposure(films[currentIndex].id)
@@ -753,6 +762,7 @@ final class CineMatchViewModel {
             fiveTweak = tweak
             fiveStyle = style
             marks = [:]
+            refusalReasons = [:]
             freshFilmIDs = []
             replaceOutcome = nil
             widening = response.widening
@@ -883,6 +893,7 @@ final class CineMatchViewModel {
     /// fondu de sortie.
     private func clearFive() {
         marks = [:]
+        refusalReasons = [:]
         freshFilmIDs = []
         replaceOutcome = nil
         isReplacing = false

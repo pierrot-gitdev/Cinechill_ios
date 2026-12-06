@@ -164,6 +164,11 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
                 "refusedIds": replacing.refusedIDs,
             ]
             if let sessionID = replacing.sessionID { replace["sessionId"] = sessionID }
+            if !replacing.reasons.isEmpty {
+                replace["reasons"] = Dictionary(
+                    uniqueKeysWithValues: replacing.reasons.map { (String($0.key), $0.value.rawValue) }
+                )
+            }
             body["replace"] = replace
         }
         let data: Data

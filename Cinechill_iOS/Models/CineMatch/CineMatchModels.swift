@@ -304,6 +304,9 @@ nonisolated struct CineMatchReplacement: Equatable, Sendable {
     let seenIDs: [Int]
     /// Les films écartés (« Pas celui-là »), à remplacer.
     var refusedIDs: [Int] = []
+    /// Pourquoi, pour ceux dont on l'a dit. La demande porte ses raisons : leur
+    /// envoi séparé (`recordPass`) peut arriver après elle.
+    var reasons: [Int: CineMatchRefusalReason] = [:]
 }
 
 nonisolated enum CineMatchExposureKind: String, Sendable {

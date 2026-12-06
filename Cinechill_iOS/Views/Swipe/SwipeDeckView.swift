@@ -103,10 +103,10 @@ struct SwipeDeckView: View {
     /// la carte des goûts n'a pas assez de « oui » pour qu'un « non » corrige
     /// quoi que ce soit.
     private static let deceptionGridMinimumGallery = 30
-    /// Le retard qui fait poser la question : 2 cœurs sur 12, 4 films à revoir
-    /// sur 24.
-    private static let lovedMinimumLag = 2.0 / 12
-    private static let dislikedMinimumLag = 4.0 / 24
+    /// Le retard qui fait poser la question, en part de l'étape : un cœur sur
+    /// six, deux films à revoir sur douze.
+    private static let lovedMinimumLag = 1.0 / 6
+    private static let dislikedMinimumLag = 2.0 / 12
     /// En dessous, la planche aurait trop peu de films à proposer.
     private static let loveGridMinimumEntries = 6
     /// Ce qui s'efface quand un autre compte se connecte : ses paliers fêtés
@@ -1031,10 +1031,12 @@ struct SwipeDeckView: View {
 
         // Une page de déceptions fait avancer l'étape même vide : rien ne
         // l'espace. Une page de coups de cœur vide n'apporte rien : deux de
-        // suite, la question attend quarante cartes, même près des cent films.
+        // suite, la question attend quarante cartes, même près du but.
         func spacing(_ kind: TasteGridKind) -> Int {
             if kind == .loved, TasteGridSheet.emptyPages(kind) >= 2 { return 40 }
-            return films.count >= 85 ? 10 : 20
+            // Près du but, la question revient plus vite : 85 % de la Porte,
+            // quel que soit le nombre de films qu'elle demande.
+            return pace >= 0.85 ? 10 : 20
         }
         /// Le retard d'une étape de goût, ou `nil` si elle n'est pas à poser.
         func lag(_ kind: TasteGridKind) -> Double? {
