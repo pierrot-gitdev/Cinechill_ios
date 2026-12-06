@@ -150,12 +150,14 @@ struct MainTabView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .background:
+                VisitReporter.appDidEnterBackground()
                 LocalReminders.appDidEnterBackground(
                     door: doorStore.door,
                     doorKnown: doorStore.hasMeasured || DoorState.cached != nil,
                     galleryFilmCount: libraryStore.hasLoadedGalleryOnce ? libraryStore.galleryFilms.count : 0
                 )
             case .active:
+                VisitReporter.appDidBecomeActive()
                 LocalReminders.appDidBecomeActive()
                 // L'avis du lendemain, dans l'app : une fois, à la première
                 // ouverture à partir du lendemain 5 h.

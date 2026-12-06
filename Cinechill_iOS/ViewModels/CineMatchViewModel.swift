@@ -566,11 +566,13 @@ final class CineMatchViewModel {
         }
     }
 
-    /// Le début d'une soirée, une fois par soirée.
+    /// Le début d'une soirée, une fois par soirée. La proposition du jour passe
+    /// aussi par ici : son nom d'écran part avec, pour que les chiffres ne la
+    /// comptent pas comme une soirée.
     private func beginEvening() {
         eveningStarted = true
         eveningClosed = false
-        sendEvening(.start, step: nil)
+        sendEvening(.start, step: step == .daily ? journalStep : nil)
     }
 
     /// Un seul calcul pour tous les films marqués. Les autres gardent leur

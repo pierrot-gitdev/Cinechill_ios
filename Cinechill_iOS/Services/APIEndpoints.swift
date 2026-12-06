@@ -247,6 +247,14 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "searchtitles", queryItems: [])
     }
 
+    // MARK: - Les chiffres de l'app
+
+    /// Une visite. Voir `VisitReporter`.
+    static func recordVisit() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "recordvisit", queryItems: [])
+    }
+
     // MARK: - Les notifications
 
     /// Rattache le jeton FCM de l'appareil au compte, avec la langue de l'app
