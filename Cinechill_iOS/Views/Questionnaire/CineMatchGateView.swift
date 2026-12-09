@@ -81,6 +81,13 @@ struct CineMatchGateView: View {
     /// tait. On ne franchit un seuil qu'une fois, autant le regarder.
     @State private var isOpening = false
     @State private var hasPlayedOpening = false
+    /// Une séquence est en route, du premier battant à `onEnter`. Elle reste
+    /// vraie si la tâche est annulée avant la fin : c'est à quoi la tâche
+    /// suivante reconnaît une ouverture interrompue.
+    @State private var openingInFlight = false
+    /// Le numéro de la séquence en cours. Une tâche annulée ne touche plus à
+    /// l'état si une autre a pris le relais entre-temps.
+    @State private var openingRun = 0
     /// Un toucher pendant la cérémonie la saute, la première fois comme dans sa
     /// version courte.
     @State private var openingSkipped = false
@@ -238,12 +245,19 @@ struct CineMatchGateView: View {
             openProgress = 0
             zoom = 1
             isOpening = false
+            openingInFlight = false
             hasPlayedOpening = false
             openingSkipped = false
             return
         }
+        // Une séquence annulée en route : on repart de la porte close. Selon
+        // l'ordre des réveils, l'ancienne tâche ne l'a pas encore défaite.
+        if openingInFlight { resetOpening() }
         guard !isCelebrating, !hasPlayedOpening, isSelectedTab else { return }
         hasPlayedOpening = true
+        openingInFlight = true
+        openingRun += 1
+        let run = openingRun
 
         guard !reduceMotion else {
             openProgress = 1
@@ -254,14 +268,15 @@ struct CineMatchGateView: View {
             // basculer dans la même image donnerait l'impression d'un écran
             // sauté plutôt que d'un seuil franchi.
             try? await Task.sleep(for: .milliseconds(700))
-            guard !Task.isCancelled else { return }
+            guard shouldContinueOpening(run) else { return }
+            openingInFlight = false
             onEnter()
             return
         }
 
         isOpening = true
         if UserDefaults.standard.bool(forKey: openingPlayedKey) {
-            await playShortOpening()
+            await playShortOpening(run)
             return
         }
         // Vue, même sautée : on a assisté au moment où la porte cède.
@@ -270,11 +285,11 @@ struct CineMatchGateView: View {
         // lui l'ouverture démarre dans le même souffle que l'annonce qui la
         // précède, et les deux se mangent.
         try? await Task.sleep(for: .seconds(Self.openingLeadIn))
-        guard !Task.isCancelled, !openingSkipped else { return }
+        guard shouldContinueOpening(run) else { return }
         Haptics.success()
         withAnimation(.easeInOut(duration: Self.openingDuration)) { openProgress = 1 }
         try? await Task.sleep(for: .seconds(Self.openingDuration))
-        guard !Task.isCancelled, !openingSkipped else { return }
+        guard shouldContinueOpening(run) else { return }
 
         // On entre dans la foulée, sans temps mort : les battants finissent
         // leur course et le pas est déjà engagé. L'accélération fait tout le
@@ -284,24 +299,59 @@ struct CineMatchGateView: View {
             zoom = entry.map { Double($0.zoom) } ?? Self.entryZoom
         }
         try? await Task.sleep(for: .seconds(Self.entryDuration))
-        guard !Task.isCancelled, !openingSkipped else { return }
+        guard shouldContinueOpening(run) else { return }
         isOpening = false
+        openingInFlight = false
         onEnter()
     }
 
     /// Les battants cèdent d'un trait et l'on entre aussitôt : pas de temps
     /// d'arrêt ni d'haptique, ce n'est plus une nouvelle.
-    private func playShortOpening() async {
+    private func playShortOpening(_ run: Int) async {
         withAnimation(.easeOut(duration: Self.shortOpeningDuration)) { openProgress = 1 }
         try? await Task.sleep(for: .seconds(Self.shortOpeningDuration))
-        guard !Task.isCancelled, !openingSkipped else { return }
+        guard shouldContinueOpening(run) else { return }
         withAnimation(.easeIn(duration: Self.shortEntryDuration)) {
             zoom = entry.map { Double($0.zoom) } ?? Self.entryZoom
         }
         try? await Task.sleep(for: .seconds(Self.shortEntryDuration))
-        guard !Task.isCancelled, !openingSkipped else { return }
+        guard shouldContinueOpening(run) else { return }
         isOpening = false
+        openingInFlight = false
         onEnter()
+    }
+
+    /// La séquence peut-elle continuer ?
+    ///
+    /// La tâche s'annule dès que `openingTrigger` change en route : l'onglet
+    /// quitté, ou une célébration d'artéfact rendue par `doorStore.refresh()`
+    /// pendant que les battants tournent. Elle rendait alors la main sans rien
+    /// défaire : `isOpening` restait vrai, l'écran ne répondait plus qu'au
+    /// toucher qui passe l'ouverture, le travelling restait figé sur le salon
+    /// peint, et `hasPlayedOpening` empêchait de la rejouer. L'écran avait
+    /// l'air gelé.
+    ///
+    /// Une séquence annulée remet donc la porte close et la cérémonie à jouer :
+    /// la tâche suivante la reprend (en version courte) quand l'onglet revient
+    /// ou que la célébration se retire.
+    private func shouldContinueOpening(_ run: Int) -> Bool {
+        if openingSkipped || run != openingRun { return false }
+        guard Task.isCancelled else { return true }
+        resetOpening()
+        return false
+    }
+
+    /// La porte close, la cérémonie à rejouer, sans animation.
+    private func resetOpening() {
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            openProgress = 0
+            zoom = 1
+        }
+        isOpening = false
+        openingInFlight = false
+        hasPlayedOpening = false
     }
 
     /// Saute à la fin : battants ouverts, et l'on entre. L'entrée dans
@@ -309,6 +359,7 @@ struct CineMatchGateView: View {
     private func skipOpening() {
         guard isOpening, !openingSkipped else { return }
         openingSkipped = true
+        openingInFlight = false
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) {
@@ -339,16 +390,22 @@ struct CineMatchGateView: View {
                 }
             )
             .aspectRatio(390 / 404, contentMode: .fit)
-            // Mesurée avant l'agrandissement, dont elle est la référence.
+            // `scaleEffect` ne change pas la mise en page : la scène déborde
+            // du cadre en grandissant, ce qui est exactement l'effet cherché.
+            .scaleEffect(zoom, anchor: entry?.anchor ?? Self.vanishingPoint)
+            // Mesurée **par-dessus** l'agrandissement, dont elle est la
+            // référence. Posée en dessous, la mesure globale lisait la scène
+            // agrandie : dès `isOpening` repassé à faux, pendant le fondu
+            // vers l'accueil, elle trouvait un cadre 3,6 fois plus grand,
+            // `DoorEntry` tombait à `nil`, le point fixe sautait et le salon
+            // peint laissait place à un aplat. Au-dessus du `scaleEffect`, le
+            // cadre est celui de la mise en page, que le zoom ne touche pas.
             .onGeometryChange(for: CGRect.self) { geometry in
                 geometry.frame(in: .global)
             } action: { frame in
                 guard !isOpening else { return }
                 sceneFrame = frame
             }
-            // `scaleEffect` ne change pas la mise en page : la scène déborde
-            // du cadre en grandissant, ce qui est exactement l'effet cherché.
-            .scaleEffect(zoom, anchor: entry?.anchor ?? Self.vanishingPoint)
             .frame(maxWidth: .infinity)
             .padding(.top, 104)
 
