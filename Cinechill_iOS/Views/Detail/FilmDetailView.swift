@@ -186,7 +186,7 @@ struct FilmDetailView: View {
                 synopsisSection
 
                 if let cast = detail?.credits?.cast, !cast.isEmpty {
-                    castSection(cast)
+                    DetailCast(cast: cast)
                 }
             }
             .padding(.bottom, 32)
@@ -512,61 +512,6 @@ struct FilmDetailView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 24)
         }
-    }
-
-    // MARK: - Casting
-
-    private func castSection(_ cast: [TMDBDetailCastMember]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PlanEdge().padding(.horizontal, Metrics.margin)
-
-            Text("Casting", bundle: .app)
-                .planLabel()
-                .foregroundStyle(Ink.ink2)
-                .padding(.horizontal, Metrics.margin)
-                .padding(.top, 20)
-                .padding(.bottom, 14)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 14) {
-                    // Par position : un même acteur peut tenir plusieurs rôles.
-                    ForEach(Array(cast.enumerated()), id: \.offset) { _, member in
-                        VStack(spacing: 8) {
-                            Group {
-                                if let url = member.profileURL {
-                                    PosterImageView(url: url)
-                                } else {
-                                    Ink.ground3
-                                }
-                            }
-                            .frame(width: 56, height: 56)
-                            .clipShape(Circle())
-                            .overlay(Circle().strokeBorder(Ink.rule, lineWidth: 1))
-
-                            VStack(spacing: 2) {
-                                Text(member.name)
-                                    .planFont(10.5, weight: .medium)
-                                    .foregroundStyle(Ink.ink)
-                                    .multilineTextAlignment(.center)
-                                    .lineLimit(2)
-
-                                if let character = member.character, !character.isEmpty {
-                                    Text(character)
-                                        .planFont(9.5)
-                                        .foregroundStyle(Ink.ink2)
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(2)
-                                }
-                            }
-                        }
-                        .frame(width: 68)
-                    }
-                }
-                .padding(.horizontal, Metrics.margin)
-            }
-            .scrollClipDisabled()
-        }
-        .padding(.top, 24)
     }
 
     // MARK: - Le plancher de décision

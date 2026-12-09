@@ -1,7 +1,9 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
     " [Créer un compte](cinechill-auth://signup) ?" : {
       "localizations" : {
         "en" : {
@@ -82,7 +84,7 @@
         }
       }
     },
-    "%lld plateformes" : {
+    "%lld films" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -90,13 +92,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld platform"
+                  "value" : "%lld movie"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld platforms"
+                  "value" : "%lld movies"
                 }
               }
             }
@@ -108,13 +110,53 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld plateforme"
+                  "value" : "%lld film"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld plateformes"
+                  "value" : "%lld films"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld séries" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld series"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld series"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld série"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld séries"
                 }
               }
             }
@@ -1014,6 +1056,22 @@
         }
       }
     },
+    "%lld films de ta galerie passés en revue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld movies from your gallery reviewed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld films de ta galerie passés en revue"
+          }
+        }
+      }
+    },
     "%lld films dépassent %@ · Tout voir" : {
       "localizations" : {
         "en" : {
@@ -1186,6 +1244,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld min par épisode"
+          }
+        }
+      }
+    },
+    "%lld plateformes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld platform"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld platforms"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld plateforme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld plateformes"
+                }
+              }
+            }
           }
         }
       }
@@ -1722,6 +1820,22 @@
         }
       }
     },
+    "8 caractères minimum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least 8 characters"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8 caractères minimum"
+          }
+        }
+      }
+    },
     "8 films d'un même réalisateur." : {
       "localizations" : {
         "en" : {
@@ -1818,6 +1932,22 @@
         }
       }
     },
+    "50 films vus pour ouvrir CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "50 movies seen to open CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "50 films vus pour ouvrir CinéMatch"
+          }
+        }
+      }
+    },
     "75 films d'action." : {
       "localizations" : {
         "en" : {
@@ -1878,6 +2008,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "500 films triés dans Découvrir."
+          }
+        }
+      }
+    },
+    "Affiche ses films et ses séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows their movies and series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ses films et ses séries"
+          }
+        }
+      }
+    },
+    "Aucun rôle trouvé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No roles found"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun rôle trouvé"
+          }
+        }
+      }
+    },
+    "Impossible de charger ses films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load their movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger ses films"
+          }
+        }
+      }
+    },
+    "On n'a pas réussi à charger ses films." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load their movies."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas réussi à charger ses films."
+          }
+        }
+      }
+    },
+    "On ne trouve aucun film ni aucune série où %@ a joué." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We can't find any movie or series with %@ in it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne trouve aucun film ni aucune série où %@ a joué."
+          }
+        }
+      }
+    },
+    "Ouvre une série pour ranger ses saisons." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a series to add its seasons."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre une série pour ranger ses saisons."
           }
         }
       }
@@ -2683,6 +2909,22 @@
         }
       }
     },
+    "Aucun coup de cœur ici" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No favorites here"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun coup de cœur ici"
+          }
+        }
+      }
+    },
     "Aucun de ceux-là" : {
       "localizations" : {
         "en" : {
@@ -2907,6 +3149,22 @@
         }
       }
     },
+    "Aucune déception ici" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No letdowns here"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune déception ici"
+          }
+        }
+      }
+    },
     "Aucune notification" : {
       "localizations" : {
         "en" : {
@@ -3063,6 +3321,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avec des genres variés, on voit aussi ce que tu aimes moins."
+          }
+        }
+      }
+    },
+    "Avec les films qui t'ont déçu, on sait ce qu'il ne faut pas te proposer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the movies that let you down, we know what not to suggest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec les films qui t'ont déçu, on sait ce qu'il ne faut pas te proposer."
           }
         }
       }
@@ -3479,6 +3753,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce lien a expiré ou a déjà servi."
+          }
+        }
+      }
+    },
+    "Ce profil n'est pas accessible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This profile isn't available."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce profil n'est pas accessible."
           }
         }
       }
@@ -3979,6 +4269,38 @@
         }
       }
     },
+    "Choisis ce qui compte le plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick what matters most."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis ce qui compte le plus."
+          }
+        }
+      }
+    },
+    "Choisis ce qui doit changer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick what should change."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis ce qui doit changer."
+          }
+        }
+      }
+    },
     "Choisis d'abord un pseudo." : {
       "localizations" : {
         "en" : {
@@ -3991,6 +4313,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis d'abord un pseudo."
+          }
+        }
+      }
+    },
+    "Choisis le plus proche de ton envie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick the closest to what you feel like."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le plus proche de ton envie."
           }
         }
       }
@@ -4075,6 +4413,22 @@
         }
       }
     },
+    "Choisis un genre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a genre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis un genre."
+          }
+        }
+      }
+    },
     "Choisis un pseudo pour qu'on puisse te retrouver." : {
       "localizations" : {
         "en" : {
@@ -4091,6 +4445,22 @@
         }
       }
     },
+    "Choisis un second film, ou garde %@ seul." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a second movie, or keep %@ alone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis un second film, ou garde %@ seul."
+          }
+        }
+      }
+    },
     "Choisis une raison" : {
       "localizations" : {
         "en" : {
@@ -4103,6 +4473,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis une raison"
+          }
+        }
+      }
+    },
+    "Choisis une seconde série, ou garde %@ seule." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a second show, or keep %@ alone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis une seconde série, ou garde %@ seule."
           }
         }
       }
@@ -4312,6 +4698,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comédies"
+          }
+        }
+      }
+    },
+    "Comme %@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like %1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comme %@ : %@"
           }
         }
       }
@@ -4948,6 +5350,22 @@
         }
       }
     },
+    "Déceptions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letdowns"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déceptions"
+          }
+        }
+      }
+    },
     "Découvrir" : {
       "localizations" : {
         "en" : {
@@ -5236,6 +5654,22 @@
         }
       }
     },
+    "Dire ce qui m'a déçu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell what let me down"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dire ce qui m'a déçu"
+          }
+        }
+      }
+    },
     "Disponible sur %@" : {
       "localizations" : {
         "en" : {
@@ -5264,6 +5698,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Documentaires"
+          }
+        }
+      }
+    },
+    "Données de films fournies par TMDB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movie data provided by TMDB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données de films fournies par TMDB"
           }
         }
       }
@@ -5476,6 +5926,38 @@
         }
       }
     },
+    "Elle m'a plu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I liked it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle m'a plu"
+          }
+        }
+      }
+    },
+    "Elle ne me dit rien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not my thing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle ne me dit rien"
+          }
+        }
+      }
+    },
     "Elle reviendra plus tard" : {
       "localizations" : {
         "en" : {
@@ -5552,6 +6034,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attendant CinéMatch"
+          }
+        }
+      }
+    },
+    "En continuant avec Apple ou Google, tu acceptes les [conditions d'utilisation](%@) et la [politique de confidentialité](%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By continuing with Apple or Google, you accept the [terms of use](%1$@) and the [privacy policy](%2$@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En continuant avec Apple ou Google, tu acceptes les [conditions d'utilisation](%1$@) et la [politique de confidentialité](%2$@)."
           }
         }
       }
@@ -6708,6 +7206,22 @@
         }
       }
     },
+    "Il ne me dit rien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not my thing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ne me dit rien"
+          }
+        }
+      }
+    },
     "Il ne te reste aucun badge à obtenir." : {
       "localizations" : {
         "en" : {
@@ -6864,6 +7378,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger les films"
+          }
+        }
+      }
+    },
+    "Impossible de charger les genres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load genres."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les genres."
           }
         }
       }
@@ -7152,6 +7682,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je l'ai adoré"
+          }
+        }
+      }
+    },
+    "Je l'ai adorée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I loved it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je l'ai adorée"
           }
         }
       }
@@ -7604,6 +8150,22 @@
         }
       }
     },
+    "La série d'hier soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's show"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La série d'hier soir"
+          }
+        }
+      }
+    },
     "La série du jour" : {
       "localizations" : {
         "en" : {
@@ -7776,6 +8338,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le désigne comme le plus sombre."
+          }
+        }
+      }
+    },
+    "Le film d'hier soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night's movie"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le film d'hier soir"
           }
         }
       }
@@ -8212,6 +8790,22 @@
         }
       }
     },
+    "Lesquels n'as-tu pas aimés ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which ones didn't you like?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesquels n'as-tu pas aimés ?"
+          }
+        }
+      }
+    },
     "Liste indisponible" : {
       "localizations" : {
         "en" : {
@@ -8320,6 +8914,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Matrix"
+          }
+        }
+      }
+    },
+    "Merci. On s'en servira pour tes prochaines séries." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thanks. We'll use it for your next shows."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci. On s'en servira pour tes prochaines séries."
           }
         }
       }
@@ -9028,6 +9638,54 @@
         }
       }
     },
+    "On cherche plus court ce soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll look for something shorter tonight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On cherche plus court ce soir"
+          }
+        }
+      }
+    },
+    "On cherche plus de tension ce soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll look for more tension tonight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On cherche plus de tension ce soir"
+          }
+        }
+      }
+    },
+    "On cherche plus léger ce soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll look for something lighter tonight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On cherche plus léger ce soir"
+          }
+        }
+      }
+    },
     "On cherche ta série du jour…" : {
       "localizations" : {
         "en" : {
@@ -9140,6 +9798,38 @@
         }
       }
     },
+    "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We pick based on the movies you've seen. Add 50 to your gallery to unlock CinéMatch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch."
+          }
+        }
+      }
+    },
+    "On écarte ce genre ce soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll skip this genre tonight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On écarte ce genre ce soir"
+          }
+        }
+      }
+    },
     "On effacera ta galerie, ta watchlist et ton profil. Tu ne pourras pas les récupérer." : {
       "localizations" : {
         "en" : {
@@ -9152,6 +9842,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On effacera ta galerie, ta watchlist et ton profil. Tu ne pourras pas les récupérer."
+          }
+        }
+      }
+    },
+    "On en propose une autre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll suggest another one"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On en propose une autre"
           }
         }
       }
@@ -9428,6 +10134,22 @@
         }
       }
     },
+    "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't delete your account. Check your connection and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
     "On n'a pas réussi à charger cette série." : {
       "localizations" : {
         "en" : {
@@ -9488,6 +10210,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On ne leur a rien envoyé."
+          }
+        }
+      }
+    },
+    "On ne te la proposera plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We won't suggest it again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne te la proposera plus"
+          }
+        }
+      }
+    },
+    "On ne te le proposera plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We won't suggest it again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne te le proposera plus"
           }
         }
       }
@@ -10020,6 +10774,54 @@
         }
       }
     },
+    "Pas aimée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't like it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas aimée"
+          }
+        }
+      }
+    },
+    "Pas ce genre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not this genre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas ce genre"
+          }
+        }
+      }
+    },
+    "Pas ce soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not tonight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas ce soir"
+          }
+        }
+      }
+    },
     "Pas celle-là" : {
       "localizations" : {
         "en" : {
@@ -10068,6 +10870,22 @@
         }
       }
     },
+    "Pas commencée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't start it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas commencée"
+          }
+        }
+      }
+    },
     "Pas de connexion internet. Réessaie quand ton téléphone aura du réseau." : {
       "localizations" : {
         "en" : {
@@ -10112,6 +10930,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore de compte ?"
+          }
+        }
+      }
+    },
+    "Pas enregistré" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not saved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas enregistré"
+          }
+        }
+      }
+    },
+    "Pas enregistré. Vérifie ta connexion et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not saved. Check your connection and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas enregistré. Vérifie ta connexion et réessaie."
           }
         }
       }
@@ -10596,6 +11446,22 @@
         }
       }
     },
+    "Plus rien à passer en revue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing left to review"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus rien à passer en revue"
+          }
+        }
+      }
+    },
     "plus sombre" : {
       "localizations" : {
         "en" : {
@@ -10884,6 +11750,22 @@
         }
       }
     },
+    "Pourquoi pas ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why not?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi pas ?"
+          }
+        }
+      }
+    },
     "Précisions" : {
       "localizations" : {
         "en" : {
@@ -10949,6 +11831,7 @@
       }
     },
     "Proche de %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10960,6 +11843,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Proche de %@"
+          }
+        }
+      }
+    },
+    "Proche de %@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close to %1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proche de %@ : %@"
           }
         }
       }
@@ -10976,6 +11875,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Proche de %@ et %@"
+          }
+        }
+      }
+    },
+    "Proche de %@, un de tes coups de cœur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close to %@, one of your favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proche de %@, un de tes coups de cœur"
           }
         }
       }
@@ -11152,6 +12067,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quels films as-tu adorés ?"
+          }
+        }
+      }
+    },
+    "Question %lld sur 4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question %lld of 4"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question %lld sur 4"
           }
         }
       }
@@ -11804,6 +12735,22 @@
         }
       }
     },
+    "Retirer de ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de ta galerie"
+          }
+        }
+      }
+    },
     "Retirer le coup de cœur" : {
       "localizations" : {
         "en" : {
@@ -12024,6 +12971,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ne lui a été envoyé."
+          }
+        }
+      }
+    },
+    "Rien ne me tente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing appeals to me"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne me tente"
           }
         }
       }
@@ -13752,6 +14715,22 @@
         }
       }
     },
+    "Touche ceux qui t'ont déçu. On ne te proposera plus de films comme eux." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the ones that let you down. We won't suggest movies like them anymore."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche ceux qui t'ont déçu. On ne te proposera plus de films comme eux."
+          }
+        }
+      }
+    },
     "Touche deux fois" : {
       "localizations" : {
         "en" : {
@@ -13880,6 +14859,22 @@
         }
       }
     },
+    "Tous les films de ta galerie ont été vus ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every movie in your gallery has been reviewed here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les films de ta galerie ont été vus ici."
+          }
+        }
+      }
+    },
     "Tout décocher" : {
       "localizations" : {
         "en" : {
@@ -13988,6 +14983,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trop de tentatives. Réessaie dans quelques minutes."
+          }
+        }
+      }
+    },
+    "Trop léger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too light"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop léger"
+          }
+        }
+      }
+    },
+    "Trop long" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too long"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop long"
+          }
+        }
+      }
+    },
+    "Trop sombre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too dark"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop sombre"
           }
         }
       }
@@ -14473,6 +15516,22 @@
         }
       }
     },
+    "Tu l'as commencée ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Did you start it?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu l'as commencée ?"
+          }
+        }
+      }
+    },
     "Tu l'as regardé ?" : {
       "localizations" : {
         "en" : {
@@ -14809,6 +15868,22 @@
         }
       }
     },
+    "Tu veux retrouver quoi de %@ ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you want from %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu veux retrouver quoi de %@ ?"
+          }
+        }
+      }
+    },
     "Un autre style" : {
       "localizations" : {
         "en" : {
@@ -14821,6 +15896,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un autre style"
+          }
+        }
+      }
+    },
+    "Un compte existe déjà avec cette adresse. Connecte-toi avec ton mot de passe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An account already exists with this email. Sign in with your password."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un compte existe déjà avec cette adresse. Connecte-toi avec ton mot de passe."
           }
         }
       }
@@ -14853,6 +15944,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un film proche de %@"
+          }
+        }
+      }
+    },
+    "Un film proche de %@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A movie close to %1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un film proche de %@ : %@"
           }
         }
       }
@@ -14921,6 +16028,22 @@
         }
       }
     },
+    "Un peu de tout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bit of everything"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un peu de tout"
+          }
+        }
+      }
+    },
     "Un profil bloqué ne peut plus te suivre ni t'envoyer de films. Le débloquer ne rétablit pas les abonnements." : {
       "localizations" : {
         "en" : {
@@ -14965,6 +16088,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une idée pour ce soir"
+          }
+        }
+      }
+    },
+    "Une majuscule ou un chiffre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An uppercase letter or a number"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une majuscule ou un chiffre"
           }
         }
       }
@@ -15189,6 +16328,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérifie l'orthographe, ou invite cette personne à rejoindre Cinechill."
+          }
+        }
+      }
+    },
+    "Vérifie ta connexion et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie ta connexion et réessaie."
           }
         }
       }
@@ -15565,982 +16720,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Watchlist"
-          }
-        }
-      }
-    },
-    "Ce profil n'est pas accessible." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This profile isn't available."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce profil n'est pas accessible."
-          }
-        }
-      }
-    },
-    "Données de films fournies par TMDB" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movie data provided by TMDB"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Données de films fournies par TMDB"
-          }
-        }
-      }
-    },
-    "Impossible de charger les genres." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load genres."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de charger les genres."
-          }
-        }
-      }
-    },
-    "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We couldn't delete your account. Check your connection and try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie."
-          }
-        }
-      }
-    },
-    "Pas enregistré" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not saved"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas enregistré"
-          }
-        }
-      }
-    },
-    "Pas enregistré. Vérifie ta connexion et réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not saved. Check your connection and try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas enregistré. Vérifie ta connexion et réessaie."
-          }
-        }
-      }
-    },
-    "Retirer de ta galerie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove from your gallery"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retirer de ta galerie"
-          }
-        }
-      }
-    },
-    "Un compte existe déjà avec cette adresse. Connecte-toi avec ton mot de passe." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An account already exists with this email. Sign in with your password."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un compte existe déjà avec cette adresse. Connecte-toi avec ton mot de passe."
-          }
-        }
-      }
-    },
-    "Vérifie ta connexion et réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check your connection and try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vérifie ta connexion et réessaie."
-          }
-        }
-      }
-    },
-    "En continuant avec Apple ou Google, tu acceptes les [conditions d'utilisation](%@) et la [politique de confidentialité](%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By continuing with Apple or Google, you accept the [terms of use](%1$@) and the [privacy policy](%2$@)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En continuant avec Apple ou Google, tu acceptes les [conditions d'utilisation](%1$@) et la [politique de confidentialité](%2$@)."
-          }
-        }
-      }
-    },
-    "8 caractères minimum" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At least 8 characters"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "8 caractères minimum"
-          }
-        }
-      }
-    },
-    "Une majuscule ou un chiffre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An uppercase letter or a number"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une majuscule ou un chiffre"
-          }
-        }
-      }
-    },
-    "%lld films de ta galerie passés en revue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld movies from your gallery reviewed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld films de ta galerie passés en revue"
-          }
-        }
-      }
-    },
-    "Avec les films qui t'ont déçu, on sait ce qu'il ne faut pas te proposer." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With the movies that let you down, we know what not to suggest."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec les films qui t'ont déçu, on sait ce qu'il ne faut pas te proposer."
-          }
-        }
-      }
-    },
-    "Dire ce qui m'a déçu" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tell what let me down"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dire ce qui m'a déçu"
-          }
-        }
-      }
-    },
-    "Déceptions" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letdowns"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déceptions"
-          }
-        }
-      }
-    },
-    "Lesquels n'as-tu pas aimés ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Which ones didn't you like?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lesquels n'as-tu pas aimés ?"
-          }
-        }
-      }
-    },
-    "Plus rien à passer en revue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing left to review"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus rien à passer en revue"
-          }
-        }
-      }
-    },
-    "Touche ceux qui t'ont déçu. On ne te proposera plus de films comme eux." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the ones that let you down. We won't suggest movies like them anymore."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touche ceux qui t'ont déçu. On ne te proposera plus de films comme eux."
-          }
-        }
-      }
-    },
-    "Tous les films de ta galerie ont été vus ici." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every movie in your gallery has been reviewed here."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les films de ta galerie ont été vus ici."
-          }
-        }
-      }
-    },
-    "Aucun coup de cœur ici" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No favorites here"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun coup de cœur ici"
-          }
-        }
-      }
-    },
-    "Aucune déception ici" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No letdowns here"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune déception ici"
-          }
-        }
-      }
-    },
-    "Tu veux retrouver quoi de %@ ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What do you want from %@?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu veux retrouver quoi de %@ ?"
-          }
-        }
-      }
-    },
-    "Choisis ce qui compte le plus." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick what matters most."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis ce qui compte le plus."
-          }
-        }
-      }
-    },
-    "Un peu de tout" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A bit of everything"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un peu de tout"
-          }
-        }
-      }
-    },
-    "Proche de %@ : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close to %1$@: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proche de %@ : %@"
-          }
-        }
-      }
-    },
-    "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We pick based on the movies you've seen. Add 50 to your gallery to unlock CinéMatch."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch."
-          }
-        }
-      }
-    },
-    "50 films vus pour ouvrir CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "50 movies seen to open CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "50 films vus pour ouvrir CinéMatch"
-          }
-        }
-      }
-    },
-    "Question %lld sur 4" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Question %lld of 4"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Question %lld sur 4"
-          }
-        }
-      }
-    },
-    "Choisis un genre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a genre."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis un genre."
-          }
-        }
-      }
-    },
-    "Choisis le plus proche de ton envie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick the closest to what you feel like."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis le plus proche de ton envie."
-          }
-        }
-      }
-    },
-    "Choisis un second film, ou garde %@ seul." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a second movie, or keep %@ alone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis un second film, ou garde %@ seul."
-          }
-        }
-      }
-    },
-    "Choisis une seconde série, ou garde %@ seule." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a second show, or keep %@ alone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis une seconde série, ou garde %@ seule."
-          }
-        }
-      }
-    },
-    "Choisis ce qui doit changer." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick what should change."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis ce qui doit changer."
-          }
-        }
-      }
-    },
-    "Comme %@ : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like %1$@: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comme %@ : %@"
-          }
-        }
-      }
-    },
-    "Proche de %@, un de tes coups de cœur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close to %@, one of your favorites"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proche de %@, un de tes coups de cœur"
-          }
-        }
-      }
-    },
-    "Un film proche de %@ : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A movie close to %1$@: %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un film proche de %@ : %@"
-          }
-        }
-      }
-    },
-    "Rien ne me tente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing appeals to me"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ne me tente"
-          }
-        }
-      }
-    },
-    "Pas ce soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not tonight"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas ce soir"
-          }
-        }
-      }
-    },
-    "On en propose une autre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll suggest another one"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On en propose une autre"
-          }
-        }
-      }
-    },
-    "Elle ne me dit rien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not my thing"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle ne me dit rien"
-          }
-        }
-      }
-    },
-    "On ne te la proposera plus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We won't suggest it again"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On ne te la proposera plus"
-          }
-        }
-      }
-    },
-    "Pas ce genre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not this genre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas ce genre"
-          }
-        }
-      }
-    },
-    "On écarte ce genre ce soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll skip this genre tonight"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On écarte ce genre ce soir"
-          }
-        }
-      }
-    },
-    "Trop sombre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Too dark"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trop sombre"
-          }
-        }
-      }
-    },
-    "On cherche plus léger ce soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll look for something lighter tonight"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On cherche plus léger ce soir"
-          }
-        }
-      }
-    },
-    "Trop léger" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Too light"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trop léger"
-          }
-        }
-      }
-    },
-    "On cherche plus de tension ce soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll look for more tension tonight"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On cherche plus de tension ce soir"
-          }
-        }
-      }
-    },
-    "Trop long" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Too long"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trop long"
-          }
-        }
-      }
-    },
-    "On cherche plus court ce soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll look for something shorter tonight"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On cherche plus court ce soir"
-          }
-        }
-      }
-    },
-    "Il ne me dit rien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not my thing"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il ne me dit rien"
-          }
-        }
-      }
-    },
-    "On ne te le proposera plus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We won't suggest it again"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On ne te le proposera plus"
-          }
-        }
-      }
-    },
-    "Pourquoi pas ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Why not?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pourquoi pas ?"
-          }
-        }
-      }
-    },
-    "Tu l'as commencée ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Did you start it?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu l'as commencée ?"
-          }
-        }
-      }
-    },
-    "Je l'ai adorée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I loved it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je l'ai adorée"
-          }
-        }
-      }
-    },
-    "Elle m'a plu" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I liked it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle m'a plu"
-          }
-        }
-      }
-    },
-    "Pas aimée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Didn't like it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas aimée"
-          }
-        }
-      }
-    },
-    "Pas commencée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Didn't start it"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas commencée"
-          }
-        }
-      }
-    },
-    "Merci. On s'en servira pour tes prochaines séries." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thanks. We'll use it for your next shows."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merci. On s'en servira pour tes prochaines séries."
-          }
-        }
-      }
-    },
-    "La série d'hier soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night's show"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La série d'hier soir"
-          }
-        }
-      }
-    },
-    "Le film d'hier soir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night's movie"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le film d'hier soir"
           }
         }
       }

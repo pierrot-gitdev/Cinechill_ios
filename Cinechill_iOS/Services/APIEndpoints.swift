@@ -31,6 +31,14 @@ enum APIEndpoints {
         ])
     }
 
+    /// Les films et séries où un acteur a joué, ouverts depuis le casting.
+    static func personCredits(id: Int) -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "getpersoncredits", queryItems: [
+            URLQueryItem(name: "id", value: String(id)),
+        ])
+    }
+
     // MARK: - Les séries
 
     static func tvDetails(id: Int) -> URL? {

@@ -75,11 +75,15 @@ struct TMDBWatchProvidersResponse: Decodable, Sendable {
 // MARK: - Detail
 
 struct TMDBDetailCastMember: Decodable, Sendable {
+    /// L'identifiant TMDB de la personne. Le serveur ne l'envoie que depuis
+    /// le 9 décembre 2026 : sans lui, l'acteur ne s'ouvre pas.
+    let id: Int?
     let name: String
     let character: String?
     let profilePath: String?
 
     enum CodingKeys: String, CodingKey {
+        case id
         case name
         case character
         case profilePath = "profile_path"

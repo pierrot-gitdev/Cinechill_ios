@@ -303,9 +303,14 @@ struct DetailSynopsis: View {
     }
 }
 
-/// Le casting, dans le dessin de la fiche film.
+/// Le casting, dans le dessin de la fiche film. Un portrait s'ouvre sur la
+/// filmographie de l'acteur, dans une feuille par-dessus la fiche.
 struct DetailCast: View {
     let cast: [TMDBDetailCastMember]
+
+    @EnvironmentObject private var libraryStore: LibraryStore
+    @EnvironmentObject private var socialStore: SocialStore
+    @State private var openedPerson: CastPerson?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -315,35 +320,18 @@ struct DetailCast: View {
                 HStack(alignment: .top, spacing: 14) {
                     // Par position : un même acteur peut tenir plusieurs rôles.
                     ForEach(Array(cast.enumerated()), id: \.offset) { _, member in
-                        VStack(spacing: 8) {
-                            Group {
-                                if let url = member.profileURL {
-                                    PosterImageView(url: url)
-                                } else {
-                                    Ink.ground3
-                                }
+                        if let id = member.id {
+                            Button {
+                                openedPerson = CastPerson(id: id, name: member.name, profilePath: member.profilePath)
+                            } label: {
+                                portrait(member)
                             }
-                            .frame(width: 56, height: 56)
-                            .clipShape(Circle())
-                            .overlay(Circle().strokeBorder(Ink.rule, lineWidth: 1))
-
-                            VStack(spacing: 2) {
-                                Text(member.name)
-                                    .planFont(10.5, weight: .medium)
-                                    .foregroundStyle(Ink.ink)
-                                    .multilineTextAlignment(.center)
-                                    .lineLimit(2)
-
-                                if let character = member.character, !character.isEmpty {
-                                    Text(character)
-                                        .planFont(9.5)
-                                        .foregroundStyle(Ink.ink2)
-                                        .multilineTextAlignment(.center)
-                                        .lineLimit(2)
-                                }
-                            }
+                            .buttonStyle(PressableScaleStyle(scale: 0.96))
+                            .accessibilityElement(children: .combine)
+                            .accessibilityHint(String(localized: "Affiche ses films et ses séries", bundle: .app))
+                        } else {
+                            portrait(member)
                         }
-                        .frame(width: 68)
                     }
                 }
                 .padding(.horizontal, Metrics.margin)
@@ -351,6 +339,44 @@ struct DetailCast: View {
             .scrollClipDisabled()
         }
         .padding(.top, 24)
+        .sheet(item: $openedPerson) { person in
+            PersonSheet(person: person)
+                .environmentObject(libraryStore)
+                .environmentObject(socialStore)
+        }
+    }
+
+    private func portrait(_ member: TMDBDetailCastMember) -> some View {
+        VStack(spacing: 8) {
+            Group {
+                if let url = member.profileURL {
+                    PosterImageView(url: url)
+                } else {
+                    Ink.ground3
+                }
+            }
+            .frame(width: 56, height: 56)
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(Ink.rule, lineWidth: 1))
+
+            VStack(spacing: 2) {
+                Text(member.name)
+                    .planFont(10.5, weight: .medium)
+                    .foregroundStyle(Ink.ink)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+
+                if let character = member.character, !character.isEmpty {
+                    Text(character)
+                        .planFont(9.5)
+                        .foregroundStyle(Ink.ink2)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .frame(width: 68)
+        .contentShape(Rectangle())
     }
 }
 
