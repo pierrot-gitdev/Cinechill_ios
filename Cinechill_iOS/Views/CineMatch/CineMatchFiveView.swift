@@ -260,7 +260,11 @@ struct CineMatchFiveView: View {
 
                     // Les points suffisent : « 1 sur 5 » disait deux fois la
                     // même chose (épuré le 13 octobre).
-                    if films.count > 1 { dots }
+                    if isTrailerOpen {
+                        trailerClose
+                    } else if films.count > 1 {
+                        dots
+                    }
                 case .five:
                     Spacer(minLength: 0)
                 case .daily:
@@ -275,6 +279,8 @@ struct CineMatchFiveView: View {
                     .foregroundStyle(Ink.ink2)
 
                     Spacer(minLength: 0)
+
+                    if isTrailerOpen { trailerClose }
                 }
             }
             .frame(minHeight: 16)
@@ -354,6 +360,27 @@ struct CineMatchFiveView: View {
         }
         guard let tweak = viewModel.chosenTweak else { return base }
         return base + ", " + tweak.suffix(series: isSeries)
+    }
+
+    /// Ferme la bande-annonce. Dans le bandeau, à la place des points (on ne
+    /// passe pas d'un film à l'autre pendant qu'elle joue) : hors du lecteur
+    /// YouTube, le toucher lui parvient toujours.
+    private var trailerClose: some View {
+        Button {
+            closeTrailer()
+        } label: {
+            FiveCloseGlyph()
+                .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                .foregroundStyle(Ink.ink)
+                .frame(width: 16, height: 16)
+                .frame(width: 44, height: Metrics.control, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.92))
+        // Même cible de 44 pt que la flèche, sans pousser la salle.
+        .padding(.vertical, -14)
+        .transition(.opacity)
+        .accessibilityLabel(String(localized: "Fermer la bande-annonce", bundle: .app))
     }
 
     /// Un point par film ; creux pour un film marqué « déjà vu » ou écarté.
@@ -467,23 +494,11 @@ struct CineMatchFiveView: View {
             widen: widen,
             launch: launch
         ) {
+            // La croix n'est plus posée sur le lecteur : au-dessus du WKWebView,
+            // dans un écran découpé, éclairci et mis à l'échelle, elle ne
+            // recevait pas le toucher. Elle vit dans le bandeau (`trailerClose`).
             if isTrailerOpen, let key = film.trailerKey {
                 CineMatchTrailerPlayer(key: key)
-                    .overlay(alignment: .topTrailing) {
-                        Button {
-                            closeTrailer()
-                        } label: {
-                            FiveCloseGlyph()
-                                .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                                .foregroundStyle(.white)
-                                .frame(width: 16, height: 16)
-                                .frame(width: 44, height: 44)
-                                .background(Color.black.opacity(0.55), in: Circle().inset(by: 8))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PressableScaleStyle(scale: 0.92))
-                        .accessibilityLabel(String(localized: "Fermer la bande-annonce", bundle: .app))
-                    }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -497,6 +512,7 @@ struct CineMatchFiveView: View {
         .accessibilityAction(named: nextLabel) { turn(1) }
         .accessibilityAction(named: previousLabel) { turn(-1) }
         .accessibilityAction(named: String(localized: "Synopsis", bundle: .app)) { openSynopsis(film) }
+        .accessibilityAction(.escape) { closeTrailer() }
     }
 
     /// Un toucher sur la salle : pendant l'entrée, il la passe ; ensuite,

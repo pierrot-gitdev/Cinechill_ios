@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import StoreKit
 
 struct MainTabView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
@@ -11,6 +12,7 @@ struct MainTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(NotificationRouter.self) private var notificationRouter
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
 
     /// Prêtés par `RootView`, qui les a créés bien avant cette vue pour que l'accueil se
     /// charge pendant l'ouverture. Les autres onglets n'étant pas montés au lancement, ils
@@ -164,6 +166,7 @@ struct MainTabView: View {
                 if let item = PendingVerdict.takeDue() {
                     presentNotificationSheet(.verdict(item))
                 }
+                askForReviewIfDue()
             default:
                 break
             }
@@ -335,6 +338,21 @@ struct MainTabView: View {
         notificationSheet = nil
         mountedTabs.insert(tab)
         selectedTab = tab
+    }
+
+    /// L'avis sur l'App Store, une semaine après la création du compte : au
+    /// retour dans l'app, une fois l'écran posé. Jamais par-dessus l'onboarding,
+    /// une autre fenêtre ou une feuille ouverte par une notification ; la
+    /// demande attend alors l'ouverture suivante.
+    private func askForReviewIfDue() {
+        guard AppReviewPrompt.isDue else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard AppReviewPrompt.isDue,
+                  !tour.isRunning, !popupQueue.isBusy, notificationSheet == nil else { return }
+            AppReviewPrompt.markAsked()
+            requestReview()
+        }
     }
 
     /// Une seconde notification touchée pendant qu'une première feuille est
