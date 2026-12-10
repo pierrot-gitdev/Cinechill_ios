@@ -42,7 +42,10 @@ struct ProfileView: View {
                 .padding(.top, 22)
                 .padding(.bottom, 36)
             }
-            .background(PlanGround())
+            // Le fond passe sous l'en-tête : posé sans `ignoresSafeArea`, il
+            // s'arrêtait au bas du plafond, et le fondu du voile laissait voir
+            // le noir du plein écran, une bande sombre entre les deux.
+            .background { PlanGround().ignoresSafeArea() }
             .navigationBarHidden(true)
             .safeAreaInset(edge: .top) { topBar }
             .navigationDestination(for: MediaItem.self) { item in

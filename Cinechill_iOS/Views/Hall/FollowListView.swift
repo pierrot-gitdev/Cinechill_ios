@@ -94,7 +94,7 @@ struct FollowListView: View {
             }
             .padding(.bottom, 30)
         }
-        .background(PlanGround())
+        .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {
             PlanHeader(mode.title) {
                 if !profiles.isEmpty {

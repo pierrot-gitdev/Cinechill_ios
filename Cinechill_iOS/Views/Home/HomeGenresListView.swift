@@ -35,7 +35,7 @@ struct HomeGenresListView: View {
             .padding(.top, 18)
             .padding(.bottom, 28)
         }
-        .background(PlanGround())
+        .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {
             PlanHeader(String(localized: "Parcourir", bundle: .app)) {
                 PlanHeaderCount(value: categories.count.formatted())

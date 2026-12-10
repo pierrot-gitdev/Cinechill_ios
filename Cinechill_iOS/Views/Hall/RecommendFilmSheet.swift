@@ -62,7 +62,7 @@ struct RecommendFilmSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(PlanGround())
+            .background { PlanGround().ignoresSafeArea() }
             .safeAreaInset(edge: .top) {
                 PlanHeader(String(localized: "Recommander un film", bundle: .app), leading: .back)
             }

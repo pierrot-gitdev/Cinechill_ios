@@ -58,7 +58,7 @@ struct CineMatchView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                PlanGround().ignoresSafeArea()
+                PlanGround(tone: .cineMatch).ignoresSafeArea()
                 content
             }
             .navigationBarHidden(true)

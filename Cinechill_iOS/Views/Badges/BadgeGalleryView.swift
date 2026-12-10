@@ -62,7 +62,7 @@ struct BadgeGalleryView: View {
                 }
             }
         }
-        .background(PlanGround())
+        .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {
             PlanHeader(String(localized: "Mes badges", bundle: .app)) {
                 PlanHeaderCount(value: "\(model.unlockedCount.formatted(.number.locale(AppLanguage.current.locale))) / \(model.totalCount.formatted(.number.locale(AppLanguage.current.locale)))")

@@ -54,7 +54,7 @@ struct CineMatchStartView: View {
         .padding(.top, 4)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(PlanGround())
+        .background(PlanGround(tone: .cineMatch))
         .animation(.easeOut(duration: 0.2), value: pageKey)
         .onChange(of: viewModel.step) { _, _ in
             pressedFilmID = nil
@@ -244,7 +244,7 @@ struct CineMatchStartView: View {
                     }
                 }
                 .padding(.top, 6)
-                .background(Ink.ground)
+                .background(CineMatchInk.ground)
             }
         }
         .onAppear { prefetchTilePosters() }
@@ -326,7 +326,7 @@ struct CineMatchStartView: View {
             .padding(.top, 10)
             .padding(.bottom, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Ink.ground2, in: shape)
+            .background(CineMatchInk.ground2, in: shape)
             .overlay(shape.strokeBorder(isPending ? Ink.ink : Ink.ruleSet, lineWidth: 1))
             .contentShape(shape)
             .animation(.easeOut(duration: 0.12), value: isPending)
@@ -420,7 +420,7 @@ struct CineMatchStartView: View {
                             : String(localized: "Pas ceux-là", bundle: .app)
                     )
                     .padding(.top, 6)
-                    .background(Ink.ground)
+                    .background(CineMatchInk.ground)
                 }
             }
             .onAppear { prefetchStarterPosters() }
@@ -510,7 +510,7 @@ struct CineMatchStartView: View {
                         if isWaiting {
                             CinechillSpinner(size: 18)
                                 .frame(width: 34, height: 34)
-                                .background(Ink.ground.opacity(0.8), in: Circle())
+                                .background(CineMatchInk.ground.opacity(0.8), in: Circle())
                                 .transition(.opacity)
                         }
                     }
@@ -565,7 +565,7 @@ struct CineMatchStartView: View {
                 }
                 .disabled(pressedFilmID != nil)
                 .padding(.top, 6)
-                .background(Ink.ground)
+                .background(CineMatchInk.ground)
             }
             .onAppear { PosterImageCache.shared.prefetch(near.films.map(\.posterURL)) }
         }
@@ -688,11 +688,11 @@ struct CineMatchStartView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .planFont(15, weight: .medium)
-                    .foregroundStyle(isOn ? Ink.ground : Ink.ink)
+                    .foregroundStyle(isOn ? CineMatchInk.ground : Ink.ink)
                 if let detail {
                     Text(detail)
                         .planFont(12)
-                        .foregroundStyle(isOn ? Ink.ground.opacity(0.62) : Ink.ink2)
+                        .foregroundStyle(isOn ? CineMatchInk.ground.opacity(0.62) : Ink.ink2)
                 }
             }
             .multilineTextAlignment(.leading)
@@ -701,7 +701,7 @@ struct CineMatchStartView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: 56)
-            .background(isOn ? Ink.ink : Ink.ground2, in: shape)
+            .background(isOn ? Ink.ink : CineMatchInk.ground2, in: shape)
             .overlay(shape.strokeBorder(isOn ? Ink.ink : Ink.ruleSet, lineWidth: 1))
             .contentShape(shape)
             .animation(.easeOut(duration: 0.12), value: isOn)

@@ -191,26 +191,28 @@ enum CinechillPalette {
     /// La nuit de l'application : un bleu nuit profond, direction « Faisceau »
     /// (décembre 2026), qui remplace la nuit chaude `#1C1A15`.
     ///
-    /// Elle est à **3,7 de clarté perçue** (L\* CIE), aussi sombre que l'ancien
-    /// bleu `#0A0F16` qu'on lisait comme du noir. La différence tient à la lueur
-    /// du fond (`PlanGround`) : forte en haut de l'écran, c'est elle qui dit le
-    /// bleu, et la saturation (59 %) empêche le bas de virer au gris.
+    /// Elle est à **2,8 de clarté perçue** (L\* CIE), plus sombre que l'ancien
+    /// bleu `#0A0F16` qu'on lisait comme du noir. Le 10 décembre 2026, toute la
+    /// nuit est descendue d'un cran et la lueur de deux : l'app se regarde comme
+    /// une salle éteinte, la seule clarté vient du haut de l'écran. C'est la
+    /// lueur du fond (`PlanGround`) qui dit le bleu, et la saturation empêche le
+    /// bas de virer au gris.
     ///
     /// C'est aussi la couleur où finit la lueur : tout ce qui est posé à plat sur
     /// la nuit se confond avec le bas de l'écran.
-    static let night = Color(hex: 0x070D1B)
+    static let night = Color(hex: 0x050A16)
     /// Ce qui est posé sur la nuit : une carte, un champ de saisie, un plancher
     /// de décision.
-    static let nightRaised = Color(hex: 0x0D1628)
+    static let nightRaised = Color(hex: 0x0B1323)
     /// Le seul niveau flottant : l'affiche qui n'a pas encore chargé, la feuille
     /// qui recouvre.
-    static let nightFloat = Color(hex: 0x142038)
-    static let nightMid = Color(hex: 0x060A14)
-    static let nightDeep = Color(hex: 0x04070D)
+    static let nightFloat = Color(hex: 0x111B31)
+    static let nightMid = Color(hex: 0x040810)
+    static let nightDeep = Color(hex: 0x03050A)
     /// La lueur du fond, au plus près du haut de l'écran, puis à mi-course.
     /// Voir `PlanGround`.
-    static let beamCore = Color(hex: 0x1C3158)
-    static let beamMid = Color(hex: 0x0C162C)
+    static let beamCore = Color(hex: 0x142546)
+    static let beamMid = Color(hex: 0x081123)
 
     static let wallHigh = Color(hex: 0xC6D3DF)
     static let wallMid = Color(hex: 0x93A2B1)

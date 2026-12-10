@@ -45,7 +45,7 @@ struct GalleryBandGridView: View {
             .padding(.top, 16)
             .padding(.bottom, 28)
         }
-        .background(PlanGround())
+        .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {
             PlanHeader(band.title) {
                 PlanHeaderCount(value: band.count.formatted(.number.locale(AppLanguage.current.locale)))

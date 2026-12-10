@@ -107,7 +107,7 @@ struct CineMatchGateView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            PlanGround().ignoresSafeArea()
+            PlanGround(tone: .cineMatch).ignoresSafeArea()
 
             doorLayer
             // Le voile ne sert qu'au texte du bas, qui se tait à l'ouverture :
@@ -123,7 +123,8 @@ struct CineMatchGateView: View {
             VStack(alignment: .leading, spacing: 0) {
                 AppHeaderView(
                     title: String(localized: "CinéMatch", bundle: .app),
-                    onProfileTap: onProfileTap
+                    onProfileTap: onProfileTap,
+                    groundTone: .cineMatch
                 )
                 FormatSwitch(isEnabled: !isOpening)
                     .padding(.horizontal, Metrics.margin)
@@ -422,10 +423,10 @@ struct CineMatchGateView: View {
     private var veil: some View {
         LinearGradient(
             stops: [
-                .init(color: Ink.ground.opacity(0), location: 0),
-                .init(color: Ink.ground.opacity(0.6), location: 0.35),
-                .init(color: Ink.ground.opacity(0.96), location: 0.66),
-                .init(color: Ink.ground, location: 1),
+                .init(color: CineMatchInk.ground.opacity(0), location: 0),
+                .init(color: CineMatchInk.ground.opacity(0.6), location: 0.35),
+                .init(color: CineMatchInk.ground.opacity(0.96), location: 0.66),
+                .init(color: CineMatchInk.ground, location: 1),
             ],
             startPoint: .top, endPoint: .bottom
         )
@@ -786,7 +787,7 @@ private struct DoorCanvas: View, Animatable {
             context.fill(
                 Path(ellipseIn: CGRect(x: -20 * s, y: 20 * s, width: 430 * s, height: 500 * s)),
                 with: .radialGradient(
-                    Gradient(colors: [Color(hex: 0x18222E).opacity(0.5), Ink.ground.opacity(0)]),
+                    Gradient(colors: [Color(hex: 0x18222E).opacity(0.5), CineMatchInk.ground.opacity(0)]),
                     center: point(195, 214), startRadius: 0, endRadius: 250 * s
                 )
             )
@@ -812,7 +813,7 @@ private struct DoorCanvas: View, Animatable {
                 context.drawLayer { layer in
                     layer.clip(to: rect(100, 62, 190, 314))
                     guard let entry else {
-                        layer.fill(rect(100, 62, 190, 314), with: .color(Ink.ground))
+                        layer.fill(rect(100, 62, 190, 314), with: .color(CineMatchInk.ground))
                         return
                     }
                     layer.translateBy(x: entry.origin.x, y: entry.origin.y)
@@ -1153,7 +1154,7 @@ private struct DoorArtifactSheet: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 22)
         .padding(.bottom, Metrics.margin)
-        .presentationBackground(Ink.ground)
+        .presentationBackground(CineMatchInk.ground)
     }
 
     /// La jauge tracée de l'app, dans la teinte de l'artéfact : la mesure se
@@ -1279,7 +1280,7 @@ extension DoorArtifactKey: Identifiable {
 
 #Preview("La porte") {
     ZStack {
-        Ink.ground.ignoresSafeArea()
+        CineMatchInk.ground.ignoresSafeArea()
         CineMatchGateView(
             door: .initial,
             isMeasured: false,

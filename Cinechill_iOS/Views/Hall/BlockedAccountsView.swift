@@ -78,7 +78,7 @@ struct BlockedAccountsView: View {
             .padding(.bottom, 30)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(PlanGround())
+        .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {
             PlanHeader(String(localized: "Comptes bloqués", bundle: .app), leading: leading) {
                 if !profiles.isEmpty {

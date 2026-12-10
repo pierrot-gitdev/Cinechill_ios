@@ -103,7 +103,9 @@ struct CineMatchHomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 AppHeaderView(
                     title: String(localized: "CinéMatch", bundle: .app),
-                    onProfileTap: onProfileTap
+                    onProfileTap: onProfileTap,
+                    groundTone: .cineMatch,
+                    showsVeil: false
                 )
                 FormatSwitch(isEnabled: pendingEntry == nil)
                     .padding(.horizontal, Metrics.margin)
@@ -181,7 +183,7 @@ struct CineMatchHomeView: View {
                     }
                 }
             }
-            .background(Ink.ground.opacity(0.72))
+            .background(CineMatchInk.ground.opacity(0.72))
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
@@ -365,7 +367,7 @@ struct CineMatchHomeView: View {
                     .opacity(isOn ? 1 : 0)
                     .offset(x: isOn ? 0 : -4)
             }
-            .foregroundStyle(isOn ? Ink.ground : Self.screenInk.opacity(0.8))
+            .foregroundStyle(isOn ? CineMatchInk.ground : Self.screenInk.opacity(0.8))
             .padding(.horizontal, menu.rowPaddingH)
             .frame(maxWidth: .infinity, minHeight: menu.rowHeight)
             .background(
@@ -449,7 +451,7 @@ private struct EntryLoadingRule: View {
     var body: some View {
         GeometryReader { geometry in
             Rectangle()
-                .fill(Ink.ground.opacity(0.4))
+                .fill(CineMatchInk.ground.opacity(0.4))
                 .frame(width: geometry.size.width * 0.45, height: 2)
                 .offset(x: travel * geometry.size.width)
                 .onAppear {
@@ -479,7 +481,7 @@ private struct ScenarioPlatformLogo: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Ink.ground3)
+                    .background(CineMatchInk.ground3)
             }
         }
         .frame(width: 20, height: 20)
@@ -757,13 +759,32 @@ struct SalonPainter {
         let legH = px(5)
         let floorY = conTop + conH + legH
         let wide = cw + 2 * bleed
-        context.fill(Path(CGRect(x: -bleed, y: -bleed, width: wide, height: floorY + bleed)), with: vertical(0, floorY, [0x1C1A15, 0x24211A]))
-        context.fill(Path(CGRect(x: -bleed, y: floorY, width: wide, height: max(0, ch - floorY) + bleed)), with: vertical(floorY, ch, [0x16140F, 0x0C0B08]))
+        // Le mur est le bleu nuit de CinéMatch (`CineMatchInk.ground`), le sol
+        // un cran dessous. Seuls le mur et le sol ont pris la nuit : le meuble,
+        // la télé et le canapé gardent leurs teintes.
+        context.fill(Path(CGRect(x: -bleed, y: -bleed, width: wide, height: floorY + bleed)), with: .color(CineMatchInk.ground))
+        context.fill(Path(CGRect(x: -bleed, y: floorY, width: wide, height: max(0, ch - floorY) + bleed)), with: vertical(floorY, ch, [0x12161F, 0x0A0C12]))
         let plH = px(7)
-        context.fill(Path(CGRect(x: -bleed, y: floorY - plH, width: wide, height: plH)), with: .color(Color(hex: 0x1A1813)))
-        line(-bleed, floorY - plH + 0.5, cw + bleed, floorY - plH + 0.5, tint(0xD3DAE5, 0.10))
-        // La lumière de l'écran, sur le mur et sur le sol.
-        glow(cw / 2, tt + th / 2, tw * 0.95, th * 1.05, 0x8FB4D8, 0.16)
+        context.fill(Path(CGRect(x: -bleed, y: floorY - plH, width: wide, height: plH)), with: .color(Color(hex: 0x151924)))
+        line(-bleed, floorY - plH + 0.5, cw + bleed, floorY - plH + 0.5, tint(0xD3DAE5, 0.08))
+        // La pièce est dans le noir : l'ombre gagne en s'éloignant de la télé,
+        // les coins tombent presque au noir. Peinte avant les meubles, elle ne
+        // touche que le mur et le sol.
+        let tvCenter = CGPoint(x: cw / 2, y: tt + th / 2)
+        let reach = hypot(cw / 2 + bleed, max(tvCenter.y + bleed, ch + bleed - tvCenter.y))
+        context.fill(
+            Path(CGRect(x: -bleed, y: -bleed, width: wide, height: ch + 2 * bleed)),
+            with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: tint(0x000000, 0), location: 0.22),
+                    .init(color: tint(0x000000, 0.30), location: 0.55),
+                    .init(color: tint(0x000000, 0.58), location: 1),
+                ]),
+                center: tvCenter, startRadius: 0, endRadius: reach
+            )
+        )
+        // La lumière de l'écran, sur le mur et sur le sol : la seule de la pièce.
+        glow(cw / 2, tt + th / 2, tw * 1.05, th * 1.2, 0x8FB4D8, 0.15)
         glow(cw / 2, floorY + px(10), tw * 0.9, px(40), 0x8FB4D8, 0.06)
 
         // Le meuble bas : trois portes, trois poignées, des pieds.
@@ -848,7 +869,7 @@ struct SalonPainter {
             context.draw(
                 Text(verbatim: entry.title(series: series))
                     .font(.system(size: menu.fontSize, weight: isOn ? .semibold : .medium))
-                    .foregroundStyle(isOn ? Ink.ground : ink.opacity(0.8)),
+                    .foregroundStyle(isOn ? CineMatchInk.ground : ink.opacity(0.8)),
                 at: CGPoint(x: row.minX + menu.rowPaddingH, y: row.midY),
                 anchor: .leading
             )
@@ -857,7 +878,7 @@ struct SalonPainter {
                 let box = CGRect(x: row.maxX - menu.rowPaddingH - side, y: row.midY - side / 2, width: side, height: side)
                 context.stroke(
                     EntryChevron().path(in: box),
-                    with: .color(Ink.ground),
+                    with: .color(CineMatchInk.ground),
                     style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)
                 )
             }

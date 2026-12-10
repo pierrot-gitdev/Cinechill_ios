@@ -129,10 +129,10 @@ struct CineMatchSituationSheet: View {
         } action: { inset in
             bottomInset = inset
         }
-        .background(Ink.ground2.ignoresSafeArea())
+        .background(CineMatchInk.ground2.ignoresSafeArea())
         .presentationDetents([.height(contentHeight + bottomInset)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(Ink.ground2)
+        .presentationBackground(CineMatchInk.ground2)
         .task { await loadPlatforms() }
     }
 

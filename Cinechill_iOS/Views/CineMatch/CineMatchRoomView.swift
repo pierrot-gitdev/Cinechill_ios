@@ -262,7 +262,7 @@ struct CineMatchRoomView<Screen: View>: View, Animatable {
                 .foregroundStyle(Ink.ink)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
-                .background(Ink.ground3, in: RoundedRectangle(cornerRadius: 2, style: .continuous))
+                .background(CineMatchInk.ground3, in: RoundedRectangle(cornerRadius: 2, style: .continuous))
                 .padding(10)
                 .transition(.opacity)
                 .accessibilityHidden(true)

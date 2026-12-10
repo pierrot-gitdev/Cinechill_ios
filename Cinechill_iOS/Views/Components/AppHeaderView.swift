@@ -20,6 +20,13 @@ struct AppHeaderView: View {
     /// « Le Seuil », ce libellé est écrit petit et disparaît dès qu'on change d'onglet.
     let title: String
     var onProfileTap: () -> Void
+    /// Le fond du voile. CinéMatch a sa propre nuit : l'en-tête la reprend,
+    /// sinon la lueur bleue de l'app fait une bande au-dessus du salon.
+    var groundTone: PlanGround.Tone = .app
+    /// Sans voile, l'en-tête se pose à même le décor. Le salon de CinéMatch
+    /// s'assombrit vers ses coins : un voile uni y ferait une bande plus claire.
+    /// Rien n'y défile dessous, le voile n'y a rien à cacher.
+    var showsVeil = true
 
     @EnvironmentObject private var profileStore: UserProfileStore
     @EnvironmentObject private var socialStore: SocialStore
@@ -69,18 +76,20 @@ struct AppHeaderView: View {
         .background {
             // Le voile reprend la lueur du fond : uni, il ferait une bande
             // sombre là où l'écran est le plus clair.
-            PlanGround()
-                .mask {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black, location: 0),
-                            .init(color: .black.opacity(0.94), location: 0.7),
-                            .init(color: .clear, location: 1)
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                }
-                .ignoresSafeArea(edges: .top)
+            if showsVeil {
+                PlanGround(tone: groundTone)
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: 0),
+                                .init(color: .black.opacity(0.94), location: 0.7),
+                                .init(color: .clear, location: 1)
+                            ],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
+                    .ignoresSafeArea(edges: .top)
+            }
         }
         .overlay(alignment: .topTrailing) {
             if showNotifications {
@@ -215,7 +224,7 @@ struct AppHeaderView: View {
                 .frame(width: 7, height: 7)
                 .shadow(color: CinechillPalette.light.opacity(0.9), radius: 4)
                 .overlay(
-                    Circle().strokeBorder(Ink.ground, lineWidth: 1.5)
+                    Circle().strokeBorder(groundTone == .cineMatch ? CineMatchInk.ground : Ink.ground, lineWidth: 1.5)
                 )
                 .offset(x: -5, y: 5)
                 .transition(.scale.combined(with: .opacity))

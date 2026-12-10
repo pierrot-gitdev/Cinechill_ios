@@ -35,11 +35,11 @@ import SwiftUI
 enum Ink {
     /// La nuit à plat. Le fond d'un écran entier se peint avec `PlanGround`,
     /// qui finit sur cette couleur.
-    static let ground = CinechillPalette.night          // #070D1B
+    static let ground = CinechillPalette.night          // #050A16
     /// Ce qui est posé sur le fond. Voir `CinechillPalette.nightRaised`.
-    static let ground2 = CinechillPalette.nightRaised   // #0D1628
+    static let ground2 = CinechillPalette.nightRaised   // #0B1323
     /// Le seul niveau flottant. Voir `CinechillPalette.nightFloat`.
-    static let ground3 = CinechillPalette.nightFloat    // #142038
+    static let ground3 = CinechillPalette.nightFloat    // #111B31
 
     /// **Le seul aplat clair de l'interface, et donc l'action principale.**
     /// Rien d'autre ne le porte : une sélection se dit à l'encre, un cran plus
@@ -55,7 +55,7 @@ enum Ink {
     /// Zlokazova & Burmistrov (2017, N = 63) isolent comme le pire, faible
     /// contraste *en polarité négative*, où les scores de lisibilité
     /// s'effondrent plus de trois fois plus vite que sur fond clair. Celle-ci
-    /// tient 6,2:1 sur la nuit, 4,2:1 au plus fort de la lueur. Ce qui portait
+    /// tient 6,4:1 sur la nuit, 4,9:1 au plus fort de la lueur. Ce qui portait
     /// une note de section passe à `ink2`.
     static let ink3 = Color(hex: 0x8593AB)
 
@@ -202,6 +202,22 @@ struct PlanScrim: View {
 
 // MARK: - Le fond
 
+/// La nuit des écrans CinéMatch : le bleu nuit `#1A1F2C`, celui du mur du
+/// salon.
+///
+/// CinéMatch se regarde comme une soirée film dans le noir. Le salon de
+/// l'accueil peint ce mur puis l'assombrit en s'éloignant de la télé, seule
+/// lumière de la pièce (voir `SalonPainter.paint`). Les autres écrans du
+/// parcours reprennent la même nuit, avec la lueur de l'écran venue du haut.
+/// Seuls les écrans du parcours CinéMatch s'en servent.
+enum CineMatchInk {
+    static let ground = Color(hex: 0x1A1F2C)
+    static let ground2 = Color(hex: 0x222837)
+    static let ground3 = Color(hex: 0x2A3142)
+    static let beamCore = Color(hex: 0x222A3B)
+    static let beamMid = Color(hex: 0x1D2331)
+}
+
 /// Le fond d'un écran : la nuit bleue, éclairée par le haut comme une salle
 /// pendant la projection.
 ///
@@ -214,19 +230,42 @@ struct PlanScrim: View {
 /// `Ink.ground` y reste juste.
 ///
 /// Pour un fond d'écran entier : `PlanGround().ignoresSafeArea()`.
+/// Les écrans CinéMatch passent `tone: .cineMatch` (voir `CineMatchInk`).
 struct PlanGround: View {
     /// Au-delà, la nuit à plat.
     static let reach: CGFloat = 520
+
+    enum Tone {
+        /// La nuit bleue de l'application.
+        case app
+        /// La nuit presque noire de CinéMatch.
+        case cineMatch
+    }
+
+    var tone: Tone = .app
+
+    private var stops: [Gradient.Stop] {
+        switch tone {
+        case .app:
+            [
+                .init(color: CinechillPalette.beamCore, location: 0),
+                .init(color: CinechillPalette.beamMid, location: 0.52),
+                .init(color: Ink.ground, location: 1)
+            ]
+        case .cineMatch:
+            [
+                .init(color: CineMatchInk.beamCore, location: 0),
+                .init(color: CineMatchInk.beamMid, location: 0.52),
+                .init(color: CineMatchInk.ground, location: 1)
+            ]
+        }
+    }
 
     var body: some View {
         GeometryReader { proxy in
             let frame = proxy.frame(in: .global)
             RadialGradient(
-                stops: [
-                    .init(color: CinechillPalette.beamCore, location: 0),
-                    .init(color: CinechillPalette.beamMid, location: 0.52),
-                    .init(color: Ink.ground, location: 1)
-                ],
+                stops: stops,
                 // Le haut de l'écran, ramené dans le repère de la vue. Les
                 // vues qui le portent sont centrées, d'où le milieu en largeur.
                 center: UnitPoint(

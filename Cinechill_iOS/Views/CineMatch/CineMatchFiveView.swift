@@ -170,7 +170,7 @@ struct CineMatchFiveView: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(isDark ? Self.night : Ink.ground)
+        .background(isDark ? Self.night : CineMatchInk.ground)
         .sheet(item: $synopsis) { content in
             CineMatchSynopsisSheet(content: content, onClose: { synopsis = nil })
                 .presentationDetents([.medium, .large])
@@ -1616,7 +1616,7 @@ private struct CineMatchSynopsisSheet: View {
             .padding(.bottom, Metrics.margin)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationBackground(Ink.ground2)
+        .presentationBackground(CineMatchInk.ground2)
     }
 }
 
@@ -1701,7 +1701,7 @@ private struct FiveMetaRow: View {
                     .planFont(8, weight: .semibold)
                     .foregroundStyle(Ink.ink2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Ink.ground3)
+                    .background(CineMatchInk.ground3)
             }
         }
         .frame(width: 18, height: 18)
