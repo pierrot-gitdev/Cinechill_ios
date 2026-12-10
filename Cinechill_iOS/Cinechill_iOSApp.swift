@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // fournisseur d'attestation à ce moment-là et ne le relit plus ensuite.
         AppAttestation.install()
         FirebaseApp.configure()
+        CrashReporting.start()
         // Le délégué des notifications se pose avant la fin du lancement : un
         // toucher qui vient de lancer l'app lui est remis tout de suite après.
         UNUserNotificationCenter.current().delegate = NotificationCenterDelegate.shared
