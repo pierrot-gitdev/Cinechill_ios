@@ -173,13 +173,10 @@ struct ReportSheet: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            PlanHeader(String(localized: "Signaler", bundle: .app), leading: .close)
+            // Revenir pendant l'envoi laissait croire que rien n'était parti.
+            PlanHeader(String(localized: "Signaler", bundle: .app), leading: .back)
+                .disabled(isSending || isBlocking)
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        // Une feuille tirée vers le bas pendant l'envoi laissait croire que
-        // rien n'était parti.
-        .interactiveDismissDisabled(isSending || isBlocking)
     }
 
     // MARK: - Le formulaire

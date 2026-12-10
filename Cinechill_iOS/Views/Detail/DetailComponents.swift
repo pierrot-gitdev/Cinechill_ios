@@ -339,7 +339,7 @@ struct DetailCast: View {
             .scrollClipDisabled()
         }
         .padding(.top, 24)
-        .sheet(item: $openedPerson) { person in
+        .fullScreenCover(item: $openedPerson) { person in
             PersonSheet(person: person)
                 .environmentObject(libraryStore)
                 .environmentObject(socialStore)

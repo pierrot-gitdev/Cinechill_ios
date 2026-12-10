@@ -140,16 +140,7 @@ struct ShareStage: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             if !isFinished {
-                Button {
-                    model.cancel()
-                } label: {
-                    Text("Annuler", bundle: .app)
-                        .shareFont(14)
-                        .foregroundStyle(ShareInk.ink2)
-                        .frame(minHeight: ShareMetrics.control)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(SharePressStyle())
+                ShareCloseButton(isBack: model.opensInApp) { model.cancel() }
             }
             Spacer(minLength: 0)
             if model.phase == .choosing, let source = sourceLine {

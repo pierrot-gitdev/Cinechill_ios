@@ -95,11 +95,11 @@ struct PublicProfileView: View {
         .blockConfirmation($pendingBlock) { _ in
             Task { await block() }
         }
-        .sheet(item: $reportSubject) { subject in
+        .fullScreenCover(item: $reportSubject) { subject in
             ReportSheet(subject: subject)
                 .environmentObject(socialStore)
         }
-        .sheet(isPresented: $showsRecommend) {
+        .fullScreenCover(isPresented: $showsRecommend) {
             RecommendFilmSheet(profile: shown) { result in
                 guard !result.isSilent else { return }
                 withAnimation(.easeOut(duration: 0.25)) { outcome = result }

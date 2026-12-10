@@ -104,7 +104,7 @@ struct NotificationsPanel: View {
         .blockConfirmation($pendingBlock) { subject in
             Task { await block(subject) }
         }
-        .sheet(item: $reportSubject) { subject in
+        .fullScreenCover(item: $reportSubject) { subject in
             ReportSheet(subject: subject)
                 .environmentObject(socialStore)
         }

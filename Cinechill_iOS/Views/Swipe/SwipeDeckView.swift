@@ -175,9 +175,9 @@ struct SwipeDeckView: View {
             // La mosaïque attend son tour : derrière la planche des gestes à
             // la première venue, derrière une feuille de saga ouverte.
             //
-            // Celle de départ, juste après l'onboarding, prend tout l'écran :
-            // c'est la suite du parcours, pas une feuille qu'on écarte, et elle
-            // n'a pas de croix. La relance, en plein deck, reste une feuille.
+            // Les deux prennent tout l'écran. Celle de départ, juste après
+            // l'onboarding, n'a pas de retour : c'est la suite du parcours. La
+            // relance, en plein deck, se referme par son retour.
             .fullScreenCover(item: gridBinding(.start), onDismiss: { popupQueue.finish(.startGrid) }) { kind in
                 ProbeGridSheet(kind: kind, excludedIDs: model.knownIDs) { families, ticked in
                     model.gridRequest = nil
@@ -185,7 +185,7 @@ struct SwipeDeckView: View {
                     offerSagasAfterGrid(ticked)
                 }
             }
-            .sheet(item: gridBinding(.relance), onDismiss: { popupQueue.finish(.relanceGrid) }) { kind in
+            .fullScreenCover(item: gridBinding(.relance), onDismiss: { popupQueue.finish(.relanceGrid) }) { kind in
                 ProbeGridSheet(kind: kind, excludedIDs: model.knownIDs) { families, ticked in
                     model.gridRequest = nil
                     model.gridDidFinish(seenFamilies: families)
@@ -194,7 +194,7 @@ struct SwipeDeckView: View {
             }
             // Les coups de cœur attendent leur tour derrière tout le reste :
             // ils ne sont jamais urgents.
-            .sheet(item: loveGridBinding, onDismiss: { popupQueue.finish(.loveGrid) }) { kind in
+            .fullScreenCover(item: loveGridBinding, onDismiss: { popupQueue.finish(.loveGrid) }) { kind in
                 // La même planche que celle de la Porte, en une page : on est
                 // venu balayer.
                 TasteGridSheet(kind: kind, singlePage: true) { _ in

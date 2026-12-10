@@ -72,16 +72,13 @@ struct ProbeGridSheet: View {
                     String(localized: "Lesquels as-tu vus ?", bundle: .app),
                     // La mosaïque de départ ne se ferme pas : « Aucun de
                     // ceux-là » fait avancer, et l'échec garde son « Fermer ».
-                    leading: kind == .start ? .none : .close,
+                    leading: kind == .start ? .none : .back,
                     onLeading: close
                 ) {
                     if let step {
                         PlanHeaderCount(value: step)
                     }
                 }
-                // En feuille, l'en-tête touchait presque le bord du haut. En
-                // plein écran, la zone sûre fait déjà cet écart.
-                .padding(.top, kind == .start ? 0 : 14)
 
                 if isLoading {
                     loadingState
@@ -92,10 +89,6 @@ struct ProbeGridSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
-        // Glisser la feuille vers le bas vaut « passer » : la fermeture passe
-        // par `close`, qui le dit au serveur.
-        .interactiveDismissDisabled()
         .task(id: stage) { await load() }
         .task(id: query) { await search() }
     }

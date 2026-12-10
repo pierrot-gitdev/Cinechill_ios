@@ -28,6 +28,12 @@ enum NotificationSheet: Identifiable, Equatable {
         case .followers: "followers"
         }
     }
+
+    /// L'avis du lendemain s'ouvre en feuille à mi-hauteur ; le reste en
+    /// plein écran.
+    var isQuestion: Bool {
+        if case .verdict = self { true } else { false }
+    }
 }
 
 /// Le contenu de la feuille, dans sa propre pile de navigation : une fiche

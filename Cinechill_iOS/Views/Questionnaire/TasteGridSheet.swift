@@ -78,6 +78,10 @@ struct TasteGridSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Revenir abandonne la sélection en cours, jamais un envoi parti.
+            PlanHeader(artifactKey.displayName, leading: .back, onLeading: { onClose(savedHere) })
+                .disabled(isSaving)
+
             header
 
             if isLoading {
@@ -99,11 +103,6 @@ struct TasteGridSheet: View {
             }
         }
         .background(Ink.ground)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        // Une sélection ne part pas d'un glissement du doigt : elle
-        // s'enregistre, ou se défait.
-        .interactiveDismissDisabled(!selection.isEmpty || isSaving)
         .task { await load() }
     }
 
@@ -178,9 +177,6 @@ struct TasteGridSheet: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(artifactKey.displayName)
-                        .planLabel()
-                        .foregroundStyle(tint)
                     Text(title)
                         .planTitle(24)
                         .foregroundStyle(Ink.ink)
@@ -207,8 +203,7 @@ struct TasteGridSheet: View {
             .padding(.top, 14)
         }
         .padding(.horizontal, Metrics.margin)
-        // Sous la poignée de la feuille, que l'en-tête ne doit pas toucher.
-        .padding(.top, 26)
+        .padding(.top, 16)
         .padding(.bottom, 4)
         .animation(Metrics.shift, value: current)
     }

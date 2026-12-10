@@ -78,7 +78,7 @@ struct WatchlistView: View {
                     .environmentObject(authService)
                     .environmentObject(socialStore)
             }
-            .sheet(item: $videoLink) { request in
+            .fullScreenCover(item: $videoLink) { request in
                 VideoLinkSheet(pastedText: request.pastedText, wallPosters: wallPosters)
             }
             .sheet(isPresented: $showPlatformSheet) {

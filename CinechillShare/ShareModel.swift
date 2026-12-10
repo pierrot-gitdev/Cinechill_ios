@@ -66,6 +66,9 @@ final class ShareModel {
     private let pastedURL: URL?
     private var searchTask: Task<Void, Never>?
     private var sharedURL: URL?
+    /// Ouverte dans l'app, la vue prend tout l'écran et se referme par
+    /// « Retour ». Dans la feuille de partage d'iOS, elle garde « Annuler ».
+    var opensInApp: Bool { onClose != nil }
     private var sharedText: String?
 
     init(context: NSExtensionContext?) {

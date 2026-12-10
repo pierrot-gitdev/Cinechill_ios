@@ -64,15 +64,13 @@ struct RecommendFilmSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Ink.ground)
             .safeAreaInset(edge: .top) {
-                PlanHeader(String(localized: "Recommander un film", bundle: .app), leading: .close)
+                PlanHeader(String(localized: "Recommander un film", bundle: .app), leading: .back)
             }
             .safeAreaInset(edge: .bottom) {
                 if !films.isEmpty { sendBar }
             }
             .toolbar(.hidden, for: .navigationBar)
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
     }
 
     // MARK: - Contenu

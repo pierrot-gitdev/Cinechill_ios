@@ -118,7 +118,18 @@ struct MainTabView: View {
             try? await Task.sleep(for: .seconds(8))
             tourChecked = true
         }
-        .sheet(item: $notificationSheet) { sheet in
+        // Une fiche, un profil, une liste d'abonnés prennent tout l'écran et se
+        // referment par leur retour. L'avis du lendemain reste une feuille à
+        // mi-hauteur : c'est une question, pas une page.
+        .fullScreenCover(item: notificationPageBinding) { sheet in
+            NotificationSheetContent(sheet: sheet)
+                .environmentObject(libraryStore)
+                .environmentObject(socialStore)
+                .environment(catalog)
+                .environment(badgesModel)
+                .environment(doorStore)
+        }
+        .sheet(item: notificationQuestionBinding) { sheet in
             NotificationSheetContent(sheet: sheet)
                 .environmentObject(libraryStore)
                 .environmentObject(socialStore)
@@ -250,6 +261,20 @@ struct MainTabView: View {
     }
 
     /// La demande d'autorisation des notifications, à son tour seulement.
+    private var notificationPageBinding: Binding<NotificationSheet?> {
+        Binding(
+            get: { notificationSheet.flatMap { $0.isQuestion ? nil : $0 } },
+            set: { if $0 == nil { notificationSheet = nil } }
+        )
+    }
+
+    private var notificationQuestionBinding: Binding<NotificationSheet?> {
+        Binding(
+            get: { notificationSheet.flatMap { $0.isQuestion ? $0 : nil } },
+            set: { if $0 == nil { notificationSheet = nil } }
+        )
+    }
+
     private var notificationPromptBinding: Binding<NotificationPermission.Moment?> {
         Binding(
             get: { popupQueue.current == .notificationPrompt ? notificationPermission.pendingPrompt : nil },

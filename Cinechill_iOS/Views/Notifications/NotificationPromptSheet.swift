@@ -324,7 +324,7 @@ struct NotificationProfileView: View {
                 PublicProfileView(profile: profile)
             } else {
                 VStack(spacing: 0) {
-                    PlanHeader("", leading: .close)
+                    PlanHeader("", leading: .back)
                     Spacer(minLength: 0)
                     if let failure {
                         HallEmptyState(

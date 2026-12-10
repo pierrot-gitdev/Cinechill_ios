@@ -75,6 +75,31 @@ struct ShareLight: View {
     }
 }
 
+/// Le bouton qui referme la vue : « Retour » et son chevron dans l'app, où
+/// la vue occupe tout l'écran ; « Annuler » dans la feuille de partage.
+struct ShareCloseButton: View {
+    let isBack: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if isBack {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 15, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                Text(isBack ? String(localized: "Retour", bundle: .app) : String(localized: "Annuler", bundle: .app))
+                    .shareFont(14)
+            }
+            .foregroundStyle(ShareInk.ink2)
+            .frame(minHeight: ShareMetrics.control)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SharePressStyle())
+    }
+}
+
 /// Un appui qui répond tout de suite, sans attendre la fin du geste.
 struct SharePressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

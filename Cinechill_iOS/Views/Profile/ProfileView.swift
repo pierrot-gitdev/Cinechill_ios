@@ -82,7 +82,7 @@ struct ProfileView: View {
     /// Le plafond commun, avec ses deux actions. L'écran avait sa propre barre
     /// translucide, quatrième plafond de l'application pour un seul volume.
     private var topBar: some View {
-        PlanHeader(String(localized: "Profil", bundle: .app), leading: .close) {
+        PlanHeader(String(localized: "Profil", bundle: .app), leading: .back) {
             HStack(spacing: 0) {
                 // La recherche de profils n'a pas de place permanente dans la
                 // navigation : on la trouve là où l'on gère ses relations.

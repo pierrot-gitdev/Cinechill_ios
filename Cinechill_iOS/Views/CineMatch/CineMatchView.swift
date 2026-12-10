@@ -71,7 +71,7 @@ struct CineMatchView: View {
             }
             // Les deux étapes de goût, sur la même planche que Découvrir :
             // elle enchaîne ici les pages jusqu'à l'étape faite.
-            .sheet(item: $tasteGrid, onDismiss: {
+            .fullScreenCover(item: $tasteGrid, onDismiss: {
                 Task { await doorStore.refresh() }
             }) { kind in
                 TasteGridSheet(kind: kind, format: format, onClose: { _ in tasteGrid = nil })

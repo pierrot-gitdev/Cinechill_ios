@@ -68,28 +68,17 @@ struct ShareView: View {
     private var topBar: some View {
         HStack {
             if model.phase == .choosing, !model.resolution.candidates.isEmpty {
-                barButton(String(localized: "Retour", bundle: .app)) {
+                ShareCloseButton(isBack: true) {
                     searchFocused = false
                     model.stopBrowsing()
                 }
             } else {
-                barButton(String(localized: "Annuler", bundle: .app)) { model.cancel() }
+                ShareCloseButton(isBack: model.opensInApp) { model.cancel() }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, ShareMetrics.margin)
         .padding(.top, 6)
-    }
-
-    private func barButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(verbatim: title)
-                .shareFont(14)
-                .foregroundStyle(ShareInk.ink2)
-                .frame(minHeight: ShareMetrics.control)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(SharePressStyle())
     }
 
     // MARK: - La recherche à la main

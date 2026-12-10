@@ -43,8 +43,7 @@ struct PersonSheet: View {
                 Ink.ground.ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    PlanHeader(person.name, leading: .close)
-                        .padding(.top, 14)
+                    PlanHeader(person.name, leading: .back)
 
                     if isLoading {
                         loadingState
@@ -59,7 +58,6 @@ struct PersonSheet: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
-        .presentationDragIndicator(.visible)
         .task { await load() }
     }
 
