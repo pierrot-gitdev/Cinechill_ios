@@ -84,86 +84,6 @@
         }
       }
     },
-    "%lld films" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld movie"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld movies"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld film"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld films"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld séries" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld series"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld series"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld série"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld séries"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     ", dans ta watchlist" : {
       "localizations" : {
         "en" : {
@@ -636,6 +556,22 @@
         }
       }
     },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@, %@, %lld films" : {
       "localizations" : {
         "en" : {
@@ -864,6 +800,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld film dépasse %@ · Tout voir"
+          }
+        }
+      }
+    },
+    "%lld films" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movie"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld movies"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld film"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld films"
+                }
+              }
+            }
           }
         }
       }
@@ -1356,6 +1332,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld saisons en coup de cœur"
+          }
+        }
+      }
+    },
+    "%lld séries" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld series"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld series"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld série"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld séries"
+                }
+              }
+            }
           }
         }
       }
@@ -2012,630 +2028,6 @@
         }
       }
     },
-    "Affiche ses films et ses séries" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows their movies and series"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche ses films et ses séries"
-          }
-        }
-      }
-    },
-    "Ajouter depuis TikTok" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add from TikTok"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter depuis TikTok"
-          }
-        }
-      }
-    },
-    "Ajouter à À voir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter à À voir"
-          }
-        }
-      }
-    },
-    "Ajouté à À voir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Added to Watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouté à À voir"
-          }
-        }
-      }
-    },
-    "Aucun rôle trouvé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No roles found"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun rôle trouvé"
-          }
-        }
-      }
-    },
-    "Aussi dans la vidéo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also in the video"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aussi dans la vidéo"
-          }
-        }
-      }
-    },
-    "Ce lien ne mène pas à TikTok." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This link doesn't lead to TikTok."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce lien ne mène pas à TikTok."
-          }
-        }
-      }
-    },
-    "Ce n'est pas une vidéo TikTok" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This isn't a TikTok video"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce n'est pas une vidéo TikTok"
-          }
-        }
-      }
-    },
-    "Chercher" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chercher"
-          }
-        }
-      }
-    },
-    "Chercher le film" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find the film"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chercher le film"
-          }
-        }
-      }
-    },
-    "Chercher un film" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search for a film"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chercher un film"
-          }
-        }
-      }
-    },
-    "Cité dans la vidéo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentioned in the video"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cité dans la vidéo"
-          }
-        }
-      }
-    },
-    "Colle le lien d'une vidéo pour trouver le film dont elle parle." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste a video link to find the film it talks about."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colle le lien d'une vidéo pour trouver le film dont elle parle."
-          }
-        }
-      }
-    },
-    "Colle le lien d'une vidéo TikTok" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste a TikTok video link"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colle le lien d'une vidéo TikTok"
-          }
-        }
-      }
-    },
-    "Dans TikTok : Partager, puis Copier le lien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In TikTok: Share, then Copy link"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans TikTok : Partager, puis Copier le lien"
-          }
-        }
-      }
-    },
-    "Ignorer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorer"
-          }
-        }
-      }
-    },
-    "Il est déjà dans ta galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It's already in your gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il est déjà dans ta galerie."
-          }
-        }
-      }
-    },
-    "Impossible de charger ses films" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load their movies"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de charger ses films"
-          }
-        }
-      }
-    },
-    "Le met à la place du film proposé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puts it in place of the suggested film."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le met à la place du film proposé."
-          }
-        }
-      }
-    },
-    "Lien de la vidéo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Video link"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lien de la vidéo"
-          }
-        }
-      }
-    },
-    "On a gardé le lien de cette vidéo sur sa fiche." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We kept this video's link on its page."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On a gardé le lien de cette vidéo sur sa fiche."
-          }
-        }
-      }
-    },
-    "On cherche le film" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looking for the film"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On cherche le film"
-          }
-        }
-      }
-    },
-    "On n'a pas pu charger sa galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We couldn't load their gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On n'a pas pu charger sa galerie."
-          }
-        }
-      }
-    },
-    "On n'a pas réussi à charger ses films." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We couldn't load their movies."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On n'a pas réussi à charger ses films."
-          }
-        }
-      }
-    },
-    "On n'a pas trouvé de film dans la vidéo. Tape son titre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We couldn't find a film in the video. Type its title."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On n'a pas trouvé de film dans la vidéo. Tape son titre."
-          }
-        }
-      }
-    },
-    "On ne trouve aucun film ni aucune série où %@ a joué." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We can't find any movie or series with %@ in it."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On ne trouve aucun film ni aucune série où %@ a joué."
-          }
-        }
-      }
-    },
-    "On trouve le film dont elle parle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll find the film it talks about"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On trouve le film dont elle parle"
-          }
-        }
-      }
-    },
-    "Ouvre une série pour ranger ses saisons." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open a series to add its seasons."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre une série pour ranger ses saisons."
-          }
-        }
-      }
-    },
-    "Pour chercher un autre film." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To search for another film."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour chercher un autre film."
-          }
-        }
-      }
-    },
-    "Pour l'instant, on ne lit que les vidéos TikTok." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For now, we can only read TikTok videos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour l'instant, on ne lit que les vidéos TikTok."
-          }
-        }
-      }
-    },
-    "Recommandation refusée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommendation declined"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommandation refusée"
-          }
-        }
-      }
-    },
-    "sa décennie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "their decade"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sa décennie"
-          }
-        }
-      }
-    },
-    "Si c'est une vidéo TikTok, on trouve le film." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If it's a TikTok video, we'll find the film."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si c'est une vidéo TikTok, on trouve le film."
-          }
-        }
-      }
-    },
-    "son genre le plus vu" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "their most watched genre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "son genre le plus vu"
-          }
-        }
-      }
-    },
-    "son meilleur mois" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "their best month"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "son meilleur mois"
-          }
-        }
-      }
-    },
-    "Taper le lien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type the link"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taper le lien"
-          }
-        }
-      }
-    },
-    "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll find it under “Seen on social media”, with the video's link."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo."
-          }
-        }
-      }
-    },
-    "Un lien est copié" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A link is copied"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un lien est copié"
-          }
-        }
-      }
-    },
-    "Voir toute sa galerie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See their whole gallery"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voir toute sa galerie"
-          }
-        }
-      }
-    },
     "À débloquer" : {
       "localizations" : {
         "en" : {
@@ -2941,6 +2333,22 @@
         }
       }
     },
+    "Affiche ses films et ses séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows their movies and series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ses films et ses séries"
+          }
+        }
+      }
+    },
     "Affiché sur ton profil" : {
       "localizations" : {
         "en" : {
@@ -2985,6 +2393,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aide"
+          }
+        }
+      }
+    },
+    "Ajouté à À voir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to Watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté à À voir"
           }
         }
       }
@@ -3037,6 +2461,22 @@
         }
       }
     },
+    "Ajoute ce titre à ta liste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds this title to your list."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute ce titre à ta liste."
+          }
+        }
+      }
+    },
     "Ajoute ceux que tu as déjà vus, en quelques swipes." : {
       "localizations" : {
         "en" : {
@@ -3065,6 +2505,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoute les films que tu as vus pour pouvoir les recommander."
+          }
+        }
+      }
+    },
+    "Ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter"
           }
         }
       }
@@ -3129,6 +2585,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter 1 saison"
+          }
+        }
+      }
+    },
+    "Ajouter à À voir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à À voir"
+          }
+        }
+      }
+    },
+    "Ajouter depuis TikTok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from TikTok"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter depuis TikTok"
           }
         }
       }
@@ -3645,6 +3133,22 @@
         }
       }
     },
+    "Aucun rôle trouvé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No roles found"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun rôle trouvé"
+          }
+        }
+      }
+    },
     "Aucun style à proposer" : {
       "localizations" : {
         "en" : {
@@ -3657,6 +3161,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun style à proposer"
+          }
+        }
+      }
+    },
+    "Aucun titre ne correspond." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No title matches."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun titre ne correspond."
           }
         }
       }
@@ -3753,6 +3273,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune série pour ce soir"
+          }
+        }
+      }
+    },
+    "Aussi dans la vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also in the video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussi dans la vidéo"
           }
         }
       }
@@ -4285,6 +3821,38 @@
         }
       }
     },
+    "Ce lien ne mène pas à TikTok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link doesn't lead to TikTok."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce lien ne mène pas à TikTok."
+          }
+        }
+      }
+    },
+    "Ce n'est pas une vidéo TikTok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn't a TikTok video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n'est pas une vidéo TikTok"
+          }
+        }
+      }
+    },
     "Ce profil n'est pas accessible." : {
       "localizations" : {
         "en" : {
@@ -4685,6 +4253,22 @@
         }
       }
     },
+    "Chercher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher"
+          }
+        }
+      }
+    },
     "Chercher dans ta galerie" : {
       "localizations" : {
         "en" : {
@@ -4717,6 +4301,38 @@
         }
       }
     },
+    "Chercher le film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find the film"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher le film"
+          }
+        }
+      }
+    },
+    "Chercher un film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for a film"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher un film"
+          }
+        }
+      }
+    },
     "Chercher un profil" : {
       "localizations" : {
         "en" : {
@@ -4729,6 +4345,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chercher un profil"
+          }
+        }
+      }
+    },
+    "Chercher un titre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for a title"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher un titre"
           }
         }
       }
@@ -4841,6 +4473,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis d'abord un pseudo."
+          }
+        }
+      }
+    },
+    "Choisis le film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the film"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le film"
           }
         }
       }
@@ -5133,6 +4781,22 @@
         }
       }
     },
+    "Cité dans la vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentioned in the video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cité dans la vidéo"
+          }
+        }
+      }
+    },
     "Coché" : {
       "localizations" : {
         "en" : {
@@ -5177,6 +4841,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cœur d'Acier"
+          }
+        }
+      }
+    },
+    "Colle le lien d'une vidéo pour trouver le film dont elle parle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a video link to find the film it talks about."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle le lien d'une vidéo pour trouver le film dont elle parle."
+          }
+        }
+      }
+    },
+    "Colle le lien d'une vidéo TikTok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a TikTok video link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle le lien d'une vidéo TikTok"
           }
         }
       }
@@ -5418,6 +5114,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirmer"
+          }
+        }
+      }
+    },
+    "Connecte-toi d'abord" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in first"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi d'abord"
           }
         }
       }
@@ -5814,6 +5526,22 @@
         }
       }
     },
+    "Dans TikTok : Partager, puis Copier le lien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In TikTok: Share, then Copy link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans TikTok : Partager, puis Copier le lien"
+          }
+        }
+      }
+    },
     "Déblocage…" : {
       "localizations" : {
         "en" : {
@@ -5938,6 +5666,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà dans ta galerie"
+          }
+        }
+      }
+    },
+    "Déjà dans ta liste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in your list"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà dans ta liste"
           }
         }
       }
@@ -6406,6 +6150,22 @@
         }
       }
     },
+    "Écrit sur la vidéo :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Written on the video:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit sur la vidéo :"
+          }
+        }
+      }
+    },
     "Effacer" : {
       "localizations" : {
         "en" : {
@@ -6754,6 +6514,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer"
+          }
+        }
+      }
+    },
+    "Entendu :" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heard:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendu :"
           }
         }
       }
@@ -7686,6 +7462,22 @@
         }
       }
     },
+    "Ignorer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer"
+          }
+        }
+      }
+    },
     "Il est dans ta liste depuis un moment." : {
       "localizations" : {
         "en" : {
@@ -7698,6 +7490,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il est dans ta liste depuis un moment."
+          }
+        }
+      }
+    },
+    "Il est déjà dans ta galerie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's already in your gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est déjà dans ta galerie."
           }
         }
       }
@@ -7970,6 +7778,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger les séries"
+          }
+        }
+      }
+    },
+    "Impossible de charger ses films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load their movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger ses films"
           }
         }
       }
@@ -8486,6 +8310,22 @@
         }
       }
     },
+    "L'ajout n'a pas marché. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't add it. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ajout n'a pas marché. Réessaie."
+          }
+        }
+      }
+    },
     "L'app" : {
       "localizations" : {
         "en" : {
@@ -8966,6 +8806,22 @@
         }
       }
     },
+    "Le met à la place du film proposé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts it in place of the suggested film."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le met à la place du film proposé."
+          }
+        }
+      }
+    },
     "Le Noctambule" : {
       "localizations" : {
         "en" : {
@@ -9330,6 +9186,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lesquels n'as-tu pas aimés ?"
+          }
+        }
+      }
+    },
+    "Lien de la vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien de la vidéo"
           }
         }
       }
@@ -10134,6 +10006,22 @@
         }
       }
     },
+    "On a gardé le lien de cette vidéo sur sa fiche." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We kept this video's link on its page."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a gardé le lien de cette vidéo sur sa fiche."
+          }
+        }
+      }
+    },
     "On cherche des films proches de %@…" : {
       "localizations" : {
         "en" : {
@@ -10162,6 +10050,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On cherche des séries proches de %@…"
+          }
+        }
+      }
+    },
+    "On cherche le film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for the film"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On cherche le film"
           }
         }
       }
@@ -10534,6 +10438,22 @@
         }
       }
     },
+    "On n'a pas pu charger sa galerie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load their gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu charger sa galerie."
+          }
+        }
+      }
+    },
     "On n'a pas pu charger ses goûts et sa galerie." : {
       "localizations" : {
         "en" : {
@@ -10690,6 +10610,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On n'a pas réussi à charger cette série."
+          }
+        }
+      }
+    },
+    "On n'a pas réussi à charger ses films." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load their movies."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas réussi à charger ses films."
+          }
+        }
+      }
+    },
+    "On n'a pas trouvé de film dans la vidéo. Tape son titre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't find a film in the video. Type its title."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas trouvé de film dans la vidéo. Tape son titre."
           }
         }
       }
@@ -10854,6 +10806,22 @@
         }
       }
     },
+    "On ne trouve aucun film ni aucune série où %@ a joué." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We can't find any movie or series with %@ in it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne trouve aucun film ni aucune série où %@ a joué."
+          }
+        }
+      }
+    },
     "On peut quand même te proposer cinq films." : {
       "localizations" : {
         "en" : {
@@ -10982,6 +10950,22 @@
         }
       }
     },
+    "On trouve le film dont elle parle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll find the film it talks about"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On trouve le film dont elle parle"
+          }
+        }
+      }
+    },
     "Options du profil" : {
       "localizations" : {
         "en" : {
@@ -11062,6 +11046,22 @@
         }
       }
     },
+    "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Cinechill and sign in, then share the video again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau."
+          }
+        }
+      }
+    },
     "Ouvre la fiche" : {
       "localizations" : {
         "en" : {
@@ -11078,6 +11078,22 @@
         }
       }
     },
+    "Ouvre la vidéo d'origine." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the original video."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la vidéo d'origine."
+          }
+        }
+      }
+    },
     "Ouvre son profil" : {
       "localizations" : {
         "en" : {
@@ -11090,6 +11106,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre son profil"
+          }
+        }
+      }
+    },
+    "Ouvre une série pour ranger ses saisons." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a series to add its seasons."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre une série pour ranger ses saisons."
           }
         }
       }
@@ -11410,6 +11442,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas commencée"
+          }
+        }
+      }
+    },
+    "Pas de connexion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de connexion"
           }
         }
       }
@@ -12198,6 +12246,22 @@
         }
       }
     },
+    "Pour chercher un autre film." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To search for another film."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour chercher un autre film."
+          }
+        }
+      }
+    },
     "Pour débloquer CinéMatch" : {
       "localizations" : {
         "en" : {
@@ -12226,6 +12290,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour débloquer CinéMatch des séries"
+          }
+        }
+      }
+    },
+    "Pour l'instant, on ne lit que les vidéos TikTok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, we can only read TikTok videos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l'instant, on ne lit que les vidéos TikTok."
           }
         }
       }
@@ -12755,6 +12835,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher un profil"
+          }
+        }
+      }
+    },
+    "Recommandation refusée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommendation declined"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommandation refusée"
           }
         }
       }
@@ -13407,6 +13503,22 @@
         }
       }
     },
+    "Revoir la vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch the video again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir la vidéo"
+          }
+        }
+      }
+    },
     "Rien à afficher pour le moment." : {
       "localizations" : {
         "en" : {
@@ -13563,6 +13675,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ruban de soie"
+          }
+        }
+      }
+    },
+    "sa décennie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their decade"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sa décennie"
           }
         }
       }
@@ -14283,6 +14411,22 @@
         }
       }
     },
+    "Si c'est une vidéo TikTok, on trouve le film." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it's a TikTok video, we'll find the film."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si c'est une vidéo TikTok, on trouve le film."
+          }
+        }
+      }
+    },
     "Si tu n'ouvres pas l'app pendant trois jours, on te dit ce qu'il te reste pour ouvrir CinéMatch." : {
       "localizations" : {
         "en" : {
@@ -14359,6 +14503,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signature"
+          }
+        }
+      }
+    },
+    "son genre le plus vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their most watched genre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son genre le plus vu"
+          }
+        }
+      }
+    },
+    "son meilleur mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their best month"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son meilleur mois"
           }
         }
       }
@@ -14855,6 +15031,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tape un titre, en français ou en version originale."
+          }
+        }
+      }
+    },
+    "Taper le lien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taper le lien"
           }
         }
       }
@@ -16156,6 +16348,22 @@
         }
       }
     },
+    "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll find it under “Seen on social media”, with the video's link."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo."
+          }
+        }
+      }
+    },
     "Tu les as tous" : {
       "localizations" : {
         "en" : {
@@ -16552,6 +16760,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un film que tu as aimé"
+          }
+        }
+      }
+    },
+    "Un lien est copié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A link is copied"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lien est copié"
           }
         }
       }
@@ -17108,6 +17332,22 @@
         }
       }
     },
+    "Voir toute sa galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See their whole gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir toute sa galerie"
+          }
+        }
+      }
+    },
     "vu" : {
       "localizations" : {
         "en" : {
@@ -17152,6 +17392,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VU"
+          }
+        }
+      }
+    },
+    "Vu sur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seen on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vu sur %@"
+          }
+        }
+      }
+    },
+    "Vu sur %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seen on %@ · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vu sur %@ · %@"
           }
         }
       }
@@ -17236,22 +17508,6 @@
         }
       }
     },
-    "Watchlist" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watchlist"
-          }
-        }
-      }
-    },
     "VUS SUR LES RÉSEAUX" : {
       "localizations" : {
         "en" : {
@@ -17268,258 +17524,18 @@
         }
       }
     },
-    "Vu sur %@" : {
+    "Watchlist" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seen on %@"
+            "value" : "Watchlist"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vu sur %@"
-          }
-        }
-      }
-    },
-    "Vu sur %@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seen on %@ · %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vu sur %@ · %@"
-          }
-        }
-      }
-    },
-    "Revoir la vidéo" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch the video again"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revoir la vidéo"
-          }
-        }
-      }
-    },
-    "Ouvre la vidéo d'origine." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens the original video."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre la vidéo d'origine."
-          }
-        }
-      }
-    },
-    "Choisis le film" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose the film"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisis le film"
-          }
-        }
-      }
-    },
-    "Chercher un titre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search for a title"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chercher un titre"
-          }
-        }
-      }
-    },
-    "L'ajout n'a pas marché. Réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't add it. Try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'ajout n'a pas marché. Réessaie."
-          }
-        }
-      }
-    },
-    "Aucun titre ne correspond." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No title matches."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun titre ne correspond."
-          }
-        }
-      }
-    },
-    "Ajouter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter"
-          }
-        }
-      }
-    },
-    "Ajoute ce titre à ta liste." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adds this title to your list."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoute ce titre à ta liste."
-          }
-        }
-      }
-    },
-    "Déjà dans ta liste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already in your list"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déjà dans ta liste"
-          }
-        }
-      }
-    },
-    "Connecte-toi d'abord" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in first"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecte-toi d'abord"
-          }
-        }
-      }
-    },
-    "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Cinechill and sign in, then share the video again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau."
-          }
-        }
-      }
-    },
-    "Pas de connexion" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No connection"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas de connexion"
-          }
-        }
-      }
-    },
-    "Écrit sur la vidéo :" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Written on the video:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrit sur la vidéo :"
-          }
-        }
-      }
-    },
-    "Entendu :" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heard:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entendu :"
+            "value" : "Watchlist"
           }
         }
       }

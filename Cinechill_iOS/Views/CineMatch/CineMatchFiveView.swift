@@ -477,7 +477,7 @@ struct CineMatchFiveView: View {
     /// Le noir de la salle éteinte, plus profond que celui de l'app. Calculé :
     /// une couleur ne craint rien d'un `static let`, mais la règle se tient
     /// mieux sans exception.
-    private static var night: Color { Color(hex: 0x080706) }
+    private static var night: Color { CinechillPalette.nightDeep }
 
     private func room(_ film: CineMatchFilm) -> some View {
         let mark = mode == .five && !isLaunched ? viewModel.marks[film.id] : nil

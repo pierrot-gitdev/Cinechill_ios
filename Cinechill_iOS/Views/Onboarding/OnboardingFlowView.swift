@@ -21,7 +21,7 @@ struct OnboardingFlowView: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
                 // Les affiches embarquées, posées avant la première page.
                 .onAppear { OnboardingFilms.seedPosterCache() }
 
@@ -102,7 +102,7 @@ struct OnboardingFlowView: View {
             .padding(.leading, 6)
             .padding(.trailing, Metrics.margin)
             .frame(height: 44)
-            .background(Ink.ground)
+            .background(PlanGround())
         }
     }
 

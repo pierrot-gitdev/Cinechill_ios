@@ -7,14 +7,19 @@ import SwiftUI
 
 // MARK: - Les encres
 
-/// Les neuf valeurs de l'application — direction « Le Plan », nuit chaude.
+/// Les neuf valeurs de l'application — direction « Le Plan », sur la nuit
+/// bleue « Faisceau » (décembre 2026).
 ///
 /// Trois nuits, un papier, trois encres, deux signaux. En régime courant un
 /// écran n'en emploie que quatre : l'accent et l'écart ne servent qu'à dire
-/// quelque chose. Toutes sont à plat — aucun dégradé, aucune lueur.
+/// quelque chose. Toutes sont à plat. La seule lueur de l'app est celle du
+/// fond des écrans, `PlanGround`.
 ///
-/// **L'ordre de clarté est la règle du jeu**, et il est univoque : papier 94,8,
-/// encre 86,4, lumière 85,3, encre 2 74,3, écart 72,9, encre 3 55,9 (L\* CIE).
+/// Les encres ont quitté le beige pour un gris bleuté en gardant leur clarté :
+/// la nuit a changé de teinte, pas de valeur.
+///
+/// **L'ordre de clarté est la règle du jeu**, et il est univoque : papier 96,
+/// encre 86,8, lumière 85,3, encre 2 74,5, écart 72,9, encre 3 60,6 (L\* CIE).
 /// L'objet le plus clair d'un écran est donc toujours son action principale.
 /// Ce n'était pas le cas : l'ancienne encre de texte (#EDF1F5, L\* 95) était
 /// *plus claire* que l'accent (L\* 85,3), si bien que le cyan ne pouvait pas
@@ -28,19 +33,21 @@ import SwiftUI
 /// cette direction. Elles n'ont jamais été propres à l'authentification :
 /// `AuthInk` n'est plus qu'un renvoi vers ce jeu-ci.
 enum Ink {
-    static let ground = CinechillPalette.night          // #1C1A15
+    /// La nuit à plat. Le fond d'un écran entier se peint avec `PlanGround`,
+    /// qui finit sur cette couleur.
+    static let ground = CinechillPalette.night          // #101B30
     /// Ce qui est posé sur le fond. Voir `CinechillPalette.nightRaised`.
-    static let ground2 = CinechillPalette.nightRaised   // #232017
+    static let ground2 = CinechillPalette.nightRaised   // #18253F
     /// Le seul niveau flottant. Voir `CinechillPalette.nightFloat`.
-    static let ground3 = CinechillPalette.nightFloat    // #2A261C
+    static let ground3 = CinechillPalette.nightFloat    // #1F2E4C
 
     /// **Le seul aplat clair de l'interface, et donc l'action principale.**
     /// Rien d'autre ne le porte : une sélection se dit à l'encre, un cran plus
     /// bas, pour que la hiérarchie tienne sans qu'on l'explique.
-    static let paper = Color(hex: 0xF3F0E8)
+    static let paper = Color(hex: 0xF1F4F9)
 
-    static let ink = Color(hex: 0xDCD8CD)
-    static let ink2 = Color(hex: 0xBCB7A4)
+    static let ink = Color(hex: 0xD3DAE5)
+    static let ink2 = Color(hex: 0xAEB8C9)
     /// **Jamais de texte sous 13 pt.** Compteurs, états désactivés, glyphes.
     ///
     /// L'ancienne valeur (#59636E) affichait 3,14:1 sur le fond, sous le seuil
@@ -48,14 +55,14 @@ enum Ink {
     /// Zlokazova & Burmistrov (2017, N = 63) isolent comme le pire, faible
     /// contraste *en polarité négative*, où les scores de lisibilité
     /// s'effondrent plus de trois fois plus vite que sur fond clair. Celle-ci
-    /// tient 4,77:1. Ce qui portait une note de section passe à `ink2`.
-    static let ink3 = Color(hex: 0x8A8678)
+    /// tient 5,5:1 sur la nuit, 3,6:1 au plus fort de la lueur. Ce qui portait
+    /// une note de section passe à `ink2`.
+    static let ink3 = Color(hex: 0x8593AB)
 
     /// Les filets restent translucides : un plafond de bloc se pose parfois sur
-    /// une affiche, dont on ne connaît pas la valeur. Sur le fond, ils tombent
-    /// sur #383630 et #54514B, contre 1,19:1 et 1,55:1 auparavant.
-    static let rule = Color(hex: 0xDCD8CD).opacity(0.14)
-    static let ruleSet = Color(hex: 0xDCD8CD).opacity(0.28)
+    /// une affiche, dont on ne connaît pas la valeur.
+    static let rule = Color(hex: 0xD6E0F0).opacity(0.14)
+    static let ruleSet = Color(hex: 0xD6E0F0).opacity(0.28)
 
     /// Le point de lumière de la famille d'icônes. **Deux occurrences par écran
     /// au maximum**, et jamais autrement que sous la forme d'un carré de 5 pt.
@@ -65,8 +72,7 @@ enum Ink {
     /// d'activation (Wilms & Oberfeld 2018, η²p = .693), et la teinte n'agit
     /// qu'aux saturations élevées. Material conseille de désaturer les accents
     /// en mode sombre ; ce conseil vise le texte coloré en petit corps, pas une
-    /// pastille, et on ne le suit pas. Sur la nuit chaude, ce cyan n'est plus
-    /// une variation dans une famille bleue : c'est un complémentaire.
+    /// pastille, et on ne le suit pas.
     static let light = CinechillPalette.light           // #7FE3FF
     /// L'écart. Remonté de 68 à 84 % de saturation : sur un fond bleu, une
     /// teinte chaude était un événement par sa seule présence ; sur une nuit
@@ -177,14 +183,61 @@ struct PlanRail: View {
 /// c'est lui, et non un bord de matériau, qui marque la limite.
 struct PlanScrim: View {
     var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: Ink.ground, location: 0),
-                .init(color: Ink.ground, location: 0.62),
-                .init(color: Ink.ground.opacity(0), location: 1)
-            ],
-            startPoint: .top, endPoint: .bottom
-        )
+        // La lueur elle-même, et non la nuit à plat : posé en haut de l'écran,
+        // là où la lueur est la plus forte, un voile uni ferait une bande
+        // sombre sous le plafond.
+        PlanGround()
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.62),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+    }
+}
+
+// MARK: - Le fond
+
+/// Le fond d'un écran : la nuit bleue, éclairée par le haut comme une salle
+/// pendant la projection.
+///
+/// La lueur part du haut de l'écran et s'éteint sur `Ink.ground` à 520 pt.
+/// Elle est **ancrée à l'écran, pas à la vue** : son centre se calcule depuis
+/// la position de la vue dans la fenêtre. Une barre collante, un plafond ou
+/// une ligne de liste peints avec `PlanGround` reprennent donc exactement la
+/// valeur du fond derrière eux, et ne font pas de bande. Le bas de l'écran,
+/// la barre d'onglets et les planchers de décision tombent sur la nuit à plat :
+/// `Ink.ground` y reste juste.
+///
+/// Pour un fond d'écran entier : `PlanGround().ignoresSafeArea()`.
+struct PlanGround: View {
+    /// Au-delà, la nuit à plat.
+    static let reach: CGFloat = 520
+
+    var body: some View {
+        GeometryReader { proxy in
+            let frame = proxy.frame(in: .global)
+            RadialGradient(
+                stops: [
+                    .init(color: CinechillPalette.beamCore, location: 0),
+                    .init(color: CinechillPalette.beamMid, location: 0.52),
+                    .init(color: Ink.ground, location: 1)
+                ],
+                // Le haut de l'écran, ramené dans le repère de la vue. Les
+                // vues qui le portent sont centrées, d'où le milieu en largeur.
+                center: UnitPoint(
+                    x: 0.5,
+                    y: frame.height > 0 ? -frame.minY / frame.height : 0
+                ),
+                startRadius: 0,
+                endRadius: Self.reach
+            )
+        }
+        .accessibilityHidden(true)
     }
 }
 

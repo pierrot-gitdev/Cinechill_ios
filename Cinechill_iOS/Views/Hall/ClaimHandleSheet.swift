@@ -55,7 +55,7 @@ struct ClaimHandleSheet: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
                 PlanHeader(

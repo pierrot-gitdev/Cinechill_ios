@@ -100,7 +100,7 @@ struct FilmDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
             content
             // Le plafond des trois fiches : celui de la fiche film en était une
             // copie, et ses cibles de 34 pt n'avaient pas suivi.

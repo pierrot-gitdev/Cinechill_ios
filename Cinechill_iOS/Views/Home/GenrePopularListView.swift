@@ -80,7 +80,7 @@ struct GenrePopularListView: View {
             }
             .padding(.bottom, 28)
         }
-        .background(Ink.ground)
+        .background(PlanGround())
         .safeAreaInset(edge: .top) {
             PlanHeader(category.title) {
                 if !items.isEmpty {

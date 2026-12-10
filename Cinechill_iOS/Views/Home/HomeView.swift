@@ -42,7 +42,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Ink.ground.ignoresSafeArea()
+                PlanGround().ignoresSafeArea()
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: HomeRhythm.section) {

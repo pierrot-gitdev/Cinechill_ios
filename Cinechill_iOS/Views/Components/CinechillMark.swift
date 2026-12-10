@@ -188,30 +188,29 @@ nonisolated extension Color {
 /// Les valeurs de la finition « Étain », identiques au SVG de référence et aux PNG de l'icône.
 /// L'initialiseur `Color(hex:)` est défini plus bas, un seul dans le projet.
 enum CinechillPalette {
-    /// La nuit de l'application, et le sol de la salle du logo.
+    /// La nuit de l'application : un bleu nuit, direction « Faisceau »
+    /// (décembre 2026), qui remplace la nuit chaude `#1C1A15`.
     ///
-    /// Chaude, et c'est un choix mesuré : l'ancienne nuit `#0A0F16` était à
-    /// **4,2 de clarté perçue** (L\* CIE), soit visuellement du noir, sur une
-    /// teinte de 215° que onze applications de cinéma sur treize occupent déjà.
-    /// Celle-ci est à **9,3**, pour un point d'APCA perdu sur cent six. Deux
-    /// conséquences qu'on ne lit pas dans un ratio de contraste : une ombre
-    /// redevient visible — sur L\* 4 aucune ne l'est, c'est la raison que
-    /// Material donne à son `#121212` — et un neutre chaud laisse ressortir les
-    /// couleurs froides d'une affiche, ce qui est le motif de l'échelle chaude
-    /// de Pinterest et du virage publié par Linear en mars 2026.
+    /// Elle reste à **9,9 de clarté perçue** (L\* CIE), au niveau de la nuit
+    /// chaude (9,3). C'est ce qui la sépare de l'ancien bleu `#0A0F16`, à 4,2,
+    /// qu'on lisait comme du noir : celle-ci se lit bleue, et une ombre y reste
+    /// visible.
     ///
-    /// La lumière de la cabine reste froide : une salle est chaude, sa
-    /// projection ne l'est pas. C'est l'écart entre les deux qui fait le logo.
-    static let night = Color(hex: 0x1C1A15)
+    /// C'est aussi la couleur où finit la lueur du fond (`PlanGround`) : tout
+    /// ce qui est posé à plat sur la nuit se confond avec le bas de l'écran.
+    static let night = Color(hex: 0x101B30)
     /// Ce qui est posé sur la nuit : une carte, un champ de saisie, un plancher
-    /// de décision. Ce niveau n'existait pas, et son absence obligeait chaque
-    /// écran à tout dire avec des filets.
-    static let nightRaised = Color(hex: 0x232017)
+    /// de décision.
+    static let nightRaised = Color(hex: 0x18253F)
     /// Le seul niveau flottant : l'affiche qui n'a pas encore chargé, la feuille
-    /// qui recouvre. Au-delà, on empilerait des valeurs qu'on ne distingue plus.
-    static let nightFloat = Color(hex: 0x2A261C)
-    static let nightMid = Color(hex: 0x13110D)
-    static let nightDeep = Color(hex: 0x0A0906)
+    /// qui recouvre.
+    static let nightFloat = Color(hex: 0x1F2E4C)
+    static let nightMid = Color(hex: 0x0B1426)
+    static let nightDeep = Color(hex: 0x070C18)
+    /// La lueur du fond, au plus près du haut de l'écran, puis à mi-course.
+    /// Voir `PlanGround`.
+    static let beamCore = Color(hex: 0x233A62)
+    static let beamMid = Color(hex: 0x15243F)
 
     static let wallHigh = Color(hex: 0xC6D3DF)
     static let wallMid = Color(hex: 0x93A2B1)

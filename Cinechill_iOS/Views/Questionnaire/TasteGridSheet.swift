@@ -102,7 +102,7 @@ struct TasteGridSheet: View {
                 floor
             }
         }
-        .background(Ink.ground)
+        .background(PlanGround())
         .task { await load() }
     }
 

@@ -34,7 +34,7 @@ struct SeriesDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
             content
             DetailCeiling(
                 title: detail?.name ?? item.title,

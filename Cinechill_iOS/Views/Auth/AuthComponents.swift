@@ -411,7 +411,7 @@ private struct PlanComponentsPreview: View {
 
     var body: some View {
         ZStack {
-            AuthInk.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
             VStack(alignment: .leading, spacing: 32) {
                 PlanField(
                     label: "Email", text: $email, field: "email", focus: $focus,

@@ -43,7 +43,7 @@ struct WatchlistView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Ink.ground.ignoresSafeArea()
+                PlanGround().ignoresSafeArea()
 
                 // Avant le premier instantané, une liste vide n'est pas un
                 // état vide : il clignotait au lancement d'un compte neuf.

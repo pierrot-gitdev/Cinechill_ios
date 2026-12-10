@@ -155,7 +155,7 @@ private struct SettingsSubpage<Content: View>: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             VStack(spacing: 0) {
                 PlanHeader(title)

@@ -96,6 +96,10 @@ Toute chaîne visible passe par le catalogue `Cinechill_iOS/Localizable.xcstring
   Réécrire une chaîne française **renomme sa clé** : il faut alors retirer
   l'ancienne entrée et en créer une neuve, valeurs `fr` et `en` mises à jour
   ensemble.
+- **L'ordre des clés est celui d'Xcode.** Il retrie le catalogue au build,
+  selon sa propre règle (ponctuation ignorée, nombres comparés en nombres).
+  On commite cet ordre tel quel, sans le défaire. Une clé ajoutée à la main
+  se place au plus près de son rang, Xcode la range au build suivant.
 
 ## Jamais de `static let` pour une chaîne localisée
 

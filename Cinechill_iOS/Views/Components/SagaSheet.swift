@@ -64,7 +64,7 @@ struct SagaSheet: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             VStack(spacing: 0) {
                 // Pas de croix : la feuille se baisse du doigt, et ses deux

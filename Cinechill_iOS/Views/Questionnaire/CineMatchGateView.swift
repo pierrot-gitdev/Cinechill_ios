@@ -107,7 +107,7 @@ struct CineMatchGateView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             doorLayer
             // Le voile ne sert qu'au texte du bas, qui se tait à l'ouverture :

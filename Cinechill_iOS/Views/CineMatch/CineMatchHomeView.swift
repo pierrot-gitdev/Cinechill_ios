@@ -761,7 +761,7 @@ struct SalonPainter {
         context.fill(Path(CGRect(x: -bleed, y: floorY, width: wide, height: max(0, ch - floorY) + bleed)), with: vertical(floorY, ch, [0x16140F, 0x0C0B08]))
         let plH = px(7)
         context.fill(Path(CGRect(x: -bleed, y: floorY - plH, width: wide, height: plH)), with: .color(Color(hex: 0x1A1813)))
-        line(-bleed, floorY - plH + 0.5, cw + bleed, floorY - plH + 0.5, tint(0xDCD8CD, 0.10))
+        line(-bleed, floorY - plH + 0.5, cw + bleed, floorY - plH + 0.5, tint(0xD3DAE5, 0.10))
         // La lumière de l'écran, sur le mur et sur le sol.
         glow(cw / 2, tt + th / 2, tw * 0.95, th * 1.05, 0x8FB4D8, 0.16)
         glow(cw / 2, floorY + px(10), tw * 0.9, px(40), 0x8FB4D8, 0.06)
@@ -774,31 +774,31 @@ struct SalonPainter {
             box(lx, conTop + conH - 1, px(3), legH + 1, 1, .color(Color(hex: 0x12110D)))
         }
         box(cx0, conTop, conW, conH, px(2), vertical(conTop, conTop + conH, [0x2E2A20, 0x25211A]))
-        line(cx0 + 2, conTop + 0.5, cx0 + conW - 2, conTop + 0.5, tint(0xDCD8CD, 0.18))
+        line(cx0 + 2, conTop + 0.5, cx0 + conW - 2, conTop + 0.5, tint(0xD3DAE5, 0.18))
         for i in 1 ..< 3 {
             let x = (cx0 + conW * CGFloat(i) / 3).rounded() + 0.5
             line(x, conTop + px(4), x, conTop + conH - px(3), tint(0x000000, 0.45))
-            line(x + 1, conTop + px(4), x + 1, conTop + conH - px(3), tint(0xDCD8CD, 0.05))
+            line(x + 1, conTop + px(4), x + 1, conTop + conH - px(3), tint(0xD3DAE5, 0.05))
         }
         for i in 0 ..< 3 {
             let hx = cx0 + conW * (CGFloat(i) + 0.5) / 3
-            box(hx - px(7), conTop + px(7), px(14), max(1.5, 1.5 * s), 1, .color(tint(0xDCD8CD, 0.30)))
+            box(hx - px(7), conTop + px(7), px(14), max(1.5, 1.5 * s), 1, .color(tint(0xD3DAE5, 0.30)))
         }
 
         // La télévision : pied central, cadre fin, menton, voyant.
         let footHalf = (tw * 0.14).rounded()
         box(cw / 2 - footHalf, tb + neckH, (tw * 0.28).rounded(), baseH, baseH / 2, .color(Color(hex: 0x131210)))
-        line(cw / 2 - footHalf + 2, tb + neckH + 0.5, cw / 2 + footHalf - 2, tb + neckH + 0.5, tint(0xDCD8CD, 0.12))
+        line(cw / 2 - footHalf + 2, tb + neckH + 0.5, cw / 2 + footHalf - 2, tb + neckH + 0.5, tint(0xD3DAE5, 0.12))
         box(cw / 2 - (tw * 0.025).rounded(), tb - 2, (tw * 0.05).rounded(), neckH + 3, 1, .color(Color(hex: 0x0E0D0B)))
         box(tl, tt, tw, th, px(6), .color(Color(hex: 0x0B0A08)))
         context.stroke(
             Path(roundedRect: CGRect(x: tl + 0.5, y: tt + 0.5, width: tw - 1, height: th - 1), cornerRadius: px(6), style: .circular),
-            with: .color(tint(0xDCD8CD, 0.14)),
+            with: .color(tint(0xD3DAE5, 0.14)),
             lineWidth: 1
         )
         box(sx, sy0, iw, ih, 2, vertical(sy0, sy0 + ih, [0x141B24, 0x0C1117]))
         glow(sx + iw / 2, sy0 + ih * 0.45, iw * 0.62, ih * 0.72, 0xBFD9F0, 0.14)
-        line(sx, sy0 + 0.5, sx + iw, sy0 + 0.5, tint(0xDCD8CD, 0.06))
+        line(sx, sy0 + 0.5, sx + iw, sy0 + 0.5, tint(0xD3DAE5, 0.06))
         let led = max(2, (2 * s).rounded())
         box(tr - room.bezel - px(12), tb - (room.chin / 2).rounded() - led / 2, led, led, led / 2, .color(tint(0xF3F0E8, 0.55)))
 
@@ -968,15 +968,15 @@ struct SalonPainter {
             // Le passepoil, à trois centimètres sous l'arête.
             let pa = p3(sg * (hw - 0.08), hA - 0.03, zr), pb = p3(sg * (xi + 0.03), hA - 0.03, zr)
             segment(pa, pb, tint(0x000000, 0.30))
-            segment(CGPoint(x: pa.x, y: pa.y + 1), CGPoint(x: pb.x, y: pb.y + 1), tint(0xDCD8CD, 0.05))
+            segment(CGPoint(x: pa.x, y: pa.y + 1), CGPoint(x: pb.x, y: pb.y + 1), tint(0xD3DAE5, 0.05))
             // La couture entre le dossier et l'accoudoir.
             segment(p3(sg * xi, leg + 0.04, zr), p3(sg * xi, hA - 0.01, zr), tint(0x000000, 0.38))
-            segment(p3(sg * (xi + 0.006), leg + 0.04, zr), p3(sg * (xi + 0.006), hA - 0.01, zr), tint(0xDCD8CD, 0.045))
+            segment(p3(sg * (xi + 0.006), leg + 0.04, zr), p3(sg * (xi + 0.006), hA - 0.01, zr), tint(0xD3DAE5, 0.045))
         }
         do {
             let pa = p3(-xi + 0.05, hB - 0.03, zr), pb = p3(xi - 0.05, hB - 0.03, zr)
             segment(pa, pb, tint(0x000000, 0.30))
-            segment(CGPoint(x: pa.x, y: pa.y + 1), CGPoint(x: pb.x, y: pb.y + 1), tint(0xDCD8CD, 0.05))
+            segment(CGPoint(x: pa.x, y: pa.y + 1), CGPoint(x: pb.x, y: pb.y + 1), tint(0xD3DAE5, 0.05))
         }
 
         // Le socle, un cran plus sombre, et les pieds arrière.

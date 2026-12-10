@@ -68,7 +68,7 @@ struct SuggestionComposerSheet: View {
                     content
                 }
             }
-            .background(Ink.ground)
+            .background(PlanGround())
             .safeAreaInset(edge: .top) {
                 PlanHeader(String(localized: "Recommander", bundle: .app), leading: .close)
             }

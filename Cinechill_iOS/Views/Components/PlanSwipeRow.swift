@@ -150,7 +150,7 @@ struct PlanSwipeRow<Content: View>: View {
         ZStack {
             marker
             content()
-                .background(Ink.ground)
+                .background(PlanGround())
                 .offset(x: offset)
         }
         .overlay(

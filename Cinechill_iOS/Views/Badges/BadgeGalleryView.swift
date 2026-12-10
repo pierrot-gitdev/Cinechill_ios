@@ -62,7 +62,7 @@ struct BadgeGalleryView: View {
                 }
             }
         }
-        .background(Ink.ground)
+        .background(PlanGround())
         .safeAreaInset(edge: .top) {
             PlanHeader(String(localized: "Mes badges", bundle: .app)) {
                 PlanHeaderCount(value: "\(model.unlockedCount.formatted(.number.locale(AppLanguage.current.locale))) / \(model.totalCount.formatted(.number.locale(AppLanguage.current.locale)))")
@@ -105,7 +105,7 @@ struct BadgeGalleryView: View {
 
             PlanEdge()
         }
-        .background(Ink.ground)
+        .background(PlanGround())
     }
 
     private func cell(_ badge: Badge) -> some View {
@@ -166,7 +166,7 @@ struct BadgeDetailView: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             VStack(spacing: 0) {
                 ScrollView {

@@ -67,15 +67,20 @@ struct AppHeaderView: View {
         // Sans conteneur, la lisibilité dépend de ce qui défile dessous. Le voile s'éteint
         // juste avant le filet : c'est lui, et non un bord de matériau, qui marque la limite.
         .background {
-            LinearGradient(
-                stops: [
-                    .init(color: Ink.ground, location: 0),
-                    .init(color: Ink.ground.opacity(0.94), location: 0.7),
-                    .init(color: Ink.ground.opacity(0), location: 1)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea(edges: .top)
+            // Le voile reprend la lueur du fond : uni, il ferait une bande
+            // sombre là où l'écran est le plus clair.
+            PlanGround()
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0),
+                            .init(color: .black.opacity(0.94), location: 0.7),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
+                .ignoresSafeArea(edges: .top)
         }
         .overlay(alignment: .topTrailing) {
             if showNotifications {

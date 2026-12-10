@@ -132,7 +132,7 @@ struct SwipeDeckView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Ink.ground.ignoresSafeArea()
+                PlanGround().ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     statusBar

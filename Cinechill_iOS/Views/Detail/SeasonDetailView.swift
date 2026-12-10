@@ -72,7 +72,7 @@ struct SeasonDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
             content
             DetailCeiling(
                 title: title,

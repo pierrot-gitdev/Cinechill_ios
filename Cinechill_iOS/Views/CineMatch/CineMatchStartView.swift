@@ -54,7 +54,7 @@ struct CineMatchStartView: View {
         .padding(.top, 4)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Ink.ground)
+        .background(PlanGround())
         .animation(.easeOut(duration: 0.2), value: pageKey)
         .onChange(of: viewModel.step) { _, _ in
             pressedFilmID = nil

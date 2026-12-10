@@ -162,7 +162,7 @@ struct ReportSheet: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             if isSent {
                 sentState

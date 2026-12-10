@@ -186,10 +186,10 @@ private struct ActivityPoster: View {
 /// ce fichier-là tire tout le design system et n'entre pas dans l'extension.
 /// À tenir ensemble.
 private enum ActivityInk {
-    static let paper = Color(hex: 0xF3F0E8)
-    static let ink = Color(hex: 0xDCD8CD)
-    static let ink2 = Color(hex: 0xBCB7A4)
-    static let ink3 = Color(hex: 0x8A8678)
+    static let paper = Color(hex: 0xF1F4F9)
+    static let ink = Color(hex: 0xD3DAE5)
+    static let ink2 = Color(hex: 0xAEB8C9)
+    static let ink3 = Color(hex: 0x8593AB)
 }
 
 private extension View {

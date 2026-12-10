@@ -40,7 +40,7 @@ struct PersonSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Ink.ground.ignoresSafeArea()
+                PlanGround().ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     PlanHeader(person.name, leading: .back)

@@ -94,7 +94,7 @@ struct AuthView: View {
 
     var body: some View {
         ZStack {
-            AuthInk.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
             planche
                 // Le tracé est un **fond**, jamais un frère : voir `plan`.
                 .background { plan }

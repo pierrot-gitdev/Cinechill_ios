@@ -87,7 +87,7 @@ struct MainTabView: View {
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .background(Ink.ground)
+            .background(PlanGround())
 
             AppTabBar(selectedTab: $selectedTab)
         }

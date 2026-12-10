@@ -53,7 +53,7 @@ struct SettingsView: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             VStack(spacing: 0) {
                 PlanHeader(String(localized: "Réglages", bundle: .app))

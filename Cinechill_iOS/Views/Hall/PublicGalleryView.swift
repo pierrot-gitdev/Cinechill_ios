@@ -35,7 +35,7 @@ struct PublicGalleryView: View {
 
     var body: some View {
         ZStack {
-            Ink.ground.ignoresSafeArea()
+            PlanGround().ignoresSafeArea()
 
             switch phase {
             case .loading:
@@ -110,7 +110,7 @@ struct PublicGalleryView: View {
 
             PlanEdge()
         }
-        .background(Ink.ground)
+        .background(PlanGround())
     }
 
     private func bandView(_ band: GalleryBand) -> some View {
@@ -258,7 +258,7 @@ private struct PublicGalleryBandGrid: View {
             .padding(.top, 16)
             .padding(.bottom, 28)
         }
-        .background(Ink.ground)
+        .background(PlanGround())
         .safeAreaInset(edge: .top) {
             PlanHeader(band.title) {
                 PlanHeaderCount(value: band.count.formatted(.number.locale(AppLanguage.current.locale)))

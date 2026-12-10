@@ -48,7 +48,7 @@ struct SearchView: View {
             }
             .scrollDismissesKeyboard(.immediately)
         }
-        .background(Ink.ground)
+        .background(PlanGround())
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openedItem) { item in
             ItemDetailView(item: item)

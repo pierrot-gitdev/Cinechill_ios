@@ -58,6 +58,6 @@ struct NotificationSheetContent: View {
                 FollowListView(mode: .followers)
             }
         }
-        .background(Ink.ground.ignoresSafeArea())
+        .background(PlanGround().ignoresSafeArea())
     }
 }

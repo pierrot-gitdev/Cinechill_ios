@@ -42,7 +42,7 @@ struct ProfileView: View {
                 .padding(.top, 22)
                 .padding(.bottom, 36)
             }
-            .background(Ink.ground)
+            .background(PlanGround())
             .navigationBarHidden(true)
             .safeAreaInset(edge: .top) { topBar }
             .navigationDestination(for: MediaItem.self) { item in
