@@ -4,16 +4,12 @@
 <dict>
 	<key>BACKEND_BASE_HOST</key>
 	<string>$(BACKEND_BASE_HOST)</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Cinechill écoute la vidéo que tu partages pour trouver le titre du film. L'écoute se fait sur ton téléphone.</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
 			<dict>
-				<key>NSExtensionActivationSupportsMovieWithMaxCount</key>
-				<integer>1</integer>
 				<key>NSExtensionActivationSupportsText</key>
 				<true/>
 				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>

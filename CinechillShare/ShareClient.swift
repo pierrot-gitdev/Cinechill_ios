@@ -52,6 +52,9 @@ nonisolated enum ShareLanguage {
     static var tmdbTag: String { isFrench ? "fr-FR" : "en-US" }
 }
 
+#if SHARE_EXTENSION
+// Dans l'app, `Bundle.app` vient d'`AppLanguage.swift`. Ces fichiers sont
+// compilés dans les deux cibles : la feuille sert aussi au lien collé.
 nonisolated extension Bundle {
     /// Le même rôle que `Bundle.app` dans l'app : le catalogue de la langue
     /// choisie, pas celle du système.
@@ -61,6 +64,43 @@ nonisolated extension Bundle {
         else { return .main }
         return bundle
     }
+}
+#endif
+
+// MARK: - Le lien TikTok
+
+/// Les liens qu'on sait lire : TikTok seulement depuis le 10 décembre 2026
+/// (décision de Pierre). Sa page publique porte la transcription et le texte
+/// posé sur la vidéo ; Instagram ne donne rien sans compte connecté. Le
+/// serveur refait le même contrôle : celui-ci évite seulement un aller-retour
+/// pour dire non.
+nonisolated enum TikTokLink {
+    /// Le lien en https s'il mène à TikTok, nil sinon. Un lien tapé sans
+    /// préfixe (« vm.tiktok.com/… ») arrive en http par le détecteur de liens.
+    static func normalized(_ url: URL) -> URL? {
+        guard let host = url.host()?.lowercased(),
+              host == "tiktok.com" || host.hasSuffix(".tiktok.com"),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              ["http", "https"].contains(components.scheme?.lowercased() ?? "")
+        else { return nil }
+        components.scheme = "https"
+        return components.url
+    }
+}
+
+// MARK: - L'analyse
+
+/// Ce que le serveur a lu dans la page d'une vidéo TikTok : le texte posé sur
+/// l'image et la transcription de ce qui est dit.
+nonisolated struct VideoAnalysis: Sendable {
+    /// Les lignes de texte écrites sur l'image, sans doublon.
+    let screenText: String?
+    /// La transcription de ce qui est dit.
+    let speech: String?
+
+    static let none = VideoAnalysis(screenText: nil, speech: nil)
+
+    var isEmpty: Bool { screenText == nil && speech == nil }
 }
 
 // MARK: - Les erreurs
@@ -124,19 +164,16 @@ nonisolated struct ShareResolution: Sendable {
     let sourceURL: String?
     let author: String?
     let caption: String?
+    /// Ce que le serveur a lu dans la page de la vidéo (TikTok) : texte posé
+    /// sur l'image et transcription.
+    let analysis: VideoAnalysis
     let candidates: [ShareCandidate]
 
-    static let empty = ShareResolution(platform: nil, sourceURL: nil, author: nil, caption: nil, candidates: [])
+    static let empty = ShareResolution(platform: nil, sourceURL: nil, author: nil, caption: nil, analysis: .none, candidates: [])
 
-    /// « TikTok », « Instagram », « YouTube ». Les noms propres ne se
-    /// traduisent pas.
+    /// Les noms propres ne se traduisent pas.
     var platformName: String? {
-        switch platform {
-        case "tiktok": "TikTok"
-        case "instagram": "Instagram"
-        case "youtube": "YouTube"
-        default: nil
-        }
+        platform == "tiktok" ? "TikTok" : nil
     }
 }
 
@@ -150,12 +187,9 @@ nonisolated enum ShareOutcome: Equatable, Sendable {
 // MARK: - Le client
 
 nonisolated struct ShareClient: Sendable {
-    func resolve(url: URL?, text: String?, analysis: VideoAnalysis) async throws -> ShareResolution {
-        var body: [String: Any] = [:]
-        if let url { body["url"] = url.absoluteString }
+    func resolve(url: URL, text: String?) async throws -> ShareResolution {
+        var body: [String: Any] = ["url": url.absoluteString]
         if let text { body["text"] = String(text.prefix(2000)) }
-        if let screenText = analysis.screenText { body["screen_text"] = String(screenText.prefix(4000)) }
-        if let speech = analysis.speech { body["speech"] = String(speech.prefix(4000)) }
         let data = try await post("resolvesharedlink", body: body)
         let dto = try JSONDecoder().decode(ResolveDTO.self, from: data)
         return ShareResolution(
@@ -163,6 +197,7 @@ nonisolated struct ShareClient: Sendable {
             sourceURL: dto.sourceURL,
             author: dto.author,
             caption: dto.caption,
+            analysis: VideoAnalysis(screenText: dto.screenText, speech: dto.speech),
             candidates: dto.results.compactMap(\.candidate)
         )
     }
@@ -246,11 +281,14 @@ private nonisolated struct ResolveDTO: Decodable {
     let sourceURL: String?
     let author: String?
     let caption: String?
+    let screenText: String?
+    let speech: String?
     let results: [Row]
 
     enum CodingKeys: String, CodingKey {
-        case platform, author, caption, results
+        case platform, author, caption, results, speech
         case sourceURL = "source_url"
+        case screenText = "screen_text"
     }
 
     init(from decoder: Decoder) throws {
@@ -259,6 +297,8 @@ private nonisolated struct ResolveDTO: Decodable {
         sourceURL = try container.decodeIfPresent(String.self, forKey: .sourceURL)
         author = try container.decodeIfPresent(String.self, forKey: .author)
         caption = try container.decodeIfPresent(String.self, forKey: .caption)
+        screenText = try container.decodeIfPresent(String.self, forKey: .screenText)
+        speech = try container.decodeIfPresent(String.self, forKey: .speech)
         results = try container.decodeIfPresent([Row].self, forKey: .results) ?? []
     }
 

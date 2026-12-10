@@ -82,6 +82,16 @@
 			);
 			target = 5A1E50000000000000000001 /* CinechillShare */;
 		};
+		5A1E50000000000000000014 /* Exceptions for "CinechillShare" folder in "Cinechill_iOS" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ShareClient.swift,
+				ShareDesign.swift,
+				ShareModel.swift,
+				ShareView.swift,
+			);
+			target = 8FD80F4E2F81756100066FC9 /* Cinechill_iOS */;
+		};
 		8F81697D306F220600FDBFCA /* Exceptions for "CinechillWidgets" folder in "CinechillWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -103,6 +113,7 @@
 		5A1E50000000000000000003 /* CinechillShare */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				5A1E50000000000000000014 /* Exceptions for "CinechillShare" folder in "Cinechill_iOS" target */,
 				5A1E50000000000000000004 /* Exceptions for "CinechillShare" folder in "CinechillShare" target */,
 			);
 			path = CinechillShare;
@@ -439,6 +450,7 @@
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SHARE_EXTENSION";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -473,6 +485,7 @@
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SHARE_EXTENSION";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;

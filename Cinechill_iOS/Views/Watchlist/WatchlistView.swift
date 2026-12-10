@@ -28,6 +28,7 @@ struct WatchlistView: View {
 
     @State private var showProfile = false
     @State private var showPlatformSheet = false
+    @State private var showVideoLink = false
     /// Le film dont on veut voir la fiche, posé par un tap sur sa ligne.
     @State private var opened: MediaItem?
 
@@ -59,6 +60,9 @@ struct WatchlistView: View {
                     .environmentObject(libraryStore)
                     .environmentObject(authService)
                     .environmentObject(socialStore)
+            }
+            .sheet(isPresented: $showVideoLink) {
+                VideoLinkSheet()
             }
             .sheet(isPresented: $showPlatformSheet) {
                 PlatformPickerSheet()
@@ -127,6 +131,8 @@ struct WatchlistView: View {
                 if libraryStore.preferredPlatformIDs.isEmpty {
                     declarePlatformsBanner
                 }
+
+                videoLinkRow
 
                 ForEach(model.groups) { group in
                     groupSection(group)
@@ -539,8 +545,40 @@ struct WatchlistView: View {
             title: String(localized: "Rien en attente", bundle: .app),
             message: String(localized: "Dans Découvrir, fais glisser un film vers le haut pour l'ajouter à ta watchlist.", bundle: .app),
             actionTitle: String(localized: "Trouver des films", bundle: .app),
-            action: { selectedTab = 2 }
+            action: { selectedTab = 2 },
+            secondaryTitle: String(localized: "Ajouter depuis TikTok", bundle: .app),
+            secondaryAction: { showVideoLink = true }
         )
+    }
+
+    /// L'entrée du lien collé : une ligne entre deux filets, comme
+    /// l'invitation à déclarer ses plateformes. Ni carte ni bouton plein,
+    /// parce qu'elle reste là à chaque visite de la liste.
+    private var videoLinkRow: some View {
+        Button {
+            showVideoLink = true
+        } label: {
+            HStack(spacing: 11) {
+                Image(systemName: "link")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Ink.ink2)
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
+
+                Text("Ajouter depuis TikTok", bundle: .app)
+                    .planFont(13)
+                    .foregroundStyle(Ink.ink)
+
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Metrics.control)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { PlanEdge() }
+        }
+        .buttonStyle(PressableScaleStyle())
+        .padding(.horizontal, Metrics.margin)
+        .padding(.bottom, 4)
+        .accessibilityHint(String(localized: "Colle le lien d'une vidéo pour trouver le film dont elle parle.", bundle: .app))
     }
 }
 

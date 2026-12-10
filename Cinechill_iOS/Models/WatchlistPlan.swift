@@ -101,7 +101,7 @@ struct WatchlistItem: Identifiable, Hashable {
 struct WatchlistGroup: Identifiable, Hashable {
     enum Kind: String {
         case recommended
-        /// Mis de côté depuis une vidéo TikTok, Instagram ou YouTube.
+        /// Mis de côté depuis une vidéo TikTok.
         case social
         /// Aucune plateforme déclarée : ni « sur tes plateformes » ni « sur
         /// d'autres » n'est vrai, les films récents sont simplement à voir.

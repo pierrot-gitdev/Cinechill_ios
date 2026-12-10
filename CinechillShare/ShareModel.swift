@@ -15,6 +15,8 @@ final class ShareModel {
         case reading
         /// Aucune session dans le trousseau partagé.
         case signedOut
+        /// Pas de lien TikTok : une autre application, ou un lien d'ailleurs.
+        case notTikTok
         /// Les films proposés, et la recherche à la main.
         case choosing
         case finished(ShareOutcome)
@@ -22,16 +24,6 @@ final class ShareModel {
     }
 
     private(set) var phase: Phase = .reading
-    /// Ce qu'on est en train de faire pendant la lecture : lire le lien, lire
-    /// le texte de la vidéo, l'écouter.
-    private(set) var readingStep: ReadingStep = .link
-    /// Ce que l'analyse de la vidéo a trouvé, montré sous la légende pour que
-    /// l'on comprenne d'où viennent les propositions.
-    private(set) var analysis: VideoAnalysis = .none
-
-    enum ReadingStep: Equatable {
-        case link, screenText, speech
-    }
     private(set) var resolution: ShareResolution = .empty
     /// Le film en cours d'ajout : sa ligne montre l'attente, les autres ne
     /// répondent plus au toucher.
@@ -53,18 +45,34 @@ final class ShareModel {
 
     private let client = ShareClient()
     private let context: NSExtensionContext?
+    /// Dans l'app, la feuille se ferme par ce rappel : il n'y a pas de
+    /// contexte d'extension à terminer.
+    private let onClose: (() -> Void)?
+    /// Le lien collé dans l'app, à la place de ce que partage une extension.
+    private let pastedURL: URL?
     private var searchTask: Task<Void, Never>?
     private var sharedURL: URL?
     private var sharedText: String?
 
     init(context: NSExtensionContext?) {
         self.context = context
+        self.onClose = nil
+        self.pastedURL = nil
+    }
+
+    /// La même feuille, ouverte depuis l'app sur un lien collé.
+    init(pastedURL: URL, onClose: @escaping () -> Void) {
+        self.context = nil
+        self.onClose = onClose
+        self.pastedURL = pastedURL
     }
 
     #if DEBUG
     /// Pour les aperçus : un état posé d'avance, sans extension ni réseau.
     init(preview resolution: ShareResolution, phase: Phase) {
         self.context = nil
+        self.onClose = nil
+        self.pastedURL = nil
         self.resolution = resolution
         self.phase = phase
     }
@@ -95,42 +103,28 @@ final class ShareModel {
             phase = .signedOut
             return
         }
-        let input = await Self.sharedInput(from: context)
-        sharedURL = input.url
-        sharedText = input.text
-        if let video = input.videoFile {
-            await analyze(video)
+        if let pastedURL {
+            sharedURL = TikTokLink.normalized(pastedURL)
+        } else {
+            let input = await Self.sharedInput(from: context)
+            sharedURL = input.url.flatMap(TikTokLink.normalized)
+            sharedText = input.text
         }
-        readingStep = .link
         await resolve()
     }
 
-    /// Le texte écrit, puis le son, l'un après l'autre : les deux ensemble
-    /// dépasseraient la mémoire accordée à une extension.
-    private func analyze(_ video: URL) async {
-        defer { try? FileManager.default.removeItem(at: video) }
-        readingStep = .screenText
-        let screenText = await VideoAnalyzer.screenText(in: video)
-        readingStep = .speech
-        let speech = await VideoAnalyzer.speech(in: video)
-        analysis = VideoAnalysis(screenText: screenText, speech: speech)
-    }
-
     private func resolve() async {
-        guard sharedURL != nil || sharedText != nil || !analysis.isEmpty else {
-            resolution = .empty
-            phase = .choosing
+        guard let sharedURL else {
+            phase = .notTikTok
             return
         }
         do {
-            resolution = try await client.resolve(url: sharedURL, text: sharedText, analysis: analysis)
+            resolution = try await client.resolve(url: sharedURL, text: sharedText)
             phase = .choosing
         } catch ShareFailure.signedOut {
             phase = .signedOut
         } catch ShareFailure.unsupportedLink {
-            // Un lien qu'on ne sait pas lire : la recherche à la main reste.
-            resolution = .empty
-            phase = .choosing
+            phase = .notTikTok
         } catch {
             phase = .failed
         }
@@ -165,12 +159,20 @@ final class ShareModel {
 
     func close() {
         searchTask?.cancel()
-        context?.completeRequest(returningItems: nil)
+        if let onClose {
+            onClose()
+        } else {
+            context?.completeRequest(returningItems: nil)
+        }
     }
 
     func cancel() {
         searchTask?.cancel()
-        context?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
+        if let onClose {
+            onClose()
+        } else {
+            context?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
+        }
     }
 
     // MARK: - La recherche à la main
@@ -212,27 +214,21 @@ final class ShareModel {
     private struct SharedInput {
         let url: URL?
         let text: String?
-        /// Une copie locale de la vidéo partagée en fichier, à effacer après
-        /// l'analyse.
-        let videoFile: URL?
     }
 
-    /// TikTok et Instagram partagent un lien, parfois accompagné de texte.
-    /// D'autres applications ne partagent que du texte, où un lien peut se
-    /// cacher. On garde le premier lien web et le premier texte trouvés.
+    /// TikTok partage un lien, parfois accompagné de texte. D'autres
+    /// applications ne partagent que du texte, où un lien peut se cacher. On
+    /// garde le premier lien web et le premier texte trouvés.
     private static func sharedInput(from context: NSExtensionContext?) async -> SharedInput {
         var url: URL?
         var text: String?
-        var videoFile: URL?
         let items = context?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
         for item in items {
             if text == nil, let content = item.attributedContentText?.string, !content.isEmpty {
                 text = content
             }
             for provider in item.attachments ?? [] {
-                if videoFile == nil, provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
-                    videoFile = await copyVideo(from: provider)
-                } else if url == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                if url == nil, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
                     let loaded = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier)
                     url = webURL(from: loaded)
                 } else if text == nil, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
@@ -244,29 +240,7 @@ final class ShareModel {
         if url == nil, let text {
             url = firstWebURL(in: text)
         }
-        return SharedInput(url: url, text: text, videoFile: videoFile)
-    }
-
-    /// Le fichier prêté par le système disparaît à la fin du rappel : on en
-    /// fait une copie dans le dossier temporaire de l'extension.
-    private static func copyVideo(from provider: NSItemProvider) async -> URL? {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { url, _ in
-                guard let url else {
-                    continuation.resume(returning: nil)
-                    return
-                }
-                let copy = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
-                    .appendingPathExtension(url.pathExtension.isEmpty ? "mov" : url.pathExtension)
-                do {
-                    try FileManager.default.copyItem(at: url, to: copy)
-                    continuation.resume(returning: copy)
-                } catch {
-                    continuation.resume(returning: nil)
-                }
-            }
-        }
+        return SharedInput(url: url, text: text)
     }
 
     private static func webURL(from loaded: Any?) -> URL? {

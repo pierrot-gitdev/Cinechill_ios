@@ -610,7 +610,7 @@ extension View {
 // MARK: - La vidéo d'origine
 
 /// D'où vient le film, pour ce qui a été mis de côté depuis le bouton
-/// Partager de TikTok, d'Instagram ou de YouTube : une ligne, et le lien pour
+/// Partager de TikTok, ou par un lien collé : une ligne, et le lien pour
 /// revoir la vidéo. Le lien ouvre l'application de la plateforme quand elle
 /// est installée, le navigateur sinon.
 ///

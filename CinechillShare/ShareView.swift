@@ -29,6 +29,8 @@ struct ShareView: View {
                     reading
                 case .signedOut:
                     signedOut
+                case .notTikTok:
+                    notTikTok
                 case .choosing:
                     choosing
                 case .finished(let outcome):
@@ -79,24 +81,14 @@ struct ShareView: View {
         VStack(alignment: .leading, spacing: 14) {
             ProgressView()
                 .tint(ShareInk.ink2)
-            Text(verbatim: readingLine)
+            Text("On lit la vidéo.", bundle: .app)
                 .shareFont(14)
                 .foregroundStyle(ShareInk.ink2)
-                .contentTransition(.opacity)
-                .animation(ShareMetrics.shift, value: model.readingStep)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, ShareMetrics.margin)
         .padding(.top, 28)
         .accessibilityElement(children: .combine)
-    }
-
-    private var readingLine: String {
-        switch model.readingStep {
-        case .link: String(localized: "On lit la vidéo.", bundle: .app)
-        case .screenText: String(localized: "On lit le texte de la vidéo.", bundle: .app)
-        case .speech: String(localized: "On écoute la vidéo.", bundle: .app)
-        }
     }
 
     // MARK: - Choix
@@ -115,7 +107,7 @@ struct ShareView: View {
                         .padding(.top, 12)
                 }
 
-                if !model.analysis.isEmpty {
+                if !model.resolution.analysis.isEmpty {
                     analysisBlock
                         .padding(.top, 12)
                 }
@@ -162,13 +154,13 @@ struct ShareView: View {
     /// entendu, ou n'apparaissait nulle part.
     private var analysisBlock: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let screenText = model.analysis.screenText {
+            if let screenText = model.resolution.analysis.screenText {
                 analysisLine(
                     label: String(localized: "Écrit sur la vidéo :", bundle: .app),
                     text: screenText.replacingOccurrences(of: "\n", with: " · ")
                 )
             }
-            if let speech = model.analysis.speech {
+            if let speech = model.resolution.analysis.speech {
                 analysisLine(label: String(localized: "Entendu :", bundle: .app), text: speech)
             }
         }
@@ -466,6 +458,14 @@ struct ShareView: View {
         )
     }
 
+    private var notTikTok: some View {
+        message(
+            title: String(localized: "Ce n'est pas une vidéo TikTok", bundle: .app),
+            detail: String(localized: "Pour l'instant, on ne lit que les vidéos TikTok.", bundle: .app),
+            retries: false
+        )
+    }
+
     private var failed: some View {
         message(
             title: String(localized: "Pas de connexion", bundle: .app),
@@ -511,10 +511,14 @@ struct ShareView: View {
 
 private enum SharePreviewData {
     static let worst = ShareResolution(
-        platform: "instagram",
-        sourceURL: "https://www.instagram.com/reel/ABC/",
+        platform: "tiktok",
+        sourceURL: "https://www.tiktok.com/@la_cinephile/video/7400000000000000000",
         author: "la_cinéphile_du_dimanche_soir_qui_a_un_pseudo_beaucoup_trop_long",
         caption: "Les 3 films que j'aurais aimé découvrir plus tôt 🎬 « Portrait de la jeune fille en feu », Incendies et Les Garçons et Guillaume, à table ! Dis-moi en commentaire lequel tu as préféré, j'ai besoin de savoir #cinema #filmfrancais #pourtoi",
+        analysis: VideoAnalysis(
+            screenText: "LES 3 FILMS QUE J'AURAIS AIMÉ VOIR PLUS TÔT\n1. Portrait de la jeune fille en feu\n2. Incendies",
+            speech: "alors le premier c'est Portrait de la jeune fille en feu de Céline Sciamma, ensuite il y a Incendies de Denis Villeneuve, et le dernier, franchement, Les Garçons et Guillaume, à table !"
+        ),
         candidates: [
             ShareCandidate(tmdbId: 1, isSeries: false, title: "Portrait de la jeune fille en feu", posterPath: nil, overview: nil, voteAverage: 8.1, genreIds: [18], releaseDate: "2019-09-18", seasonCount: nil, inCaption: true),
             ShareCandidate(tmdbId: 2, isSeries: false, title: "Les Garçons et Guillaume, à table ! Une comédie au titre interminable", posterPath: nil, overview: nil, voteAverage: nil, genreIds: [], releaseDate: nil, seasonCount: nil, inCaption: true),
@@ -542,6 +546,10 @@ private enum SharePreviewData {
         preview: SharePreviewData.worst,
         phase: .finished(.added(title: "Les Garçons et Guillaume, à table !", season: nil))
     ))
+}
+
+#Preview("Pas TikTok") {
+    ShareView(model: ShareModel(preview: .empty, phase: .notTikTok))
 }
 
 #Preview("Sans session") {

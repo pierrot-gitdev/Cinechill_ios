@@ -18,19 +18,18 @@ struct Recommender: Hashable, Codable, Sendable {
     }
 }
 
-/// La vidéo d'où vient un film mis de côté depuis le bouton Partager de
-/// TikTok, d'Instagram ou de YouTube. Écrite par `addSharedToWatchlist`,
-/// jamais par l'app elle-même.
+/// La vidéo TikTok d'où vient un film mis de côté, par le bouton Partager
+/// ou par un lien collé. Écrite par `addSharedToWatchlist`, jamais par l'app
+/// elle-même. Une autre plateforme lue sur le serveur est ignorée au
+/// décodage (`LibraryStore.socialSources(from:)`).
 struct SocialSource: Hashable, Codable, Sendable {
     enum Platform: String, Codable, Sendable {
-        case tiktok, instagram, youtube
+        case tiktok
 
         /// Les noms propres ne se traduisent pas.
         var name: String {
             switch self {
             case .tiktok: "TikTok"
-            case .instagram: "Instagram"
-            case .youtube: "YouTube"
             }
         }
     }
@@ -169,7 +168,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     /// passe avant une vidéo, comme dans le reste de la liste.
     var isFromSocial: Bool { !socialSources.isEmpty }
 
-    /// « Vu sur TikTok · @cinefille », ou « Vu sur Instagram » sans auteur.
+    /// « Vu sur TikTok · @cinefille », ou « Vu sur TikTok » sans auteur.
     var socialSourceText: String? {
         guard let source = socialSources.first else { return nil }
         let platform = source.platform.name

@@ -2028,6 +2028,22 @@
         }
       }
     },
+    "Ajouter depuis TikTok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from TikTok"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter depuis TikTok"
+          }
+        }
+      }
+    },
     "Aucun rôle trouvé" : {
       "localizations" : {
         "en" : {
@@ -2044,6 +2060,86 @@
         }
       }
     },
+    "Ce lien ne mène pas à TikTok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link doesn't lead to TikTok."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce lien ne mène pas à TikTok."
+          }
+        }
+      }
+    },
+    "Ce n'est pas une vidéo TikTok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn't a TikTok video"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n'est pas une vidéo TikTok"
+          }
+        }
+      }
+    },
+    "Chercher le film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find the film"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher le film"
+          }
+        }
+      }
+    },
+    "Colle le lien d'une vidéo pour trouver le film dont elle parle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a video link to find the film it talks about."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle le lien d'une vidéo pour trouver le film dont elle parle."
+          }
+        }
+      }
+    },
+    "Colle le lien d'une vidéo TikTok. On cherche le film dont elle parle." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the link to a TikTok video. We'll look for the film it talks about."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colle le lien d'une vidéo TikTok. On cherche le film dont elle parle."
+          }
+        }
+      }
+    },
     "Impossible de charger ses films" : {
       "localizations" : {
         "en" : {
@@ -2056,6 +2152,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger ses films"
+          }
+        }
+      }
+    },
+    "Lien de la vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video link"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien de la vidéo"
           }
         }
       }
@@ -2120,6 +2232,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre une série pour ranger ses saisons."
+          }
+        }
+      }
+    },
+    "Pour l'instant, on ne lit que les vidéos TikTok." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now, we can only read TikTok videos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l'instant, on ne lit que les vidéos TikTok."
           }
         }
       }
@@ -17168,38 +17296,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de connexion"
-          }
-        }
-      }
-    },
-    "On lit le texte de la vidéo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading the text in the video."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On lit le texte de la vidéo."
-          }
-        }
-      }
-    },
-    "On écoute la vidéo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listening to the video."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On écoute la vidéo."
           }
         }
       }
