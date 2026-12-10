@@ -903,8 +903,31 @@ private extension LibraryStore {
             addedAt: addedAt,
             recommendedBy: recommenders(from: data["recommendedBy"]),
             seasonFacts: mediaType == .tv ? SeasonFacts(document: data) : nil,
-            nextEpisode: data["nextEpisode"] as? Int
+            nextEpisode: data["nextEpisode"] as? Int,
+            socialSources: socialSources(from: data["socialSources"])
         )
+    }
+
+    /// Les vidéos d'origine, écrites par `addSharedToWatchlist`. Une ligne
+    /// illisible est ignorée sans faire tomber l'entrée : le film reste dans
+    /// la liste, il perd seulement son lien.
+    func socialSources(from raw: Any?) -> [SocialSource] {
+        guard let rows = raw as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            guard let platformRaw = row["platform"] as? String,
+                  let platform = SocialSource.Platform(rawValue: platformRaw),
+                  let urlString = row["url"] as? String,
+                  let url = URL(string: urlString),
+                  url.scheme == "https"
+            else { return nil }
+            return SocialSource(
+                platform: platform,
+                url: url,
+                author: row["author"] as? String,
+                at: (row["at"] as? Timestamp)?.dateValue() ?? .distantPast
+            )
+        }
+        .sorted { $0.at > $1.at }
     }
 
     /// La provenance, écrite par `respondToSuggestion`. Absente sur toute

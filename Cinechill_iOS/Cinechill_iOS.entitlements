@@ -14,5 +14,10 @@
 	</array>
 	<key>com.apple.developer.devicecheck.appattest-environment</key>
 	<string>production</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.devpierre.Cinechill-iOS</string>
+		<string>$(AppIdentifierPrefix)com.devpierre.Cinechill-iOS.shared</string>
+	</array>
 </dict>
 </plist>

@@ -86,7 +86,22 @@ nonisolated enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     static func apply(_ language: AppLanguage) {
         current = language
         UserDefaults.standard.set(language.rawValue, forKey: storageKey)
+        UserDefaults(suiteName: appGroup)?.set(language.rawValue, forKey: storageKey)
     }
+
+    /// Recopie le choix enregistré dans le groupe partagé, où l'extension de
+    /// partage le lit (`ShareLanguage`). Rien n'est écrit tant qu'aucun choix
+    /// n'a été fait : l'extension suit alors l'appareil, comme l'app.
+    static func shareWithExtensions() {
+        let shared = UserDefaults(suiteName: appGroup)
+        if let stored = UserDefaults.standard.string(forKey: storageKey) {
+            shared?.set(stored, forKey: storageKey)
+        } else {
+            shared?.removeObject(forKey: storageKey)
+        }
+    }
+
+    private static let appGroup = "group.com.devpierre.Cinechill-iOS"
 
     private static let storageKey = "app.language"
 

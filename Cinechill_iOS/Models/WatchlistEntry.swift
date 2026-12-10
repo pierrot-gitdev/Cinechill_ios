@@ -18,6 +18,29 @@ struct Recommender: Hashable, Codable, Sendable {
     }
 }
 
+/// La vidéo d'où vient un film mis de côté depuis le bouton Partager de
+/// TikTok, d'Instagram ou de YouTube. Écrite par `addSharedToWatchlist`,
+/// jamais par l'app elle-même.
+struct SocialSource: Hashable, Codable, Sendable {
+    enum Platform: String, Codable, Sendable {
+        case tiktok, instagram, youtube
+
+        /// Les noms propres ne se traduisent pas.
+        var name: String {
+            switch self {
+            case .tiktok: "TikTok"
+            case .instagram: "Instagram"
+            case .youtube: "YouTube"
+            }
+        }
+    }
+
+    let platform: Platform
+    let url: URL
+    let author: String?
+    let at: Date
+}
+
 struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     let id: String
     let tmdbId: Int
@@ -42,6 +65,9 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     /// ligne de film ; il est facultatif, et une saison peut être marquée vue
     /// d'un tap sans qu'il ait jamais été renseigné.
     let nextEpisode: Int?
+    /// Les vidéos qui l'ont fait mettre de côté, la plus récente d'abord.
+    /// Vide pour tout ce qui n'est pas passé par le bouton Partager.
+    let socialSources: [SocialSource]
 
     init(
         id: String,
@@ -56,7 +82,8 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         addedAt: Date,
         recommendedBy: [Recommender] = [],
         seasonFacts: SeasonFacts? = nil,
-        nextEpisode: Int? = nil
+        nextEpisode: Int? = nil,
+        socialSources: [SocialSource] = []
     ) {
         self.id = id
         self.tmdbId = tmdbId
@@ -71,6 +98,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         self.recommendedBy = recommendedBy
         self.seasonFacts = seasonFacts
         self.nextEpisode = nextEpisode
+        self.socialSources = socialSources
     }
 
     init(item: MediaItem, addedAt: Date = .now) {
@@ -87,6 +115,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         self.recommendedBy = []
         self.seasonFacts = item.season.map { SeasonFacts(season: $0) }
         self.nextEpisode = nil
+        self.socialSources = []
     }
 
     var mediaItem: MediaItem {
@@ -134,5 +163,20 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         return others == 1
             ? String(localized: "Par \(first.displayName) et \(others) autre", bundle: .app)
             : String(localized: "Par \(first.displayName) et \(others) autres", bundle: .app)
+    }
+
+    /// Mis de côté depuis une vidéo, et pas recommandé par un ami : un ami
+    /// passe avant une vidéo, comme dans le reste de la liste.
+    var isFromSocial: Bool { !socialSources.isEmpty }
+
+    /// « Vu sur TikTok · @cinefille », ou « Vu sur Instagram » sans auteur.
+    var socialSourceText: String? {
+        guard let source = socialSources.first else { return nil }
+        let platform = source.platform.name
+        guard let author = source.author, !author.isEmpty else {
+            return String(localized: "Vu sur \(platform)", bundle: .app)
+        }
+        let handle = author.hasPrefix("@") ? author : "@\(author)"
+        return String(localized: "Vu sur \(platform) · \(handle)", bundle: .app)
     }
 }

@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Permission de reconnaissance vocale demandée par l'extension de partage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinechill listens to the video you share to find the film's title. Listening happens on your phone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinechill écoute la vidéo que tu partages pour trouver le titre du film. L'écoute se fait sur ton téléphone."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

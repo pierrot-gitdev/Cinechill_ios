@@ -119,6 +119,10 @@ struct SeasonDetailView: View {
                     )
                 }
 
+                if let entry = queuedEntry {
+                    DetailSocialSourceLink(entry: entry)
+                }
+
                 if showsSeriesLink {
                     seriesLink
                 }

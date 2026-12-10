@@ -606,3 +606,62 @@ extension View {
         }
     }
 }
+
+// MARK: - La vidéo d'origine
+
+/// D'où vient le film, pour ce qui a été mis de côté depuis le bouton
+/// Partager de TikTok, d'Instagram ou de YouTube : une ligne, et le lien pour
+/// revoir la vidéo. Le lien ouvre l'application de la plateforme quand elle
+/// est installée, le navigateur sinon.
+///
+/// Absent dès que l'entrée n'a pas de vidéo, y compris une fois le film vu :
+/// la galerie ne garde pas la provenance.
+struct DetailSocialSourceLink: View {
+    let entry: WatchlistEntry
+
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if let source = entry.socialSources.first, let line = entry.socialSourceText {
+            Button {
+                openURL(source.url)
+            } label: {
+                // Aux tailles d'accessibilité, le lien passe sous la ligne :
+                // côte à côte, la provenance n'avait plus la place d'un mot.
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 11))
+                layout {
+                    HStack(spacing: 11) {
+                        PlanLight()
+
+                        Text(line)
+                            .planFont(13)
+                            .foregroundStyle(Ink.ink2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+                            .truncationMode(.middle)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Text("Revoir la vidéo", bundle: .app)
+                        .planFont(12)
+                        .foregroundStyle(Ink.ink)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
+                        }
+                        .fixedSize()
+                }
+                .frame(minHeight: Metrics.control)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 10)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line)
+            .accessibilityHint(String(localized: "Ouvre la vidéo d'origine.", bundle: .app))
+        }
+    }
+}

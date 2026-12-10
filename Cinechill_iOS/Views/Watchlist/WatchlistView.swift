@@ -308,7 +308,7 @@ struct WatchlistView: View {
                         // Pour une saison, la seconde ligne dit quoi lancer :
                         // c'est plus utile que la provenance, que l'avatar
                         // porte déjà.
-                        if let line = seasonLine(for: item) ?? item.entry.recommendedByText {
+                        if let line = seasonLine(for: item) ?? item.entry.recommendedByText ?? item.entry.socialSourceText {
                             Text(line)
                                 .planFont(10.5)
                                 .monospacedDigit()

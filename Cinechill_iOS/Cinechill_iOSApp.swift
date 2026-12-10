@@ -16,6 +16,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // fournisseur d'attestation à ce moment-là et ne le relit plus ensuite.
         AppAttestation.install()
         FirebaseApp.configure()
+        // Avant tout écouteur de connexion : la session passe dans le
+        // trousseau que lit l'extension de partage.
+        SharedAuth.adopt()
+        // L'extension lit la langue choisie dans le groupe partagé.
+        AppLanguage.shareWithExtensions()
         CrashReporting.start()
         // Le délégué des notifications se pose avant la fin du lancement : un
         // toucher qui vient de lancer l'app lui est remis tout de suite après.

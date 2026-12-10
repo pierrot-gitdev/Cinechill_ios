@@ -259,11 +259,15 @@ final class WatchlistViewModel {
         // le film n'a pas été vu : la provenance prime sur la plateforme, et
         // mélanger les deux axes rendrait les deux illisibles.
         let recommended = listed.filter { $0.entry.isRecommended }
+        // Ce qui vient d'une vidéo suit la même règle, un cran en dessous :
+        // un film recommandé par un ami et vu sur TikTok reste chez les amis.
+        let social = listed.filter { !$0.entry.isRecommended && $0.entry.isFromSocial }
+        let byProvenance = Set((recommended + social).map(\.id))
         // Une saison qui attend son épisode passe avant tout le reste du
         // rangement par disponibilité, y compris l'ancienneté : la saison 3
         // annoncée pour janvier n'a rien d'un remords, elle attend sa date.
-        let awaiting = listed.filter { !$0.entry.isRecommended && $0.isAwaitingEpisode }
-        let rest = listed.filter { !$0.entry.isRecommended && !$0.isAwaitingEpisode }
+        let awaiting = listed.filter { !byProvenance.contains($0.id) && $0.isAwaitingEpisode }
+        let rest = listed.filter { !byProvenance.contains($0.id) && !$0.isAwaitingEpisode }
 
         let cutoff = Date().addingTimeInterval(-Double(Self.dormantAfterDays) * 86400)
         let dormant = rest.filter { $0.entry.addedAt < cutoff }
@@ -276,6 +280,7 @@ final class WatchlistViewModel {
 
         groups = [
             WatchlistGroup(kind: .recommended, items: recommended.sorted(by: newestRecommendationFirst)),
+            WatchlistGroup(kind: .social, items: social.sorted(by: newestSocialFirst)),
             WatchlistGroup(kind: .undeclared, items: undeclared.sorted(by: newestFirst)),
             WatchlistGroup(kind: .available, items: available.sorted(by: newestFirst)),
             WatchlistGroup(kind: .elsewhere, items: elsewhere.sorted(by: newestFirst)),
@@ -293,6 +298,14 @@ final class WatchlistViewModel {
     private func fitsBudget(_ item: WatchlistItem) -> Bool {
         guard let limit = budget.maxMinutes, let runtime = item.runtimeMinutes else { return true }
         return runtime <= limit
+    }
+
+    /// La vidéo la plus récente d'abord : partager à nouveau un film déjà
+    /// dans la liste le remonte en tête de la section.
+    private func newestSocialFirst(_ lhs: WatchlistItem, _ rhs: WatchlistItem) -> Bool {
+        let left = lhs.entry.socialSources.first?.at ?? lhs.entry.addedAt
+        let right = rhs.entry.socialSources.first?.at ?? rhs.entry.addedAt
+        return left > right
     }
 
     private func newestFirst(_ lhs: WatchlistItem, _ rhs: WatchlistItem) -> Bool {

@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A1E5000000000000000000E /* CinechillShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E50000000000000000002 /* CinechillShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5A1E5000000000000000000F /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E50000000000000000011 /* FirebaseCore */; };
+		5A1E50000000000000000010 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E50000000000000000012 /* FirebaseAuth */; };
 		8F10D8E3302B8984006C1509 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 8F10D8E2302B8984006C1509 /* FirebaseAppCheck */; };
 		8F24D3C32F89C10B0021A936 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8F24D3C22F89C10B0021A936 /* FirebaseCore */; };
 		8F24D5132F8A52180021A936 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 8F9A41012F8A8F9400A1B2C3 /* FirebaseAuth */; };
@@ -20,6 +23,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		5A1E5000000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8FD80F472F81756100066FC9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A1E50000000000000000001;
+			remoteInfo = CinechillShare;
+		};
 		8F81697A306F220600FDBFCA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8FD80F472F81756100066FC9 /* Project object */;
@@ -37,6 +47,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				8F81697C306F220600FDBFCA /* CinechillWidgetsExtension.appex in Embed Foundation Extensions */,
+				5A1E5000000000000000000E /* CinechillShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -44,6 +55,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5A1E50000000000000000002 /* CinechillShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CinechillShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A1E50000000000000000013 /* CinechillShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CinechillShare.entitlements; sourceTree = "<group>"; };
 		8F81696D306F220300FDBFCA /* CinechillWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CinechillWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F81696E306F220400FDBFCA /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		8F816970306F220400FDBFCA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -53,6 +66,22 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5A1E50000000000000000004 /* Exceptions for "CinechillShare" folder in "CinechillShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E50000000000000000001 /* CinechillShare */;
+		};
+		5A1E50000000000000000005 /* Exceptions for "Cinechill_iOS" folder in "CinechillShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"GoogleService-Info.plist",
+				Localizable.xcstrings,
+				Views/Components/CinechillMark.swift,
+			);
+			target = 5A1E50000000000000000001 /* CinechillShare */;
+		};
 		8F81697D306F220600FDBFCA /* Exceptions for "CinechillWidgets" folder in "CinechillWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -71,6 +100,14 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		5A1E50000000000000000003 /* CinechillShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5A1E50000000000000000004 /* Exceptions for "CinechillShare" folder in "CinechillShare" target */,
+			);
+			path = CinechillShare;
+			sourceTree = "<group>";
+		};
 		8F816972306F220400FDBFCA /* CinechillWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -83,6 +120,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				8F816990306F220600FDBFCA /* Exceptions for "Cinechill_iOS" folder in "CinechillWidgetsExtension" target */,
+				5A1E50000000000000000005 /* Exceptions for "Cinechill_iOS" folder in "CinechillShare" target */,
 			);
 			path = Cinechill_iOS;
 			sourceTree = "<group>";
@@ -90,6 +128,15 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5A1E50000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1E5000000000000000000F /* FirebaseCore in Frameworks */,
+				5A1E50000000000000000010 /* FirebaseAuth in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8F81696A306F220300FDBFCA /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -129,9 +176,11 @@
 			isa = PBXGroup;
 			children = (
 				8F816AD1306F240A00FDBFCA /* CinechillWidgetsExtension.entitlements */,
+				5A1E50000000000000000013 /* CinechillShare.entitlements */,
 				A1C2E3F42F81756200000001 /* Project.xcconfig */,
 				8FD80F512F81756100066FC9 /* Cinechill_iOS */,
 				8F816972306F220400FDBFCA /* CinechillWidgets */,
+				5A1E50000000000000000003 /* CinechillShare */,
 				8F24D3C12F89C10B0021A936 /* Frameworks */,
 				8FD80F502F81756100066FC9 /* Products */,
 			);
@@ -142,6 +191,7 @@
 			children = (
 				8FD80F4F2F81756100066FC9 /* Cinechill_iOS.app */,
 				8F81696D306F220300FDBFCA /* CinechillWidgetsExtension.appex */,
+				5A1E50000000000000000002 /* CinechillShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -149,6 +199,30 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		5A1E50000000000000000001 /* CinechillShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1E50000000000000000009 /* Build configuration list for PBXNativeTarget "CinechillShare" */;
+			buildPhases = (
+				5A1E50000000000000000006 /* Sources */,
+				5A1E50000000000000000007 /* Frameworks */,
+				5A1E50000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A1E50000000000000000003 /* CinechillShare */,
+			);
+			name = CinechillShare;
+			packageProductDependencies = (
+				5A1E50000000000000000011 /* FirebaseCore */,
+				5A1E50000000000000000012 /* FirebaseAuth */,
+			);
+			productName = CinechillShare;
+			productReference = 5A1E50000000000000000002 /* CinechillShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		8F81696C306F220300FDBFCA /* CinechillWidgetsExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8F81697E306F220600FDBFCA /* Build configuration list for PBXNativeTarget "CinechillWidgetsExtension" */;
@@ -185,6 +259,7 @@
 			);
 			dependencies = (
 				8F81697B306F220600FDBFCA /* PBXTargetDependency */,
+				5A1E5000000000000000000C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				8FD80F512F81756100066FC9 /* Cinechill_iOS */,
@@ -213,6 +288,9 @@
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
+					5A1E50000000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
 					8F81696C306F220300FDBFCA = {
 						CreatedOnToolsVersion = 27.0;
 					};
@@ -242,11 +320,19 @@
 			targets = (
 				8FD80F4E2F81756100066FC9 /* Cinechill_iOS */,
 				8F81696C306F220300FDBFCA /* CinechillWidgetsExtension */,
+				5A1E50000000000000000001 /* CinechillShare */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		5A1E50000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8F81696B306F220300FDBFCA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -291,6 +377,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		5A1E50000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8F816969306F220300FDBFCA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -308,6 +401,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		5A1E5000000000000000000C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A1E50000000000000000001 /* CinechillShare */;
+			targetProxy = 5A1E5000000000000000000D /* PBXContainerItemProxy */;
+		};
 		8F81697B306F220600FDBFCA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 8F81696C306F220300FDBFCA /* CinechillWidgetsExtension */;
@@ -316,6 +414,75 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		5A1E5000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1C2E3F42F81756200000001 /* Project.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CinechillShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = S9Y623749M;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CinechillShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cinechill;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.devpierre.Cinechill-iOS.CinechillShare";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5A1E5000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1C2E3F42F81756200000001 /* Project.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CinechillShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = S9Y623749M;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CinechillShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cinechill;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.devpierre.Cinechill-iOS.CinechillShare";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		8F81697F306F220600FDBFCA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -511,7 +678,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A1C2E3F42F81756200000001 /* Project.xcconfig */;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Cinechill_iOS/Cinechill_iOSDebug.entitlements;
@@ -520,6 +686,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = S9Y623749M;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_BACKEND_BASE_HOST = "$(BACKEND_BASE_HOST)";
@@ -558,7 +725,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A1C2E3F42F81756200000001 /* Project.xcconfig */;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Cinechill_iOS/Cinechill_iOS.entitlements;
@@ -567,6 +733,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = S9Y623749M;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_BACKEND_BASE_HOST = "$(BACKEND_BASE_HOST)";
@@ -604,6 +771,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5A1E50000000000000000009 /* Build configuration list for PBXNativeTarget "CinechillShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E5000000000000000000A /* Debug */,
+				5A1E5000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		8F81697E306F220600FDBFCA /* Build configuration list for PBXNativeTarget "CinechillWidgetsExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -657,6 +833,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 8F24D3B82F89AF790021A936 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		5A1E50000000000000000011 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8F24D3B82F89AF790021A936 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		5A1E50000000000000000012 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8F24D3B82F89AF790021A936 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
 		};
 		8F10D8E2302B8984006C1509 /* FirebaseAppCheck */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -101,6 +101,8 @@ struct WatchlistItem: Identifiable, Hashable {
 struct WatchlistGroup: Identifiable, Hashable {
     enum Kind: String {
         case recommended
+        /// Mis de côté depuis une vidéo TikTok, Instagram ou YouTube.
+        case social
         /// Aucune plateforme déclarée : ni « sur tes plateformes » ni « sur
         /// d'autres » n'est vrai, les films récents sont simplement à voir.
         case undeclared
@@ -121,6 +123,7 @@ struct WatchlistGroup: Identifiable, Hashable {
     var title: String {
         switch kind {
         case .recommended: String(localized: "RECOMMANDÉS PAR TES AMIS", bundle: .app)
+        case .social: String(localized: "VUS SUR LES RÉSEAUX", bundle: .app)
         case .undeclared: String(localized: "À VOIR", bundle: .app)
         case .available: String(localized: "SUR TES PLATEFORMES", bundle: .app)
         case .elsewhere: String(localized: "SUR D'AUTRES PLATEFORMES", bundle: .app)

@@ -138,11 +138,19 @@ final class AuthService: ObservableObject {
 
     init() {
 #if canImport(FirebaseAuth)
-        authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+        // L'écouteur attend que la session ait rejoint le trousseau partagé
+        // (`SharedAuth`). Au premier lancement de la version qui l'apporte,
+        // `currentUser` passe un instant par `nil` : écouter plus tôt
+        // montrerait l'écran de connexion à quelqu'un de connecté.
+        Task { @MainActor [weak self] in
+            await SharedAuth.ready()
             guard let self else { return }
-            Task { @MainActor in
-                self.firebaseUser = user
-                self.isInitializing = false
+            self.authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+                guard let self else { return }
+                Task { @MainActor in
+                    self.firebaseUser = user
+                    self.isInitializing = false
+                }
             }
         }
 #else

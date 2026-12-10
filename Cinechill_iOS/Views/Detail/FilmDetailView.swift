@@ -182,6 +182,10 @@ struct FilmDetailView: View {
                     remark(connection)
                 }
 
+                if let entry = libraryStore.watchlistEntry(for: displayItem) {
+                    DetailSocialSourceLink(entry: entry)
+                }
+
                 watchSection
                 synopsisSection
 
