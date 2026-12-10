@@ -5,14 +5,17 @@
 
 import SwiftUI
 
-/// La feuille « Partager vers Cinechill ».
+/// La feuille « Ajouter depuis TikTok », dans l'extension de partage comme
+/// dans l'app (`VideoLinkSheet`).
 ///
-/// Un seul écran, qui change d'état sur place : lecture de la vidéo, choix du
-/// film, confirmation. La recherche reste toujours visible, parce que la
-/// légende ne nomme souvent pas le film : quand la liste se trompe, le champ
-/// est déjà là.
+/// Le parcours principal tient dans `ShareStage` : le cadre vide, le mur
+/// d'affiches, le film qui se pose. Cette vue n'y ajoute que ce qui sort du
+/// parcours : la liste et la recherche à la main, et les écrans d'erreur.
 struct ShareView: View {
     @Bindable var model: ShareModel
+    /// Les affiches du mur. Vides dans l'extension : le mur montre alors des
+    /// aplats.
+    var wallPosters: [URL] = []
 
     @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -20,49 +23,57 @@ struct ShareView: View {
     private var isLargeType: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
+        ZStack {
+            ShareInk.ground.ignoresSafeArea()
 
-            Group {
-                switch model.phase {
-                case .reading:
-                    reading
-                case .signedOut:
-                    signedOut
-                case .notTikTok:
-                    notTikTok
-                case .choosing:
-                    choosing
-                case .finished(let outcome):
-                    finished(outcome)
-                case .failed:
-                    failed
+            if isOnStage {
+                ShareStage(model: model, wallPosters: wallPosters)
+                    .transition(.opacity)
+            } else {
+                VStack(spacing: 0) {
+                    topBar
+                    Group {
+                        switch model.phase {
+                        case .signedOut: signedOut
+                        case .notTikTok: notTikTok
+                        case .failed: failed
+                        default: browsing
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
+                .transition(.opacity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .transition(.opacity)
         }
+        .animation(ShareMetrics.shift, value: isOnStage)
         .animation(ShareMetrics.shift, value: model.phase)
-        .background(ShareInk.ground)
         .preferredColorScheme(.dark)
         .tint(ShareInk.light)
     }
 
+    /// Le cadre porte tout le parcours, sauf la recherche à la main et les
+    /// erreurs.
+    private var isOnStage: Bool {
+        switch model.phase {
+        case .awaitingLink, .reading, .found, .finished: true
+        case .choosing: !model.isBrowsing && model.featured != nil
+        case .signedOut, .notTikTok, .failed: false
+        }
+    }
+
     // MARK: - La barre
 
+    /// Dans la recherche, « Retour » ramène au film proposé quand il y en a
+    /// un ; sinon on ne peut que fermer.
     private var topBar: some View {
         HStack {
-            if !isFinished {
-                Button {
-                    model.cancel()
-                } label: {
-                    Text("Annuler", bundle: .app)
-                        .shareFont(14)
-                        .foregroundStyle(ShareInk.ink2)
-                        .frame(minHeight: ShareMetrics.control)
-                        .contentShape(Rectangle())
+            if model.phase == .choosing, !model.resolution.candidates.isEmpty {
+                barButton(String(localized: "Retour", bundle: .app)) {
+                    searchFocused = false
+                    model.stopBrowsing()
                 }
-                .buttonStyle(SharePressStyle())
+            } else {
+                barButton(String(localized: "Annuler", bundle: .app)) { model.cancel() }
             }
             Spacer(minLength: 0)
         }
@@ -70,33 +81,23 @@ struct ShareView: View {
         .padding(.top, 6)
     }
 
-    private var isFinished: Bool {
-        if case .finished = model.phase { return true }
-        return false
-    }
-
-    // MARK: - Lecture
-
-    private var reading: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ProgressView()
-                .tint(ShareInk.ink2)
-            Text("On lit la vidéo.", bundle: .app)
+    private func barButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
                 .shareFont(14)
                 .foregroundStyle(ShareInk.ink2)
+                .frame(minHeight: ShareMetrics.control)
+                .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, ShareMetrics.margin)
-        .padding(.top, 28)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(SharePressStyle())
     }
 
-    // MARK: - Choix
+    // MARK: - La recherche à la main
 
-    private var choosing: some View {
+    private var browsing: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Choisis le film", bundle: .app)
+                Text(model.resolution.candidates.isEmpty ? "Choisis le film" : "Chercher un film", bundle: .app)
                     .shareTitle()
                     .foregroundStyle(ShareInk.ink)
                     .accessibilityAddTraits(.isHeader)
@@ -123,8 +124,9 @@ struct ShareView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear {
-            // Rien à proposer : le champ prend la main tout de suite.
-            if model.resolution.candidates.isEmpty { searchFocused = true }
+            // Rien à proposer, ou la recherche demandée : le champ prend la
+            // main tout de suite.
+            searchFocused = true
         }
     }
 
@@ -247,7 +249,7 @@ struct ShareView: View {
                     notice(String(localized: "Aucun titre ne correspond.", bundle: .app), tint: ShareInk.ink2)
                 }
             } else {
-                notice(String(localized: "On n'a pas trouvé de titre dans la légende. Tape-le dans le champ.", bundle: .app), tint: ShareInk.ink2)
+                notice(String(localized: "On n'a pas trouvé de film dans la vidéo. Tape son titre.", bundle: .app), tint: ShareInk.ink2)
             }
         } else {
             LazyVStack(spacing: 0) {
@@ -286,7 +288,7 @@ struct ShareView: View {
                         .lineLimit(isLargeType ? 4 : 2)
                         .multilineTextAlignment(.leading)
 
-                    Text(verbatim: metaLine(candidate))
+                    Text(verbatim: candidate.metaLine)
                         .shareFont(11.5)
                         .monospacedDigit()
                         .foregroundStyle(ShareInk.ink2)
@@ -295,7 +297,7 @@ struct ShareView: View {
                     if candidate.inCaption, !model.isQuerying {
                         HStack(spacing: 6) {
                             ShareLight(size: 4)
-                            Text("Dans la légende", bundle: .app)
+                            Text("Cité dans la vidéo", bundle: .app)
                                 .shareFont(11)
                                 .foregroundStyle(ShareInk.light)
                         }
@@ -358,94 +360,12 @@ struct ShareView: View {
         .accessibilityHidden(true)
     }
 
-    /// « 2019 · Film », « Série · 3 saisons ». L'année manque parfois chez
-    /// TMDB : la ligne garde alors le seul format.
-    private func metaLine(_ candidate: ShareCandidate) -> String {
-        var parts: [String] = []
-        if let year = candidate.year { parts.append(year) }
-        if candidate.isSeries {
-            parts.append(String(localized: "Série", bundle: .app))
-            if let count = candidate.seasonCount, count > 0 {
-                parts.append(count == 1
-                    ? String(localized: "1 saison", bundle: .app)
-                    : String(localized: "\(count) saisons", bundle: .app))
-            }
-        } else {
-            parts.append(String(localized: "Film", bundle: .app))
-        }
-        return parts.joined(separator: " · ")
-    }
-
     private func accessibilityLabel(_ candidate: ShareCandidate) -> String {
-        var label = "\(candidate.title), \(metaLine(candidate))"
+        var label = "\(candidate.title), \(candidate.metaLine)"
         if candidate.inCaption, !model.isQuerying {
-            label += ", " + String(localized: "Dans la légende", bundle: .app)
+            label += ", " + String(localized: "Cité dans la vidéo", bundle: .app)
         }
         return label
-    }
-
-    // MARK: - Confirmation
-
-    private func finished(_ outcome: ShareOutcome) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ShareLight(tint: outcomeTint(outcome), size: 6)
-                .padding(.bottom, 6)
-
-            Text(verbatim: outcomeTitle(outcome))
-                .shareTitle()
-                .foregroundStyle(ShareInk.ink)
-                .accessibilityAddTraits(.isHeader)
-
-            Text(verbatim: outcomeDetail(outcome))
-                .shareFont(14)
-                .foregroundStyle(ShareInk.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Button {
-                model.close()
-            } label: {
-                Text("Fermer", bundle: .app)
-                    .shareFont(14)
-                    .foregroundStyle(ShareInk.ink2)
-                    .frame(minHeight: ShareMetrics.control)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(SharePressStyle())
-            .padding(.top, 8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, ShareMetrics.margin)
-        .padding(.top, 28)
-    }
-
-    private func outcomeTint(_ outcome: ShareOutcome) -> Color {
-        if case .alreadySeen = outcome { return ShareInk.ink3 }
-        return ShareInk.light
-    }
-
-    private func outcomeTitle(_ outcome: ShareOutcome) -> String {
-        switch outcome {
-        case .added: String(localized: "Ajouté à ta liste", bundle: .app)
-        case .alreadyQueued: String(localized: "Déjà dans ta liste", bundle: .app)
-        case .alreadySeen: String(localized: "Déjà vu", bundle: .app)
-        }
-    }
-
-    private func outcomeDetail(_ outcome: ShareOutcome) -> String {
-        let hasVideo = model.resolution.sourceURL != nil
-        switch outcome {
-        case .added(let title, let season):
-            let name = season.map { "\(title) · " + String(localized: "Saison \($0)", bundle: .app) } ?? title
-            return hasVideo
-                ? String(localized: "\(name). Tu le retrouves dans « Vus sur les réseaux ».", bundle: .app)
-                : "\(name)."
-        case .alreadyQueued(let title):
-            return hasVideo
-                ? String(localized: "\(title). On a gardé le lien de cette vidéo sur sa fiche.", bundle: .app)
-                : "\(title)."
-        case .alreadySeen(let title):
-            return String(localized: "\(title) est déjà dans ta galerie.", bundle: .app)
-        }
     }
 
     // MARK: - Sans session, sans réseau
@@ -506,6 +426,26 @@ struct ShareView: View {
     }
 }
 
+extension ShareCandidate {
+    /// « 2019 · Film », « Série · 3 saisons ». L'année manque parfois chez
+    /// TMDB : la ligne garde alors le seul format.
+    var metaLine: String {
+        var parts: [String] = []
+        if let year { parts.append(year) }
+        if isSeries {
+            parts.append(String(localized: "Série", bundle: .app))
+            if let count = seasonCount, count > 0 {
+                parts.append(count == 1
+                    ? String(localized: "1 saison", bundle: .app)
+                    : String(localized: "\(count) saisons", bundle: .app))
+            }
+        } else {
+            parts.append(String(localized: "Film", bundle: .app))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 #if DEBUG
 // MARK: - Aperçus : pire cas et vide
 
@@ -528,8 +468,20 @@ private enum SharePreviewData {
     )
 }
 
+#Preview("Cadre vide") {
+    ShareView(model: ShareModel(preview: .empty, phase: .awaitingLink))
+}
+
+#Preview("Recherche") {
+    ShareView(model: ShareModel(preview: .empty, phase: .reading))
+}
+
 #Preview("Pire cas") {
     ShareView(model: ShareModel(preview: SharePreviewData.worst, phase: .choosing))
+}
+
+#Preview("Recherche à la main") {
+    ShareView(model: ShareModel(preview: SharePreviewData.worst, phase: .choosing, browsing: true))
 }
 
 #Preview("Pire cas, texte AX5") {
@@ -537,8 +489,8 @@ private enum SharePreviewData {
         .dynamicTypeSize(.accessibility5)
 }
 
-#Preview("Vide") {
-    ShareView(model: ShareModel(preview: .empty, phase: .choosing))
+#Preview("Rien trouvé") {
+    ShareView(model: ShareModel(preview: .empty, phase: .choosing, browsing: true))
 }
 
 #Preview("Ajouté") {

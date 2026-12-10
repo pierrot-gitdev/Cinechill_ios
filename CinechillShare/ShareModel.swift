@@ -11,8 +11,13 @@ import UniformTypeIdentifiers
 @Observable
 final class ShareModel {
     enum Phase: Equatable {
+        /// Dans l'app : le cadre vide attend un lien collé.
+        case awaitingLink
         /// On lit le lien et la légende.
         case reading
+        /// Le film vient d'être trouvé : son affiche se pose dans le cadre,
+        /// le temps qu'on la voie arriver avant le reste de l'écran.
+        case found
         /// Aucune session dans le trousseau partagé.
         case signedOut
         /// Pas de lien TikTok : une autre application, ou un lien d'ailleurs.
@@ -24,6 +29,15 @@ final class ShareModel {
     }
 
     private(set) var phase: Phase = .reading
+    /// Le lien lu, écrit dans le cadre pendant la recherche.
+    private(set) var link: URL?
+    /// Un texte collé qui ne mène pas à TikTok.
+    private(set) var linkRejected = false
+    /// Le film mis en avant dans le cadre. Le premier proposé, sauf si l'on
+    /// touche un des autres films de la vidéo.
+    private(set) var featuredID: String?
+    /// La liste et la recherche à la main, à la place du film mis en avant.
+    private(set) var isBrowsing = false
     private(set) var resolution: ShareResolution = .empty
     /// Le film en cours d'ajout : sa ligne montre l'attente, les autres ne
     /// répondent plus au toucher.
@@ -60,27 +74,50 @@ final class ShareModel {
         self.pastedURL = nil
     }
 
-    /// La même feuille, ouverte depuis l'app sur un lien collé.
+    /// La même feuille, ouverte depuis l'app sur un lien déjà collé (le
+    /// bandeau « Un lien est copié » de la liste).
     init(pastedURL: URL, onClose: @escaping () -> Void) {
         self.context = nil
         self.onClose = onClose
         self.pastedURL = pastedURL
     }
 
+    /// La même feuille, ouverte depuis l'app sur le cadre vide : le lien
+    /// arrive par `paste(_:)`.
+    init(onClose: @escaping () -> Void) {
+        self.context = nil
+        self.onClose = onClose
+        self.pastedURL = nil
+        self.phase = .awaitingLink
+    }
+
     #if DEBUG
     /// Pour les aperçus : un état posé d'avance, sans extension ni réseau.
-    init(preview resolution: ShareResolution, phase: Phase) {
+    init(preview resolution: ShareResolution, phase: Phase, browsing: Bool = false) {
         self.context = nil
         self.onClose = nil
         self.pastedURL = nil
         self.resolution = resolution
         self.phase = phase
+        self.featuredID = resolution.candidates.first?.id
+        self.isBrowsing = browsing
+        self.link = URL(string: "https://www.tiktok.com/@la_cinephile/video/7442918830")
     }
     #endif
 
     /// Ce que la liste montre : la recherche dès qu'on tape, la vidéo sinon.
     var shownCandidates: [ShareCandidate] {
         isQuerying ? searchResults : resolution.candidates
+    }
+
+    /// Le film du cadre.
+    var featured: ShareCandidate? {
+        resolution.candidates.first { $0.id == featuredID } ?? resolution.candidates.first
+    }
+
+    /// Les autres films de la vidéo, sous le film du cadre.
+    var others: [ShareCandidate] {
+        Array(resolution.candidates.filter { $0.id != featured?.id }.prefix(4))
     }
 
     var isQuerying: Bool {
@@ -90,12 +127,55 @@ final class ShareModel {
     // MARK: - Le déroulé
 
     func start() {
+        guard phase != .awaitingLink else { return }
         Task { await read() }
     }
 
     func retry() {
         phase = .reading
         Task { await resolve() }
+    }
+
+    /// Le texte collé dans le cadre : un lien TikTok, parfois au milieu
+    /// d'une phrase (« Regarde ça https://vm.tiktok.com/… »).
+    func paste(_ text: String) {
+        guard phase == .awaitingLink else { return }
+        guard let url = Self.firstWebURL(in: text).flatMap(TikTokLink.normalized) else {
+            linkRejected = true
+            return
+        }
+        linkRejected = false
+        link = url
+        sharedURL = url
+        phase = .reading
+        Task {
+            guard ShareSession.isSignedIn else {
+                phase = .signedOut
+                return
+            }
+            await resolve()
+        }
+    }
+
+    func clearRejection() {
+        linkRejected = false
+    }
+
+    /// Un des autres films de la vidéo passe dans le cadre.
+    func feature(_ candidate: ShareCandidate) {
+        guard addingID == nil else { return }
+        featuredID = candidate.id
+        addFailed = false
+    }
+
+    func browse() {
+        isBrowsing = true
+    }
+
+    func stopBrowsing() {
+        guard !resolution.candidates.isEmpty else { return }
+        query = ""
+        isBrowsing = false
     }
 
     private func read() async {
@@ -110,6 +190,7 @@ final class ShareModel {
             sharedURL = input.url.flatMap(TikTokLink.normalized)
             sharedText = input.text
         }
+        link = sharedURL
         await resolve()
     }
 
@@ -118,8 +199,27 @@ final class ShareModel {
             phase = .notTikTok
             return
         }
+        let started = ContinuousClock.now
         do {
-            resolution = try await client.resolve(url: sharedURL, text: sharedText)
+            let resolution = try await client.resolve(url: sharedURL, text: sharedText)
+            // Le mur doit défiler assez longtemps pour qu'on le voie : une
+            // réponse en 300 ms ferait clignoter l'écran au lieu de le jouer.
+            let elapsed = started.duration(to: .now)
+            if elapsed < Self.searchMinimum {
+                try? await Task.sleep(for: Self.searchMinimum - elapsed)
+            }
+            self.resolution = resolution
+            featuredID = resolution.candidates.first?.id
+            guard let first = resolution.candidates.first else {
+                isBrowsing = true
+                phase = .choosing
+                return
+            }
+            // L'affiche se pose déjà chargée : sinon on verrait atterrir un
+            // aplat, puis l'image apparaître par-dessus.
+            await Self.prefetch(first.largePosterURL)
+            phase = .found
+            try? await Task.sleep(for: .milliseconds(700))
             phase = .choosing
         } catch ShareFailure.signedOut {
             phase = .signedOut
@@ -143,9 +243,9 @@ final class ShareModel {
                 )
                 addingID = nil
                 phase = .finished(outcome)
-                // Le temps de lire la confirmation, puis la feuille se ferme
-                // seule : on revient à la vidéo.
-                try? await Task.sleep(for: .seconds(1.6))
+                // Le temps de voir l'affiche partir et de lire la
+                // confirmation, puis la feuille se ferme seule.
+                try? await Task.sleep(for: .seconds(2.2))
                 close()
             } catch ShareFailure.signedOut {
                 addingID = nil
@@ -241,6 +341,21 @@ final class ShareModel {
             url = firstWebURL(in: text)
         }
         return SharedInput(url: url, text: text)
+    }
+
+    private static let searchMinimum: Duration = .milliseconds(1400)
+
+    /// Charge l'affiche dans le cache d'URLSession, que `AsyncImage` lit
+    /// ensuite. Au plus 1,2 s : au-delà, l'affiche finira de charger sur
+    /// place plutôt que de retenir l'écran.
+    private nonisolated static func prefetch(_ url: URL?) async {
+        guard let url else { return }
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { _ = try? await URLSession.shared.data(from: url) }
+            group.addTask { try? await Task.sleep(for: .milliseconds(1200)) }
+            await group.next()
+            group.cancelAll()
+        }
     }
 
     private static func webURL(from loaded: Any?) -> URL? {

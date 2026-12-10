@@ -12,6 +12,7 @@ import SwiftUI
 enum ShareInk {
     static let ground = CinechillPalette.night
     static let ground2 = CinechillPalette.nightRaised
+    static let paper = Color(hex: 0xF3F0E8)
     static let ink = Color(hex: 0xDCD8CD)
     static let ink2 = Color(hex: 0xBCB7A4)
     static let ink3 = Color(hex: 0x8A8678)

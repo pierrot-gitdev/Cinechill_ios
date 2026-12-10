@@ -88,7 +88,9 @@
 				ShareClient.swift,
 				ShareDesign.swift,
 				ShareModel.swift,
+				ShareStage.swift,
 				ShareView.swift,
+				ShareWall.swift,
 			);
 			target = 8FD80F4E2F81756100066FC9 /* Cinechill_iOS */;
 		};

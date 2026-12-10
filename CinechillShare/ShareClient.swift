@@ -135,6 +135,12 @@ nonisolated struct ShareCandidate: Identifiable, Hashable, Sendable {
         return String(releaseDate.prefix(4))
     }
 
+    /// L'affiche du cadre, assez grande pour un écran Retina.
+    var largePosterURL: URL? {
+        guard let posterPath else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/w500\(posterPath)")
+    }
+
     var posterURL: URL? {
         guard let posterPath else { return nil }
         return URL(string: "https://image.tmdb.org/t/p/w185\(posterPath)")

@@ -3,7 +3,9 @@
 //  Cinechill_iOS
 //
 
+import Combine
 import SwiftUI
+import UIKit
 
 /// La watchlist — « La Séance ».
 ///
@@ -25,10 +27,16 @@ struct WatchlistView: View {
     @Environment(BadgesViewModel.self) private var badgesModel
     @Environment(MediaCatalog.self) private var catalog
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var showProfile = false
     @State private var showPlatformSheet = false
-    @State private var showVideoLink = false
+    @State private var videoLink: VideoLinkRequest?
+    /// Le numéro du presse-papiers quand il porte un lien web, nil sinon.
+    @State private var copiedLinkStamp: Int?
+    /// Le numéro du presse-papiers dont on a déjà proposé, collé ou écarté
+    /// le lien : le bandeau ne revient qu'au prochain lien copié.
+    @State private var handledLinkStamp: Int?
     /// Le film dont on veut voir la fiche, posé par un tap sur sa ligne.
     @State private var opened: MediaItem?
 
@@ -42,7 +50,16 @@ struct WatchlistView: View {
                 if libraryStore.watchlistItems.isEmpty && !libraryStore.hasLoadedWatchlistOnce {
                     CinechillSpinner(size: 26)
                 } else if libraryStore.watchlistItems.isEmpty {
-                    emptyState.padding(.horizontal, 34)
+                    VStack(spacing: 0) {
+                        if showsCopiedLink {
+                            copiedLinkBanner
+                                .padding(.horizontal, Metrics.margin)
+                                .padding(.top, 12)
+                        }
+                        Spacer(minLength: 0)
+                        emptyState.padding(.horizontal, 34)
+                        Spacer(minLength: 0)
+                    }
                 } else {
                     content
                 }
@@ -61,8 +78,8 @@ struct WatchlistView: View {
                     .environmentObject(authService)
                     .environmentObject(socialStore)
             }
-            .sheet(isPresented: $showVideoLink) {
-                VideoLinkSheet()
+            .sheet(item: $videoLink) { request in
+                VideoLinkSheet(pastedText: request.pastedText, wallPosters: wallPosters)
             }
             .sheet(isPresented: $showPlatformSheet) {
                 PlatformPickerSheet()
@@ -84,6 +101,13 @@ struct WatchlistView: View {
         .onChange(of: libraryStore.watchlistItems) { _, _ in Task { await syncModel() } }
         .onChange(of: libraryStore.preferredPlatformIDs) { _, _ in Task { await syncModel() } }
         .onChange(of: catalog.platforms) { _, _ in Task { await syncModel() } }
+        .task { await checkPasteboard() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await checkPasteboard() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
+            Task { await checkPasteboard() }
+        }
     }
 
     private func syncModel() async {
@@ -130,6 +154,13 @@ struct WatchlistView: View {
 
                 if libraryStore.preferredPlatformIDs.isEmpty {
                     declarePlatformsBanner
+                }
+
+                if showsCopiedLink {
+                    copiedLinkBanner
+                        .padding(.horizontal, Metrics.margin)
+                        .padding(.bottom, 10)
+                        .transition(.opacity.combined(with: .offset(y: -6)))
                 }
 
                 videoLinkRow
@@ -547,7 +578,7 @@ struct WatchlistView: View {
             actionTitle: String(localized: "Trouver des films", bundle: .app),
             action: { selectedTab = 2 },
             secondaryTitle: String(localized: "Ajouter depuis TikTok", bundle: .app),
-            secondaryAction: { showVideoLink = true }
+            secondaryAction: { videoLink = VideoLinkRequest(pastedText: nil) }
         )
     }
 
@@ -556,7 +587,7 @@ struct WatchlistView: View {
     /// parce qu'elle reste là à chaque visite de la liste.
     private var videoLinkRow: some View {
         Button {
-            showVideoLink = true
+            videoLink = VideoLinkRequest(pastedText: nil)
         } label: {
             HStack(spacing: 11) {
                 Image(systemName: "link")
@@ -579,6 +610,91 @@ struct WatchlistView: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.bottom, 4)
         .accessibilityHint(String(localized: "Colle le lien d'une vidéo pour trouver le film dont elle parle.", bundle: .app))
+    }
+
+    // MARK: - Lien copié
+
+    private var showsCopiedLink: Bool {
+        guard let copiedLinkStamp else { return false }
+        return copiedLinkStamp != handledLinkStamp
+    }
+
+    /// iOS dit si le presse-papiers porte un lien web sans en livrer le
+    /// contenu : la question ne déclenche pas l'alerte « Coller depuis… ».
+    /// On ne sait donc pas s'il vient de TikTok, d'où le texte prudent du
+    /// bandeau.
+    private func checkPasteboard() async {
+        let board = UIPasteboard.general
+        let stamp = board.changeCount
+        guard board.hasStrings || board.hasURLs else {
+            copiedLinkStamp = nil
+            return
+        }
+        let patterns = try? await board.detectedPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL])
+        let hasLink = patterns?.contains(\UIPasteboard.DetectedValues.probableWebURL) == true
+        withAnimation(Metrics.unfold) {
+            copiedLinkStamp = hasLink ? stamp : nil
+        }
+    }
+
+    private var copiedLinkBanner: some View {
+        HStack(spacing: 12) {
+            PlanLight()
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Un lien est copié", bundle: .app)
+                    .planFont(14)
+                    .foregroundStyle(Ink.ink)
+                Text("Si c'est une vidéo TikTok, on trouve le film.", bundle: .app)
+                    .planFont(12)
+                    .foregroundStyle(Ink.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+
+            // Le bouton du système, qui colle sans l'alerte d'iOS. Il attend
+            // du texte : TikTok copie son lien en texte.
+            PasteButton(payloadType: String.self) { strings in
+                let text = strings.first ?? ""
+                Task { @MainActor in
+                    handledLinkStamp = copiedLinkStamp
+                    videoLink = VideoLinkRequest(pastedText: text)
+                }
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonBorderShape(.roundedRectangle(radius: Metrics.radius))
+            .controlSize(.small)
+            .tint(Ink.paper)
+            .id(copiedLinkStamp)
+
+            Button {
+                withAnimation(Metrics.unfold) { handledLinkStamp = copiedLinkStamp }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Ink.ink3)
+                    .frame(width: 28, height: Metrics.control)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Ignorer", bundle: .app))
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .padding(.vertical, 8)
+        .background(Ink.ground2, in: RoundedRectangle(cornerRadius: Metrics.radius))
+    }
+
+    /// Les affiches du mur de la feuille : celles de la bibliothèque, en
+    /// petit. Mélangées à chaque ouverture, pour que le mur ne soit jamais
+    /// deux fois le même.
+    private var wallPosters: [URL] {
+        let paths = libraryStore.galleryItems.compactMap(\.posterPath)
+            + libraryStore.watchlistItems.compactMap(\.posterPath)
+        return Array(Set(paths)).shuffled().prefix(36).compactMap {
+            URL(string: "https://image.tmdb.org/t/p/w92\($0)")
+        }
     }
 }
 
