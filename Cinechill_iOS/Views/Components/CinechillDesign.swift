@@ -35,11 +35,11 @@ import SwiftUI
 enum Ink {
     /// La nuit à plat. Le fond d'un écran entier se peint avec `PlanGround`,
     /// qui finit sur cette couleur.
-    static let ground = CinechillPalette.night          // #101B30
+    static let ground = CinechillPalette.night          // #070D1B
     /// Ce qui est posé sur le fond. Voir `CinechillPalette.nightRaised`.
-    static let ground2 = CinechillPalette.nightRaised   // #18253F
+    static let ground2 = CinechillPalette.nightRaised   // #0D1628
     /// Le seul niveau flottant. Voir `CinechillPalette.nightFloat`.
-    static let ground3 = CinechillPalette.nightFloat    // #1F2E4C
+    static let ground3 = CinechillPalette.nightFloat    // #142038
 
     /// **Le seul aplat clair de l'interface, et donc l'action principale.**
     /// Rien d'autre ne le porte : une sélection se dit à l'encre, un cran plus
@@ -55,7 +55,7 @@ enum Ink {
     /// Zlokazova & Burmistrov (2017, N = 63) isolent comme le pire, faible
     /// contraste *en polarité négative*, où les scores de lisibilité
     /// s'effondrent plus de trois fois plus vite que sur fond clair. Celle-ci
-    /// tient 5,5:1 sur la nuit, 3,6:1 au plus fort de la lueur. Ce qui portait
+    /// tient 6,2:1 sur la nuit, 4,2:1 au plus fort de la lueur. Ce qui portait
     /// une note de section passe à `ink2`.
     static let ink3 = Color(hex: 0x8593AB)
 
