@@ -34,6 +34,7 @@ struct PublicProfileView: View {
     @State private var pendingBlock: ReportSubject?
     @State private var reportSubject: ReportSubject?
     @State private var showsRecommend = false
+    @State private var showsGallery = false
     /// Ce qu'a donné le dernier envoi, le temps du bandeau.
     @State private var outcome: SuggestionOutcome?
 
@@ -86,6 +87,9 @@ struct PublicProfileView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $showsGallery) {
+            PublicGalleryView(profile: shown)
+        }
         .task(id: profile.id) { await load() }
         .animation(Metrics.shift, value: isBlocked)
         .blockConfirmation($pendingBlock) { _ in
@@ -366,18 +370,49 @@ struct PublicProfileView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(posters) { poster in
-                            PosterTile(
-                                posterPath: poster.posterPath,
-                                title: poster.title,
-                                width: 66,
-                                cornerRadius: Metrics.radius
-                            )
+                            posterTile(poster)
                         }
                     }
                     .padding(.vertical, 2)
                 }
                 .scrollClipDisabled()
+
+                // Le rang ne montre que les derniers ajouts. La galerie entière
+                // s'ouvre ici, rangée comme la sienne.
+                PlanSecondaryButton(
+                    title: String(localized: "Voir toute sa galerie", bundle: .app),
+                    height: Metrics.control
+                ) {
+                    showsGallery = true
+                }
+                .padding(.top, 6)
             }
+        }
+    }
+
+    /// Une affiche ouvre la fiche du film, d'où l'on peut le mettre en
+    /// watchlist ou le ranger dans sa propre galerie. Un lien qui porte sa
+    /// destination : le profil s'ouvre aussi dans des piles (feuille de
+    /// notification) qui ne déclarent rien pour `MediaItem`.
+    @ViewBuilder
+    private func posterTile(_ poster: PublicPoster) -> some View {
+        let tile = PosterTile(
+            posterPath: poster.posterPath,
+            title: poster.title,
+            width: 66,
+            cornerRadius: Metrics.radius
+        )
+        if let item = poster.item {
+            NavigationLink {
+                ItemDetailView(item: item)
+            } label: {
+                tile
+            }
+            .buttonStyle(PressableScaleStyle(scale: 0.96))
+            .accessibilityLabel(poster.title)
+            .accessibilityHint(String(localized: "Ouvre la fiche", bundle: .app))
+        } else {
+            tile
         }
     }
 

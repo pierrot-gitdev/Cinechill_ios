@@ -110,3 +110,65 @@ nonisolated struct SuggestionTarget: Identifiable, Hashable, Sendable {
         return String(localized: "Déjà recommandé le \(date)", bundle: .app)
     }
 }
+
+/// Une recommandation à laquelle on a répondu, gardée 48 heures dans le
+/// panneau des notifications.
+///
+/// Le serveur supprime la recommandation dès la réponse : sans cette trace,
+/// la ligne disparaissait sous le doigt et l'on ne pouvait plus vérifier ce
+/// qu'on avait fait. La trace vit sur l'appareil (`UserDefaults`), par compte.
+nonisolated struct AnsweredSuggestion: Identifiable, Hashable, Sendable, Codable {
+    enum Outcome: String, Hashable, Sendable, Codable {
+        /// Acceptée, et le film est entré en watchlist.
+        case added
+        /// Acceptée, mais le film était déjà vu : rien n'a bougé.
+        case alreadySeen
+        case declined
+    }
+
+    let id: String
+    let fromDisplayName: String
+    let outcome: Outcome
+    /// L'heure de la recommandation : la ligne garde sa place dans le panneau.
+    let createdAt: Date
+    /// L'heure de la réponse : la ligne part 48 heures après.
+    let answeredAt: Date
+    let tmdbId: Int
+    /// Un booléen plutôt que `MediaType` : la conformance `Codable` de ce
+    /// dernier appartient au main actor, et ce type ne l'est pas.
+    let isSeries: Bool
+    let title: String
+    let posterPath: String?
+    let releaseDate: String?
+    let season: Int?
+
+    init(_ suggestion: Suggestion, outcome: Outcome, answeredAt: Date) {
+        id = suggestion.id
+        fromDisplayName = suggestion.fromDisplayName
+        self.outcome = outcome
+        createdAt = suggestion.createdAt
+        self.answeredAt = answeredAt
+        tmdbId = suggestion.item.tmdbId
+        isSeries = suggestion.item.mediaType == .tv
+        title = suggestion.item.title
+        posterPath = suggestion.item.posterPath
+        releaseDate = suggestion.item.releaseDate
+        season = suggestion.item.season
+    }
+
+    /// De quoi ouvrir la fiche ; elle recharge le reste en s'ouvrant.
+    var item: MediaItem {
+        MediaItem(
+            tmdbId: tmdbId,
+            mediaType: isSeries ? .tv : .movie,
+            title: title,
+            posterPath: posterPath,
+            overview: nil,
+            voteAverage: nil,
+            voteCount: nil,
+            genreIds: [],
+            releaseDate: releaseDate,
+            season: season
+        )
+    }
+}

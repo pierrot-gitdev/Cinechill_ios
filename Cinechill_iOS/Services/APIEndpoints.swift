@@ -208,6 +208,12 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "getpublicprofile", queryItems: [])
     }
 
+    /// Tous les films de la galerie d'un profil, pour l'écran « Sa galerie ».
+    static func publicGallery() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "getpublicgallery", queryItems: [])
+    }
+
     /// Le nom public, écrit par le serveur avec ses préfixes de recherche :
     /// le client n'a pas le droit d'écrire ces derniers, sans quoi n'importe
     /// qui pourrait apparaître dans la recherche du nom d'un autre.

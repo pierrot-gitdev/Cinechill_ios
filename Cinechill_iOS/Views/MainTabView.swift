@@ -8,6 +8,9 @@ import StoreKit
 
 struct MainTabView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
+    /// Transmis à la feuille des notifications : le profil et la liste des
+    /// abonnés qu'elle ouvre le lisent, comme toutes les feuilles de l'app.
+    @EnvironmentObject private var socialStore: SocialStore
     @Environment(OnboardingTour.self) private var tour
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(NotificationRouter.self) private var notificationRouter
@@ -118,6 +121,7 @@ struct MainTabView: View {
         .sheet(item: $notificationSheet) { sheet in
             NotificationSheetContent(sheet: sheet)
                 .environmentObject(libraryStore)
+                .environmentObject(socialStore)
                 .environment(catalog)
                 .environment(badgesModel)
                 .environment(doorStore)

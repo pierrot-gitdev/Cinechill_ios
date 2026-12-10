@@ -24,13 +24,9 @@ struct NotificationsPanel: View {
 
     @EnvironmentObject private var socialStore: SocialStore
 
-    /// Les lignes qui viennent d'être tranchées restent visibles un instant,
-    /// le temps de confirmer sur place. Une ligne qui s'évapore sous le doigt
-    /// ne laisse aucun moyen de vérifier ce qu'on a fait.
-    @State private var settled: [String: Settled] = [:]
-    /// La recommandation tranchée, gardée à sa place le temps de la
-    /// confirmation : le magasin la retire tout de suite, et la confirmation
-    /// tombait sinon après toutes les autres, hors de la zone visible.
+    /// La recommandation en cours de réponse, gardée à sa place le temps de
+    /// l'appel : le magasin la retire tout de suite, et la ligne disparaissait
+    /// avant que sa réponse (`SocialStore.answeredSuggestions`) ne la remplace.
     @State private var held: [String: Suggestion] = [:]
     @State private var busy: Set<String> = []
     /// Le profil dont on attend la confirmation du blocage.
@@ -39,28 +35,54 @@ struct NotificationsPanel: View {
     /// Un blocage refusé par le serveur : la ligne est restée, on dit pourquoi.
     @State private var errorMessage: String?
 
-    private enum Settled: Equatable {
-        case added(String)
-        case alreadySeen(String)
+    /// Une ligne du panneau. Toutes se rangent ensemble, de la plus récente à
+    /// la plus ancienne : une recommandation tranchée garde sa place.
+    private enum Entry: Identifiable {
+        case pending(Suggestion)
+        case answered(AnsweredSuggestion)
+        case follower(PublicProfile, since: Date)
+
+        var id: String {
+            switch self {
+            case .pending(let suggestion): "suggestion-\(suggestion.id)"
+            case .answered(let answer): "suggestion-\(answer.id)"
+            case .follower(let profile, _): "follower-\(profile.id)"
+            }
+        }
+
+        var date: Date {
+            switch self {
+            case .pending(let suggestion): suggestion.createdAt
+            case .answered(let answer): answer.createdAt
+            case .follower(_, let since): since
+            }
+        }
     }
 
-    private var displayedSuggestions: [Suggestion] {
+    /// Une recommandation de nouveau en attente l'emporte sur la trace d'une
+    /// ancienne réponse au même film : c'est elle qu'il faut trancher.
+    private var entries: [Entry] {
         let live = socialStore.suggestions
-        let kept = held.values.filter { h in !live.contains { $0.id == h.id } }
-        return (live + kept).sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+        let answered = socialStore.answeredSuggestions
+            .filter { answer in !live.contains { $0.id == answer.id } }
+        let kept = held.values.filter { h in
+            !live.contains { $0.id == h.id } && !answered.contains { $0.id == h.id }
+        }
+        let followers = socialStore.recentFollowers.map { profile in
+            Entry.follower(profile, since: socialStore.followerSince[profile.id] ?? .distantPast)
+        }
+        let all = (live + kept).map(Entry.pending) + answered.map(Entry.answered) + followers
+        return all.sorted { ($0.date, $0.id) > ($1.date, $1.id) }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
 
-            // `held` aussi : la recommandation qu'on vient d'accepter quitte le
-            // magasin avant sa confirmation, et le panneau se disait vide le
-            // temps de l'appel.
-            if socialStore.suggestions.isEmpty
-                && socialStore.recentFollowers.isEmpty
-                && settled.isEmpty
-                && held.isEmpty {
+            // `held` compris : la recommandation qu'on vient d'accepter quitte
+            // le magasin avant sa confirmation, et le panneau se disait vide
+            // le temps de l'appel.
+            if entries.isEmpty {
                 emptyState
             } else {
                 rows
@@ -137,16 +159,15 @@ struct NotificationsPanel: View {
     private var rows: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(displayedSuggestions) { suggestion in
-                    if let state = settled[suggestion.id] {
-                        settledRow(state)
-                    } else {
+                ForEach(entries) { entry in
+                    switch entry {
+                    case .pending(let suggestion):
                         suggestionRow(suggestion)
+                    case .answered(let answer):
+                        answeredRow(answer)
+                    case .follower(let profile, _):
+                        followerRow(profile)
                     }
-                    Divider()
-                }
-                ForEach(socialStore.recentFollowers) { follower in
-                    followerRow(follower)
                     Divider()
                 }
             }
@@ -239,41 +260,54 @@ struct NotificationsPanel: View {
         .padding(.vertical, 10)
     }
 
-    /// La confirmation sur place, avant effacement — l'action reste
-    /// vérifiable une seconde et demie.
-    private func settledRow(_ state: Settled) -> some View {
-        let title: String
-        let isAdded: Bool
-        switch state {
-        case .added(let value): title = value; isAdded = true
-        case .alreadySeen(let value): title = value; isAdded = false
-        }
-        return HStack(spacing: 9) {
-            Group {
-                if isAdded { PlanLight() } else { PlanLightOutline(tint: Ink.ink3) }
-            }
-            .frame(width: 30, height: 30)
-
-            VStack(alignment: .leading, spacing: 2) {
-                // L'en-tête dit ce qui s'est vraiment passé : « Ajouté » sur un
-                // film déjà vu affirmait le contraire de la ligne d'en dessous.
+    /// Une recommandation tranchée, gardée 48 heures : ce qu'on a répondu,
+    /// et le film, qui ouvre sa fiche.
+    private func answeredRow(_ answer: AnsweredSuggestion) -> some View {
+        let isAdded = answer.outcome == .added
+        return Button {
+            onOpen(.item(answer.item))
+        } label: {
+            HStack(spacing: 9) {
                 Group {
-                    if isAdded {
-                        Text("Ajouté à ta watchlist", bundle: .app)
-                    } else {
-                        Text("Tu l'avais déjà vu", bundle: .app)
-                    }
+                    if isAdded { PlanLight() } else { PlanLightOutline(tint: Ink.ink3) }
                 }
-                .planFont(13, weight: .medium)
-                .foregroundStyle(isAdded ? Ink.light : Ink.ink2)
-                Text(title)
-                    .planFont(11.5)
-                    .foregroundStyle(Ink.ink2)
-                    .lineLimit(1)
+                .frame(width: 30, height: 30)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    // L'en-tête dit ce qui s'est vraiment passé : « Ajouté » sur
+                    // un film déjà vu affirmait le contraire de la ligne d'en dessous.
+                    Group {
+                        switch answer.outcome {
+                        case .added: Text("Ajouté à ta watchlist", bundle: .app)
+                        case .alreadySeen: Text("Tu l'avais déjà vu", bundle: .app)
+                        case .declined: Text("Recommandation refusée", bundle: .app)
+                        }
+                    }
+                    .planFont(13, weight: .medium)
+                    .foregroundStyle(isAdded ? Ink.light : Ink.ink2)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+
+                    Text(verbatim: "\(answer.title) · \(answer.fromDisplayName)")
+                        .planFont(11.5)
+                        .foregroundStyle(Ink.ink2)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+
+                PosterTile(
+                    posterPath: answer.posterPath,
+                    title: answer.title,
+                    width: 30,
+                    cornerRadius: Metrics.radius
+                )
             }
-            Spacer(minLength: 0)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(PressableScaleStyle(scale: 0.98))
         .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(String(localized: "Ouvre la fiche", bundle: .app))
         .transition(.opacity)
     }
 
@@ -435,24 +469,12 @@ struct NotificationsPanel: View {
             return
         }
 
-        guard accept else {
-            _ = withAnimation(.easeOut(duration: 0.2)) { held.removeValue(forKey: suggestion.id) }
-            return
-        }
+        // Le magasin a noté la réponse : la ligne tranchée prend la place de
+        // la recommandation, et y reste 48 heures.
+        _ = withAnimation(.easeOut(duration: 0.2)) { held.removeValue(forKey: suggestion.id) }
 
         // Vu entretemps par un autre chemin : rien n'entre en watchlist.
-        if !alreadySeen { onAccepted(suggestion.item.title) }
-        withAnimation(.easeOut(duration: 0.2)) {
-            settled[suggestion.id] = alreadySeen
-                ? .alreadySeen(suggestion.item.title)
-                : .added(suggestion.item.title)
-        }
-
-        try? await Task.sleep(for: .milliseconds(1500))
-        withAnimation(.easeOut(duration: 0.2)) {
-            settled[suggestion.id] = nil
-            held[suggestion.id] = nil
-        }
+        if accept, !alreadySeen { onAccepted(suggestion.item.title) }
     }
 }
 

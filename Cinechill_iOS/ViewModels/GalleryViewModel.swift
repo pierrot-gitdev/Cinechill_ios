@@ -23,6 +23,14 @@ final class GalleryViewModel {
         didSet { rebuild() }
     }
 
+    /// La galerie est-elle la mienne ? Celle d'un autre profil dit « sa
+    /// décennie », pas « ta décennie ».
+    private let isOwn: Bool
+
+    init(isOwn: Bool = true) {
+        self.isOwn = isOwn
+    }
+
     private(set) var bands: [GalleryBand] = []
     private(set) var signature = GallerySignature.empty
 
@@ -80,7 +88,15 @@ final class GalleryViewModel {
     }
 
     private var dominantNote: String? {
-        switch axis {
+        guard isOwn else {
+            return switch axis {
+            case .era: String(localized: "sa décennie", bundle: .app)
+            case .genre: String(localized: "son genre le plus vu", bundle: .app)
+            case .added: String(localized: "son meilleur mois", bundle: .app)
+            case .rating: nil
+            }
+        }
+        return switch axis {
         case .era: String(localized: "ta décennie", bundle: .app)
         case .genre: String(localized: "ton genre le plus vu", bundle: .app)
         case .added: String(localized: "ton meilleur mois", bundle: .app)

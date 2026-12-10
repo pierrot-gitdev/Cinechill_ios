@@ -41,6 +41,10 @@ nonisolated struct PublicProfile: Identifiable, Hashable, Sendable {
 nonisolated struct PublicPoster: Identifiable, Hashable, Sendable {
     let posterPath: String?
     let title: String
+    /// Le film, pour ouvrir sa fiche. `nil` si le serveur ne donne pas son
+    /// identifiant (version antérieure au 10 déc. 2026) : l'affiche reste
+    /// alors une simple image.
+    var item: MediaItem?
 
     var id: String { (posterPath ?? "") + title }
 }
@@ -50,6 +54,19 @@ nonisolated struct PublicPoster: Identifiable, Hashable, Sendable {
 /// Les agrégats viennent du serveur : la galerie d'autrui n'est jamais lue
 /// depuis le client, les règles Firestore l'interdisent. On reçoit une
 /// répartition et douze affiches, pas une collection.
+/// Un film de la galerie de quelqu'un d'autre, tel que `getPublicGallery`
+/// le rend. Toujours un film : les séries ne sortent pas du compte.
+nonisolated struct PublicGalleryFilm: Hashable, Sendable {
+    let tmdbId: Int
+    let title: String
+    let posterPath: String?
+    let voteAverage: Double?
+    let genreIds: [Int]
+    let releaseDate: String?
+    let addedAt: Date?
+    let isLoved: Bool
+}
+
 nonisolated struct PublicProfileDetail: Hashable, Sendable {
     let profile: PublicProfile
     let genres: [GenreShare]

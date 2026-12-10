@@ -2060,6 +2060,22 @@
         }
       }
     },
+    "On n'a pas pu charger sa galerie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load their gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu charger sa galerie."
+          }
+        }
+      }
+    },
     "On n'a pas réussi à charger ses films." : {
       "localizations" : {
         "en" : {
@@ -2104,6 +2120,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre une série pour ranger ses saisons."
+          }
+        }
+      }
+    },
+    "Recommandation refusée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommendation declined"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommandation refusée"
+          }
+        }
+      }
+    },
+    "sa décennie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their decade"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sa décennie"
+          }
+        }
+      }
+    },
+    "son genre le plus vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their most watched genre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son genre le plus vu"
+          }
+        }
+      }
+    },
+    "son meilleur mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "their best month"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son meilleur mois"
+          }
+        }
+      }
+    },
+    "Voir toute sa galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See their whole gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir toute sa galerie"
           }
         }
       }

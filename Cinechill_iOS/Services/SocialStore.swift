@@ -24,8 +24,16 @@ final class SocialStore: ObservableObject {
     /// dans l'app est « est-ce que je suis cette personne ? ».
     @Published private(set) var followingUIDs: Set<String> = []
     @Published private(set) var suggestions: [Suggestion] = []
-    /// Les abonnés récents, source des notifications « X te suit ».
+    /// Les abonnés récents, source des notifications « X te suit ». Un
+    /// abonné vu reste affiché 48 heures : le panneau ne se vide plus dès
+    /// qu'on l'a ouvert.
     @Published private(set) var recentFollowers: [PublicProfile] = []
+    /// La date de chaque abonnement de `recentFollowers`, pour ranger le panneau.
+    @Published private(set) var followerSince: [String: Date] = [:]
+    /// Les abonnés pas encore vus : eux seuls comptent sur la cloche.
+    @Published private(set) var unseenFollowerIDs: Set<String> = []
+    /// Les recommandations auxquelles j'ai répondu depuis moins de 48 heures.
+    @Published private(set) var answeredSuggestions: [AnsweredSuggestion] = []
     @Published private(set) var hasLoadedProfileOnce = false
     @Published private(set) var errorMessage: String?
 
@@ -68,6 +76,10 @@ final class SocialStore: ObservableObject {
     /// Lu à chaque snapshot plutôt que capturé à la création du listener :
     /// sans ça, les abonnés acquittés réapparaîtraient au snapshot suivant.
     private var followersSeenAt: Date = .distantPast
+    /// L'heure à laquelle chaque abonné a été vu dans le panneau. Une seule
+    /// date pour tous ne suffisait pas : rouvrir le panneau chaque jour aurait
+    /// gardé tous les abonnés du mois.
+    private var followerSeenDates: [String: Date] = [:]
     private var followSuggestionsLoadedAt: Date?
     /// Vrai quand mon profil porte déjà ses préfixes de recherche. Un profil
     /// créé avant leur arrivée ne les a pas : le prochain passage par
@@ -77,6 +89,8 @@ final class SocialStore: ObservableObject {
     /// Les abonnés apparus depuis cette date sont considérés comme « récents »
     /// et alimentent le centre de notifications.
     private static let followerNoticeWindow: TimeInterval = 30 * 24 * 3600
+    /// Combien de temps une notification lue ou tranchée reste dans le panneau.
+    private static let noticeRetention: TimeInterval = 48 * 3600
 
     init(client: any SocialServicing = SocialClient()) {
         self.client = client
@@ -111,7 +125,7 @@ final class SocialStore: ObservableObject {
 
     /// Le nombre de pastilles à afficher sur la cloche. Les abonnés récents y
     /// comptent autant que les recommandations : les deux appellent une action.
-    var unreadCount: Int { suggestions.count + recentFollowers.count }
+    var unreadCount: Int { suggestions.count + unseenFollowerIDs.count }
 
     // MARK: - Écriture
 
@@ -226,6 +240,28 @@ final class SocialStore: ObservableObject {
         try await client.publicProfileDetail(uid: uid)
     }
 
+    /// Sa galerie entière, en entrées de galerie : l'écran la range avec le
+    /// même modèle que la galerie de l'app, donc avec les mêmes tris.
+    func publicGallery(uid: String) async throws -> [GalleryEntry] {
+        let films = try await client.publicGallery(uid: uid)
+        return films.map { film in
+            let addedAt = film.addedAt ?? .distantPast
+            return GalleryEntry(
+                id: "\(MediaType.movie.rawValue)-\(film.tmdbId)",
+                tmdbId: film.tmdbId,
+                mediaType: .movie,
+                title: film.title,
+                posterPath: film.posterPath,
+                overview: nil,
+                voteAverage: film.voteAverage,
+                genreIds: film.genreIds,
+                releaseDate: film.releaseDate,
+                addedAt: addedAt,
+                lovedAt: film.isLoved ? addedAt : nil
+            )
+        }
+    }
+
     func sendSuggestion(to uid: String, item: MediaItem) async throws {
         try await client.sendSuggestion(to: uid, item: item)
     }
@@ -235,24 +271,102 @@ final class SocialStore: ObservableObject {
         // Retrait immédiat : le listener confirmera, mais la ligne ne doit pas
         // rester sous le doigt le temps d'un aller-retour.
         let previous = suggestions
+        let answered = suggestions.first { $0.id == suggestionId }
         suggestions.removeAll { $0.id == suggestionId }
+        let alreadySeen: Bool
         do {
-            return try await client.respond(to: suggestionId, accept: accept)
+            alreadySeen = try await client.respond(to: suggestionId, accept: accept)
         } catch {
             suggestions = previous
             throw error
         }
+        if let answered {
+            let outcome: AnsweredSuggestion.Outcome = !accept ? .declined : alreadySeen ? .alreadySeen : .added
+            recordAnswer(AnsweredSuggestion(answered, outcome: outcome, answeredAt: .now))
+        }
+        return alreadySeen
     }
 
     /// Marque les abonnés courants comme vus — ils quittent la cloche sans
     /// action de l'utilisateur, contrairement aux recommandations qu'il faut
     /// accepter ou refuser.
+    ///
+    /// Vus, ils restent dans le panneau 48 heures, et ne comptent plus sur
+    /// la cloche.
     func acknowledgeFollowers() {
-        guard let uid = myUID, !recentFollowers.isEmpty else { return }
+        guard let uid = myUID, !unseenFollowerIDs.isEmpty else { return }
         let now = Date()
+        for id in unseenFollowerIDs { followerSeenDates[id] = now }
         followersSeenAt = now
         UserDefaults.standard.set(now, forKey: Self.followersSeenKey(uid))
-        recentFollowers = []
+        saveFollowerSeenDates(uid: uid)
+        unseenFollowerIDs = []
+    }
+
+    // MARK: - Ce qui reste 48 heures dans le panneau
+
+    /// La date à laquelle un abonné a été vu, ou `nil` s'il ne l'a pas été.
+    /// Avant les dates par abonné, une seule date valait pour tous : un
+    /// abonnement plus ancien qu'elle compte comme vu à cette date.
+    private func seenDate(follower id: String, since: Date) -> Date? {
+        followerSeenDates[id] ?? (since <= followersSeenAt ? followersSeenAt : nil)
+    }
+
+    /// Un abonné reste affiché tant qu'il n'est pas vu, puis 48 heures après
+    /// l'avoir été, et dans tous les cas 48 heures après l'abonnement.
+    private func isShown(follower id: String, since: Date, now: Date) -> Bool {
+        let limit = now.addingTimeInterval(-Self.noticeRetention)
+        guard let seen = seenDate(follower: id, since: since) else { return true }
+        return seen > limit || since > limit
+    }
+
+    private func recordAnswer(_ answer: AnsweredSuggestion) {
+        guard let uid = myUID else { return }
+        answeredSuggestions.removeAll { $0.id == answer.id }
+        answeredSuggestions.insert(answer, at: 0)
+        saveAnsweredSuggestions(uid: uid)
+    }
+
+    /// Retire ce qui a dépassé 48 heures. Appelé à chaque ouverture du panneau.
+    func pruneExpiredNotices() {
+        guard let uid = myUID else { return }
+        let limit = Date().addingTimeInterval(-Self.noticeRetention)
+        let kept = answeredSuggestions.filter { $0.answeredAt > limit }
+        if kept.count != answeredSuggestions.count {
+            answeredSuggestions = kept
+            saveAnsweredSuggestions(uid: uid)
+        }
+        let now = Date()
+        let shown = recentFollowers.filter { profile in
+            guard let since = followerSince[profile.id] else { return false }
+            return isShown(follower: profile.id, since: since, now: now)
+        }
+        if shown.count != recentFollowers.count { recentFollowers = shown }
+    }
+
+    private func loadNotices(uid: String) {
+        let defaults = UserDefaults.standard
+        followerSeenDates = (defaults.dictionary(forKey: Self.followerSeenDatesKey(uid)) as? [String: Date]) ?? [:]
+        let limit = Date().addingTimeInterval(-Self.noticeRetention)
+        if let data = defaults.data(forKey: Self.answeredKey(uid)),
+           let stored = try? JSONDecoder().decode([AnsweredSuggestion].self, from: data) {
+            answeredSuggestions = stored.filter { $0.answeredAt > limit }
+        } else {
+            answeredSuggestions = []
+        }
+    }
+
+    /// Les dates de plus d'un mois ne servent plus : l'abonnement est alors
+    /// hors de la fenêtre du panneau.
+    private func saveFollowerSeenDates(uid: String) {
+        let limit = Date().addingTimeInterval(-Self.followerNoticeWindow)
+        followerSeenDates = followerSeenDates.filter { $0.value > limit }
+        UserDefaults.standard.set(followerSeenDates, forKey: Self.followerSeenDatesKey(uid))
+    }
+
+    private func saveAnsweredSuggestions(uid: String) {
+        guard let data = try? JSONEncoder().encode(answeredSuggestions) else { return }
+        UserDefaults.standard.set(data, forKey: Self.answeredKey(uid))
     }
 
     // MARK: - Recherche
@@ -474,6 +588,7 @@ final class SocialStore: ObservableObject {
         followingUIDs.remove(uid)
         suggestions.removeAll { $0.fromUid == uid }
         recentFollowers.removeAll { $0.id == uid }
+        unseenFollowerIDs.remove(uid)
         followSuggestions.removeAll { $0.id == uid }
     }
 
@@ -561,6 +676,14 @@ final class SocialStore: ObservableObject {
         "cinechill_followers_seen_\(uid)"
     }
 
+    private static func followerSeenDatesKey(_ uid: String) -> String {
+        "cinechill_follower_seen_dates_\(uid)"
+    }
+
+    private static func answeredKey(_ uid: String) -> String {
+        "cinechill_answered_suggestions_\(uid)"
+    }
+
     /// Minuscules et sans accents : « lea » doit trouver « Léa ».
     nonisolated static func normalize(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -577,6 +700,10 @@ final class SocialStore: ObservableObject {
                 self.followingUIDs = []
                 self.suggestions = []
                 self.recentFollowers = []
+                self.followerSince = [:]
+                self.unseenFollowerIDs = []
+                self.answeredSuggestions = []
+                self.followerSeenDates = [:]
                 self.hasLoadedProfileOnce = false
                 self.followSuggestions = []
                 self.followSuggestionsPhase = .idle
@@ -591,6 +718,7 @@ final class SocialStore: ObservableObject {
                 self.startProfileListener(uid: uid)
                 self.startFollowingListener(uid: uid)
                 self.startSuggestionsListener(uid: uid)
+                self.loadNotices(uid: uid)
                 self.startFollowersListener(uid: uid)
                 self.startBlocksListener(uid: uid)
             }
@@ -689,18 +817,26 @@ final class SocialStore: ObservableObject {
                         self.errorMessage = error.localizedDescription
                         return
                     }
-                    let cutoff = max(
-                        self.followersSeenAt,
-                        Date().addingTimeInterval(-Self.followerNoticeWindow)
-                    )
-                    let fresh = (snapshot?.documents ?? []).filter { doc in
-                        guard let since = doc.get("since") as? Timestamp else { return false }
-                        return since.dateValue() > cutoff
-                    }.map(\.documentID)
-                        .filter { !self.blockedUIDs.contains($0) }
+                    let now = Date()
+                    let window = now.addingTimeInterval(-Self.followerNoticeWindow)
+                    var rows: [String: Date] = [:]
+                    for doc in snapshot?.documents ?? [] {
+                        guard let since = (doc.get("since") as? Timestamp)?.dateValue(),
+                              since > window,
+                              !self.blockedUIDs.contains(doc.documentID),
+                              self.isShown(follower: doc.documentID, since: since, now: now)
+                        else { continue }
+                        rows[doc.documentID] = since
+                    }
+                    let fresh = Array(rows.keys)
+                    let unseen = Set(rows.compactMap { id, since in
+                        self.seenDate(follower: id, since: since) == nil ? id : nil
+                    })
 
                     guard !fresh.isEmpty else {
                         self.recentFollowers = []
+                        self.followerSince = [:]
+                        self.unseenFollowerIDs = []
                         return
                     }
                     // Un échec garde les abonnés déjà affichés : le prochain
@@ -712,8 +848,14 @@ final class SocialStore: ObservableObject {
                         // ces abonnés étaient ceux du précédent.
                         guard self.myUID == uid else { return }
                         // Relu après l'attente : un blocage a pu tomber pendant.
+                        self.followerSince = rows
                         self.recentFollowers = profiles
                             .filter { !self.blockedUIDs.contains($0.id) }
+                        // Un abonné vu pendant la lecture ne redevient pas neuf.
+                        self.unseenFollowerIDs = unseen.filter { id in
+                            guard let since = rows[id] else { return false }
+                            return self.seenDate(follower: id, since: since) == nil
+                        }
                     } catch {
                         self.errorMessage = error.localizedDescription
                     }

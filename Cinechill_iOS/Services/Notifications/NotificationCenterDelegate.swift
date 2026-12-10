@@ -23,22 +23,39 @@ nonisolated final class NotificationCenterDelegate: NSObject, UNUserNotification
 
     /// App ouverte : la notification s'affiche quand même. Un rappel « avant
     /// CinéMatch » n'a rien à dire à quelqu'un qui est déjà dans l'app.
+    ///
+    /// Les deux méthodes prennent la forme à bloc de complétion, et non la
+    /// forme `async`. Dans cette dernière, Swift rend la main à iOS depuis le
+    /// fil où la fonction s'achève, c'est-à-dire un fil de fond pour un type
+    /// `nonisolated`. UIKit exige le fil principal pour la suite de
+    /// l'ouverture, et l'app s'arrêtait au toucher d'une notification
+    /// (« Call must be made on main thread »). Ici le bloc est appelé depuis
+    /// le main actor, une fois le travail fini.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
         let payload = NotificationPayload(userInfo: notification.request.content.userInfo)
-        if payload.type == "nudge" { return [] }
-        return [.banner, .list, .sound]
+        let options: UNNotificationPresentationOptions = payload.type == "nudge" ? [] : [.banner, .list, .sound]
+        nonisolated(unsafe) let finish = completionHandler
+        Task { @MainActor in
+            finish(options)
+        }
     }
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let payload = NotificationPayload(userInfo: response.notification.request.content.userInfo)
         let action = response.actionIdentifier
-        await Self.handle(action: action, payload: payload)
+        nonisolated(unsafe) let finish = completionHandler
+        Task { @MainActor in
+            await Self.handle(action: action, payload: payload)
+            finish()
+        }
     }
 
     @MainActor

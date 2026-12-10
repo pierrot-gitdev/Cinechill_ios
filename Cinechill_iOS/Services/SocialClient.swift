@@ -110,6 +110,8 @@ protocol SocialServicing: Sendable {
     /// est alors close sans rien ajouter à la watchlist.
     func respond(to suggestionId: String, accept: Bool) async throws -> Bool
     func publicProfileDetail(uid: String) async throws -> PublicProfileDetail
+    /// Tous les films de sa galerie, sans les « pas aimé ».
+    func publicGallery(uid: String) async throws -> [PublicGalleryFilm]
     /// Écrit le nom public et ses préfixes de recherche. Exige un pseudo.
     func setPublicName(_ name: String) async throws
     func followSuggestions() async throws -> FollowSuggestionsPage
@@ -201,6 +203,13 @@ nonisolated struct SocialClient: SocialServicing, Sendable {
             to: APIEndpoints.publicProfile(), body: ["targetUid": uid]
         )
         return try JSONDecoder().decode(PublicProfileDetailDTO.self, from: data).detail
+    }
+
+    func publicGallery(uid: String) async throws -> [PublicGalleryFilm] {
+        let data = try await post(
+            to: APIEndpoints.publicGallery(), body: ["targetUid": uid]
+        )
+        return try JSONDecoder().decode(PublicGalleryDTO.self, from: data).items.map(\.film)
     }
 
     func setPublicName(_ name: String) async throws {
@@ -307,6 +316,35 @@ private nonisolated struct AvailabilityResponse: Decodable { let available: Bool
 private nonisolated struct RespondResponse: Decodable { let alreadySeen: Bool? }
 private nonisolated struct TargetsResponse: Decodable { let targets: [TargetDTO] }
 
+private nonisolated struct PublicGalleryDTO: Decodable {
+    let items: [Row]
+
+    nonisolated struct Row: Decodable {
+        let tmdbId: Int
+        let title: String
+        let posterPath: String?
+        let voteAverage: Double?
+        let genreIds: [Int]?
+        let releaseDate: String?
+        /// En millisecondes. Absente sur de très vieux documents.
+        let addedAt: Double?
+        let loved: Bool?
+
+        var film: PublicGalleryFilm {
+            PublicGalleryFilm(
+                tmdbId: tmdbId,
+                title: title,
+                posterPath: posterPath,
+                voteAverage: voteAverage,
+                genreIds: genreIds ?? [],
+                releaseDate: releaseDate,
+                addedAt: addedAt.map { Date(timeIntervalSince1970: $0 / 1000) },
+                isLoved: loved ?? false
+            )
+        }
+    }
+}
+
 private nonisolated struct PublicProfileDetailDTO: Decodable {
     let uid: String
     let handle: String?
@@ -328,6 +366,26 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
     nonisolated struct PosterDTO: Decodable {
         let posterPath: String?
         let title: String?
+        let tmdbId: Int?
+        let releaseDate: String?
+        let genreIds: [Int]?
+        let voteAverage: Double?
+
+        /// Toujours un film : la galerie publique ne sort que des films.
+        var item: MediaItem? {
+            guard let tmdbId, let title else { return nil }
+            return MediaItem(
+                tmdbId: tmdbId,
+                mediaType: .movie,
+                title: title,
+                posterPath: posterPath,
+                overview: nil,
+                voteAverage: voteAverage,
+                voteCount: nil,
+                genreIds: genreIds ?? [],
+                releaseDate: releaseDate
+            )
+        }
     }
 
     var detail: PublicProfileDetail {
@@ -350,7 +408,7 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
                 )
             },
             posters: posters.map {
-                PublicPoster(posterPath: $0.posterPath, title: $0.title ?? "")
+                PublicPoster(posterPath: $0.posterPath, title: $0.title ?? "", item: $0.item)
             }
         )
     }

@@ -116,7 +116,11 @@ struct AppHeaderView: View {
         // Les nouveaux abonnés s'acquittent à la fermeture du panneau, pas à
         // son ouverture : vidés avant le premier rendu, on ne les voyait jamais.
         .onChange(of: showNotifications) { _, isOpen in
-            if !isOpen { socialStore.acknowledgeFollowers() }
+            if isOpen {
+                socialStore.pruneExpiredNotices()
+            } else {
+                socialStore.acknowledgeFollowers()
+            }
         }
         // Le toucher d'une notification de recommandation ouvre ce panneau :
         // c'est l'en-tête de l'onglet affiché qui le prend.
