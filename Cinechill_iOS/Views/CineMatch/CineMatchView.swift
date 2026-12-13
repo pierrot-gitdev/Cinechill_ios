@@ -175,6 +175,9 @@ struct CineMatchView: View {
         // Le film lancé reste dans la vue qui l'a proposé : la salle s'y
         // éteint sans changer de décor.
         case .conclusion: concludedFromDaily ? 3 : 2
+        // « Un film comme… » : la recherche, puis l'attente des cinq, la même
+        // que celle du parcours guidé.
+        case .reference: 4
         }
     }
 
@@ -198,6 +201,8 @@ struct CineMatchView: View {
             CineMatchHomeView(viewModel: viewModel, onProfileTap: { showProfile = true })
         case .style, .anchor, .refine, .tweak, .loadingFive:
             CineMatchStartView(viewModel: viewModel)
+        case .reference:
+            CineMatchReferenceView(viewModel: viewModel)
         // Une seule branche, dont l'identité suit le mode : les cinq et leur
         // conclusion sont la même vue, comme la proposition du jour et la
         // sienne. Deux branches faisaient deux vues pour SwiftUI, et « Je le

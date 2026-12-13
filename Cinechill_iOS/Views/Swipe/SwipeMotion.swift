@@ -83,25 +83,25 @@ extension SwipeDirection {
     var verdict: SwipeVerdict {
         switch self {
         case .right: .seen
-        case .left: .notSeen
+        case .left: .skipped
         case .up: .watchlist
         }
     }
 
-    /// Là où le film se range, en un mot — celui de la démonstration et celui de
-    /// l'onglet d'arrivée. C'est cette égalité qui fait qu'on n'a le geste à
-    /// apprendre qu'une fois.
-    var destination: String {
+    /// Ce que dit le geste, dans les mots de la personne. Les mêmes partout :
+    /// sur la carte, dans l'aide, dans l'onboarding et pour VoiceOver. C'est
+    /// cette égalité qui fait qu'on n'a le geste à apprendre qu'une fois.
+    var title: String {
         switch self {
-        case .right: String(localized: "Galerie", bundle: .app)
-        case .left: String(localized: "Jamais vu", bundle: .app)
-        case .up: String(localized: "Watchlist", bundle: .app)
+        case .right: SwipeAnswer.seen.title
+        case .left: String(localized: "Passer", bundle: .app)
+        case .up: String(localized: "À voir", bundle: .app)
         }
     }
 
-    /// Le refus est le seul repère qui reste en ardoise : ce qui n'est pas vu ne
-    /// se range nulle part, et la valeur le dit avant le mot.
-    var destinationTint: Color {
+    /// « Passer » est le seul repère qui reste en ardoise : le film ne se range
+    /// nulle part, et la valeur le dit avant le mot.
+    var titleTint: Color {
         switch self {
         case .right, .up: Ink.ink
         case .left: Ink.ink3
@@ -111,15 +111,31 @@ extension SwipeDirection {
     /// Ce que le toast annonce, au possessif : c'est la galerie *de
     /// l'utilisateur* que le film vient de rejoindre.
     ///
-    /// `nil` pour le refus, et c'est le fond de l'affaire : un film écarté n'est
-    /// rangé nulle part, il n'y a donc rien à accuser réception. Confirmer les
+    /// `nil` pour un film passé, et c'est le fond de l'affaire : il n'est rangé
+    /// nulle part, il n'y a donc rien à accuser réception. Confirmer les
     /// trois gestes ferait du toast un commentaire du geste plutôt que de son
     /// résultat.
-    var confirmation: String? {
-        switch self {
-        case .right: String(localized: "Ajouté à ta galerie", bundle: .app)
-        case .up: String(localized: "Ajouté à ta watchlist", bundle: .app)
-        case .left: nil
+    ///
+    /// L'avis s'ajoute à la destination, il ne la remplace pas : le film est
+    /// bien rangé en galerie, et le toast doit le dire. Une carte de série
+    /// range sa première saison : c'est elle, et pas la série, qui vient
+    /// d'entrer.
+    func confirmation(answer: SwipeAnswer = .seen, isSeries: Bool = false) -> String? {
+        switch (self, answer) {
+        case (.right, .seen):
+            isSeries ? String(localized: "Saison 1 ajoutée à ta galerie", bundle: .app)
+                     : String(localized: "Ajouté à ta galerie", bundle: .app)
+        case (.right, .loved):
+            isSeries ? String(localized: "Saison 1 ajoutée à ta galerie · Coup de cœur", bundle: .app)
+                     : String(localized: "Ajouté à ta galerie · Coup de cœur", bundle: .app)
+        case (.right, .disliked):
+            isSeries ? String(localized: "Saison 1 ajoutée à ta galerie · Pas aimé", bundle: .app)
+                     : String(localized: "Ajouté à ta galerie · Pas aimé", bundle: .app)
+        case (.up, _):
+            isSeries ? String(localized: "Saison 1 ajoutée à ta watchlist", bundle: .app)
+                     : String(localized: "Ajouté à ta watchlist", bundle: .app)
+        case (.left, _):
+            nil
         }
     }
 
@@ -132,6 +148,16 @@ extension SwipeDirection {
     }
 }
 
+extension SwipeAnswer {
+    var title: String {
+        switch self {
+        case .loved: String(localized: "J'ai adoré", bundle: .app)
+        case .seen: String(localized: "J'ai vu", bundle: .app)
+        case .disliked: String(localized: "Pas aimé", bundle: .app)
+        }
+    }
+}
+
 // MARK: - La flèche
 
 /// Les flèches du deck, dans l'écriture « La Gravure » : grille de 24, trait de
@@ -139,7 +165,12 @@ extension SwipeDirection {
 /// `chevron.down`, derniers symboles système d'un écran par ailleurs
 /// entièrement dessiné.
 struct SwipeArrow: Shape {
-    enum Direction { case left, up, right, down }
+    enum Direction {
+        case left, up, right, down
+        /// À droite, puis vers le haut ou vers le bas : le trajet du doigt qui
+        /// va chercher « J'ai adoré » ou « Pas aimé ».
+        case rightThenUp, rightThenDown
+    }
 
     let direction: Direction
 
@@ -175,6 +206,20 @@ struct SwipeArrow: Shape {
             path.move(to: p(6, 14))
             path.addLine(to: p(12, 20))
             path.addLine(to: p(18, 14))
+        case .rightThenUp:
+            path.move(to: p(3, 19))
+            path.addLine(to: p(15, 19))
+            path.addLine(to: p(15, 4))
+            path.move(to: p(9, 10))
+            path.addLine(to: p(15, 4))
+            path.addLine(to: p(21, 10))
+        case .rightThenDown:
+            path.move(to: p(3, 5))
+            path.addLine(to: p(15, 5))
+            path.addLine(to: p(15, 20))
+            path.move(to: p(9, 14))
+            path.addLine(to: p(15, 20))
+            path.addLine(to: p(21, 14))
         }
         return path
     }

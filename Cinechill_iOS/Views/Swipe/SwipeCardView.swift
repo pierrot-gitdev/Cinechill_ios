@@ -8,16 +8,8 @@ import SwiftUI
 /// Le verdict en cours de composition pendant un drag.
 enum SwipeVerdict {
     case seen
-    case notSeen
+    case skipped
     case watchlist
-
-    var label: String {
-        switch self {
-        case .seen: String(localized: "VU", bundle: .app)
-        case .notSeen: String(localized: "PAS VU", bundle: .app)
-        case .watchlist: String(localized: "À VOIR", bundle: .app)
-        }
-    }
 
     /// Le verdict parle la langue de la fiche film et des grilles : **plein =
     /// vu, creux = à voir, éteint = écarté**. L'écran employait un vert, un bleu
@@ -26,7 +18,7 @@ enum SwipeVerdict {
     var tint: Color {
         switch self {
         case .seen: Ink.light
-        case .notSeen: Ink.ink3
+        case .skipped: Ink.ink3
         case .watchlist: Ink.light
         }
     }
@@ -34,7 +26,7 @@ enum SwipeVerdict {
     var isFilled: Bool {
         switch self {
         case .seen: true
-        case .notSeen, .watchlist: false
+        case .skipped, .watchlist: false
         }
     }
 
@@ -43,14 +35,12 @@ enum SwipeVerdict {
     var alignment: Alignment {
         switch self {
         case .seen: .topLeading
-        case .notSeen: .topTrailing
+        case .skipped: .topTrailing
         // La watchlist sort par le haut, et la plaque occupe le bas de la carte :
         // son tampon se pose entre les deux coins hauts, jamais sur le titre.
         case .watchlist: .top
         }
     }
-
-
 }
 
 /// La carte du deck — « la planche ».
@@ -88,6 +78,9 @@ struct SwipeCardView: View {
     var parallax: CGSize = .zero
     /// Le doigt est posé sur la carte : on nomme les trois issues.
     var showsCompass = false
+    /// La hauteur de la plaque : la colonne des réponses se cale au-dessus,
+    /// pour ne pas couvrir le titre.
+    var onPlateHeight: ((CGFloat) -> Void)?
     var onTap: () -> Void = {}
     /// Deux taps sur l'affiche : le coup de cœur.
     var onDoubleTap: () -> Void = {}
@@ -114,6 +107,7 @@ struct SwipeCardView: View {
                         .exclusively(before: TapGesture().onEnded(onTap))
                 )
             plate
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onPlateHeight?($0) }
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onTap)
         }
@@ -132,11 +126,10 @@ struct SwipeCardView: View {
         // Les taps vivent sur l'affiche et la plaque : l'élément combiné doit
         // les reprendre à son compte, sans quoi VoiceOver n'en verrait aucun.
         .accessibilityAction(.default, onTap)
-        .accessibilityAction(named: Text("Coup de cœur", bundle: .app), onDoubleTap)
         // Ce qui manque se tait : « tiret » n'est pas une année, ni une note.
         .accessibilityLabel(accessibilityTitle)
         // L'indice ne décrit que l'activation. Il disait les balayages, que
-        // VoiceOver ne transmet pas à la carte : les quatre issues sont dans
+        // VoiceOver ne transmet pas à la carte : les cinq réponses sont dans
         // les actions, que VoiceOver annonce de lui-même.
         .accessibilityHint(hasOverview && !isSynopsisOpen
                            ? String(localized: "Touche deux fois pour lire le résumé.", bundle: .app)

@@ -91,8 +91,8 @@ struct WatchlistItem: Identifiable, Hashable {
 }
 
 /// Les groupes de la file. L'ordre n'est pas chronologique mais actionnable :
-/// ce qui vient d'un ami d'abord, ce qu'on peut lancer maintenant ensuite, ce
-/// qui pourrit en dernier.
+/// ce qui part bientôt d'abord, puis ce qui vient d'un ami, puis ce qu'on peut
+/// lancer maintenant.
 ///
 /// `recommended` est un **statut temporaire, pas une catégorie** : la
 /// provenance et la disponibilité sont deux axes différents, et les mélanger
@@ -100,6 +100,9 @@ struct WatchlistItem: Identifiable, Hashable {
 /// dès qu'il est vu — la provenance, elle, reste attachée à l'entrée.
 struct WatchlistGroup: Identifiable, Hashable {
     enum Kind: String {
+        /// Quatorze jours ou moins avant de quitter la liste. L'urgence passe
+        /// avant la provenance et la plateforme, que la ligne dit toujours.
+        case leaving
         case recommended
         /// Mis de côté depuis une vidéo TikTok.
         case social
@@ -112,6 +115,8 @@ struct WatchlistGroup: Identifiable, Hashable {
         /// état de la saison mais une disponibilité, au même titre que « sur
         /// d'autres plateformes » : on ne peut pas la lancer ce soir.
         case awaiting
+        /// Ajoutés il y a plus de trois mois, pour les seules entrées sans
+        /// échéance. Les autres partent d'elles-mêmes.
         case dormant
     }
 
@@ -122,6 +127,7 @@ struct WatchlistGroup: Identifiable, Hashable {
 
     var title: String {
         switch kind {
+        case .leaving: String(localized: "ILS PARTENT BIENTÔT", bundle: .app)
         case .recommended: String(localized: "RECOMMANDÉS PAR TES AMIS", bundle: .app)
         case .social: String(localized: "VUS SUR LES RÉSEAUX", bundle: .app)
         case .undeclared: String(localized: "À VOIR", bundle: .app)
@@ -138,5 +144,9 @@ struct WatchlistGroup: Identifiable, Hashable {
 /// au sort.
 struct TonightPick: Hashable {
     let item: WatchlistItem
-    let reason: String
+    /// Rempli quand le film part bientôt : la carte le dit, et offre de le
+    /// garder.
+    var deadline: WatchlistExpiry? = nil
+    /// `nil` quand l'échéance suffit à expliquer le choix.
+    let reason: String?
 }

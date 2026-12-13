@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// La proposition du soir : un seul film, une seule raison, deux issues.
+/// La proposition du soir : un seul film, sa raison, deux issues.
 ///
 /// C'est la pièce qui empêche la watchlist de pourrir. Une liste ne demande
 /// jamais rien ; cette carte, si — et « Je le regarde » la fait se vider.
@@ -55,11 +55,24 @@ struct TonightCardView: View {
                         .planFont(11.5)
                         .foregroundStyle(Ink.ink2)
 
-                    Text(pick.reason)
-                        .planFont(11.5)
-                        .foregroundStyle(Ink.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 3)
+                    // L'échéance passe devant la raison : c'est elle qui fait
+                    // proposer ce film plutôt qu'un autre.
+                    if let deadline = pick.deadline {
+                        Text(deadline.sentence)
+                            .planFont(11.5)
+                            .monospacedDigit()
+                            .foregroundStyle(Ink.warn)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 3)
+                    }
+
+                    if let reason = pick.reason {
+                        Text(reason)
+                            .planFont(11.5)
+                            .foregroundStyle(Ink.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, pick.deadline == nil ? 3 : 0)
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -67,6 +80,15 @@ struct TonightCardView: View {
             .padding(.vertical, 16)
 
             actions
+                .padding(.bottom, pick.deadline == nil ? 18 : 10)
+
+            // Le film du soir n'a plus de ligne dans la liste : sans ce lien,
+            // celui qui part en premier serait le seul qu'on ne puisse garder.
+            if pick.deadline != nil {
+                WatchlistKeepButton(entry: pick.item.entry)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 12)
+            }
 
             PlanEdge()
         }
@@ -126,7 +148,6 @@ struct TonightCardView: View {
                 .accessibilityLabel(String(localized: "Voir la bande-annonce", bundle: .app))
             }
         }
-        .padding(.bottom, 18)
     }
 }
 

@@ -22,9 +22,6 @@ struct SwipeDeckView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
-    /// Distance à parcourir pour valider un verdict.
-    private static let sideThreshold: CGFloat = 105
-    private static let upThreshold: CGFloat = 130
     private static let deckHorizontalInset: CGFloat = 26
     private static let deckVerticalInset: CGFloat = 12
     /// Débord vers le bas des deux cartes empilées sous celle du dessus.
@@ -40,6 +37,27 @@ struct SwipeDeckView: View {
     private static let deckScaleStep: CGFloat = 0.05
 
     @State private var drag: CGSize = .zero
+    /// Vrai tant que le doigt tient la carte. iOS le remet à faux même quand il
+    /// reprend le toucher pour lui (appel, centre de contrôle), ce dont
+    /// `onEnded` ne dit rien.
+    @GestureState private var isDragging = false
+    /// Le geste en cours : sa direction, son verrou, la réponse désignée.
+    @State private var gesture: SwipeGestureTracker?
+    /// Le point de toucher du geste en cours. Un geste interrompu par iOS ne
+    /// reçoit jamais sa fin : un autre départ dit qu'il faut repartir de zéro.
+    @State private var gestureStart: CGPoint = .zero
+    /// Relit la réponse quand le doigt s'immobilise dessus.
+    @State private var settleTask: Task<Void, Never>?
+    /// La colonne des trois réponses : sa place, fixée au verrouillage, et la
+    /// réponse allumée. Elle les garde le temps de s'effacer.
+    @State private var answerLayout: SwipeAnswerLayout?
+    @State private var litAnswer: SwipeAnswer?
+    @State private var showsAnswers = false
+    /// La plaque de la carte de tête, synopsis fermé.
+    @State private var plate: PlateMeasure?
+    /// Le deck dans l'écran : le geste se mesure dans l'écran, la colonne se
+    /// pose sur la carte, qui est au milieu du deck.
+    @State private var deckFrame: CGRect = .zero
     /// Le doigt est posé sur la carte de tête, avant même d'avoir bougé.
     @State private var isPressing = false
     /// Le rappel des trois issues, joué à chaque arrivée sur l'écran.
@@ -50,8 +68,6 @@ struct SwipeDeckView: View {
     /// Le doigt s'est posé sur la moitié haute de la carte — c'est ce qui
     /// détermine autour de quel bord elle pivote.
     @State private var grabbedHigh = true
-    /// Le seuil est franchi : lever le doigt tranche.
-    @State private var isArmed = false
     /// Ramené sur la carte suivante après une décision prise par VoiceOver.
     @AccessibilityFocusState private var isCardFocused: Bool
     @State private var departing: [DepartingCard] = []
@@ -78,13 +94,14 @@ struct SwipeDeckView: View {
     /// L'aide s'ouvre d'elle-même à la première venue, et une seule fois : elle
     /// reste à un tap dans le plafond pour tout le reste de la vie de
     /// l'application.
-    @AppStorage("swipe.guideSeen") private var guideSeen = false
+    @AppStorage(SwipeGuideOverlay.seenKey) private var guideSeen = false
 
     /// Le rappel du coup de cœur. La planche des gestes ne s'ouvre qu'une fois,
     /// et le double tap est le seul geste qu'on ne devine pas : on le rappelle
     /// sur la carte à qui range des films vus à la file sans jamais en adorer
-    /// un. Une fois par jour au plus, et plus du tout une fois le geste pris.
-    @AppStorage("swipe.loveHint.doubleTaps") private var doubleTapLoves = 0
+    /// un. Une fois par jour au plus, et plus du tout une fois l'habitude prise
+    /// de dire ce qu'on adore, au double tap ou dans le geste.
+    @AppStorage("swipe.loveHint.doubleTaps") private var lovesInDeck = 0
     @AppStorage("swipe.loveHint.day") private var loveHintDay = ""
     @State private var seenWithoutLove = 0
     @State private var showsLoveHint = false
@@ -197,7 +214,7 @@ struct SwipeDeckView: View {
             .fullScreenCover(item: loveGridBinding, onDismiss: { popupQueue.finish(.loveGrid) }) { kind in
                 // La même planche que celle de la Porte, en une page : on est
                 // venu balayer.
-                TasteGridSheet(kind: kind, singlePage: true) { _ in
+                TasteGridSheet(kind: kind, singlePage: true, judgedIDs: model.judgedIDs) { _ in
                     loveGrid = nil
                 }
                 .environmentObject(libraryStore)
@@ -243,6 +260,9 @@ struct SwipeDeckView: View {
             // Les cartes de séries ne comptent pas pour les planches de films.
             cardsSinceLoveGrid = 0
             Task { await model.setFormat(format) }
+        }
+        .onChange(of: isDragging) { _, isHeld in
+            if !isHeld { recoverInterruptedGesture() }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase != .active else {
@@ -361,12 +381,13 @@ struct SwipeDeckView: View {
                 ? door.keys.first { $0 != .memoire && door.artifact($0)?.done != true }
                 : nil
             let step = missing.flatMap { door.artifact($0) }
+            let stepCount = step.map { tasteCount($0) } ?? 0
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Group {
                         if let missing, let step {
                             Text(verbatim: "\(missing.displayName(series: door.series)) · "
-                                 + String(localized: "\(min(step.current, step.target)) sur \(step.target)", bundle: .app))
+                                 + String(localized: "\(min(stepCount, step.target)) sur \(step.target)", bundle: .app))
                         } else {
                             Text(format == .series
                                  ? String(localized: "\(min(current, memory.target)) sur \(memory.target) séries", bundle: .app)
@@ -383,7 +404,7 @@ struct SwipeDeckView: View {
                         .foregroundStyle(Ink.ink3)
                 }
                 PlanProgressRule(
-                    fraction: step.map { $0.target > 0 ? min(1, Double($0.current) / Double($0.target)) : 0 }
+                    fraction: step.map { $0.target > 0 ? min(1, Double(stepCount) / Double($0.target)) : 0 }
                         ?? (memory.target > 0 ? min(1, Double(current) / Double(memory.target)) : 0)
                 )
             }
@@ -442,6 +463,8 @@ struct SwipeDeckView: View {
                         departing.removeAll { $0.id == item.id }
                     }
                 }
+
+                answerColumn(card: card)
             }
             // La carte doit tenir entière sur l'écran : son texte s'arrête au
             // premier cran des tailles d'accessibilité. Posé sur toute la pile,
@@ -449,12 +472,19 @@ struct SwipeDeckView: View {
             // avait sous le doigt.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .frame(width: proxy.size.width, height: proxy.size.height)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { deckFrame = $0 }
             // Le toast est posé sur le haut du **deck**, et non sur le haut de
             // l'écran : le bandeau au-dessus porte l'annulation, et la masquer
             // pendant la seconde et demie qui suit un classement serait la
             // masquer précisément au moment où on s'en sert. Ici il ne recouvre
             // que le haut de l'affiche.
-            .overlay(alignment: .top) { toastLayer }
+            // Il s'efface devant les réponses : « J'ai adoré » est à cette
+            // hauteur, et le toast parle du film d'avant.
+            .overlay(alignment: .top) {
+                toastLayer
+                    .opacity(showsAnswers ? 0 : 1)
+                    .animation(.easeOut(duration: 0.12), value: showsAnswers)
+            }
         }
     }
 
@@ -469,6 +499,25 @@ struct SwipeDeckView: View {
         let usableHeight = available.height - Self.deckVerticalInset * 2 - Self.backingCardsOverhang
         let width = max(0, min(usableWidth, usableHeight / Self.cardRatio))
         return CGSize(width: width, height: width * Self.cardRatio)
+    }
+
+    /// Les trois réponses, posées sur la carte et immobiles pendant que
+    /// celle-ci s'en va. Rien n'entre en scène : elles paraissent sur place dès
+    /// que le geste est engagé à droite, et s'effacent au lâcher.
+    @ViewBuilder
+    private func answerColumn(card: CGSize) -> some View {
+        if let layout = answerLayout {
+            SwipeAnswerColumn(
+                lit: litAnswer,
+                rowWidth: layout.rowWidth,
+                rowHeight: layout.rowHeight,
+                spacing: layout.spacing
+            )
+            .position(x: layout.centerX, y: layout.centerY)
+            .frame(width: card.width, height: card.height)
+            .opacity(showsAnswers ? 1 : 0)
+            .animation(.easeOut(duration: showsAnswers ? 0.1 : 0.16), value: showsAnswers)
+        }
     }
 
     private func cardStack(size: CGSize) -> some View {
@@ -499,10 +548,17 @@ struct SwipeDeckView: View {
                     genre: genre(for: card),
                     verdict: currentVerdict?.verdict,
                     verdictIntensity: currentVerdict?.intensity ?? 0,
-                    isArmed: isArmed,
+                    isArmed: gesture?.isArmed ?? false,
                     isSynopsisOpen: isSynopsisOpen,
                     parallax: reduceMotion ? .zero : SwipeMotion.parallax(for: drag),
                     showsCompass: (isPressing || showsReminder) && !isSynopsisOpen,
+                    onPlateHeight: { height in
+                        // Le synopsis ouvert fait grandir la plaque, et le
+                        // geste le referme : c'est la plaque repliée qui compte.
+                        if plate?.cardID != card.id || height < plate?.height ?? 0 {
+                            plate = PlateMeasure(cardID: card.id, height: height)
+                        }
+                    },
                     onTap: toggleSynopsis,
                     onDoubleTap: love
                 )
@@ -522,13 +578,15 @@ struct SwipeDeckView: View {
                 .offset(x: drag.width + returnOffset.width, y: drag.height + returnOffset.height)
                 .rotationEffect(.degrees(pivot.angle + returnAngle), anchor: pivot.anchor)
                 // Le geste n'existe pas pour VoiceOver ni Switch Control : les
-                // trois issues y sont des actions, sans quoi le deck ne se
+                // cinq réponses y sont des actions, sans quoi le deck ne se
                 // tranchait pas du tout.
-                .accessibilityAction(named: Text("Vu", bundle: .app)) { accessibleCommit(.right) }
-                .accessibilityAction(named: Text("Pas vu", bundle: .app)) { accessibleCommit(.left) }
-                .accessibilityAction(named: Text("À voir", bundle: .app)) { accessibleCommit(.up) }
+                .accessibilityAction(named: Text(SwipeDirection.left.title)) { accessibleCommit(.left) }
+                .accessibilityAction(named: Text(SwipeDirection.up.title)) { accessibleCommit(.up) }
+                .accessibilityAction(named: Text(SwipeAnswer.seen.title)) { accessibleCommit(.right) }
+                .accessibilityAction(named: Text(SwipeAnswer.loved.title)) { accessibleCommit(.right, answer: .loved) }
+                .accessibilityAction(named: Text(SwipeAnswer.disliked.title)) { accessibleCommit(.right, answer: .disliked) }
                 .accessibilityFocused($isCardFocused)
-                .gesture(dragGesture(cardHeight: size.height))
+                .gesture(dragGesture(card: size))
                 // Le geste de décision ne part qu'au bout de huit points : il ne
                 // sait donc rien du moment où le doigt se pose, qui est
                 // justement celui où l'on hésite. Ce second geste, à distance
@@ -710,115 +768,183 @@ struct SwipeDeckView: View {
     }
 
     private var currentVerdict: (verdict: SwipeVerdict, intensity: Double)? {
-        let translation = drag
-        let upward = -translation.height
-
-        if upward > abs(translation.width), upward > 18 {
-            return (.watchlist, min(1, Double(upward / Self.upThreshold)))
+        guard let engaged = gesture?.engaged else { return nil }
+        let verdict: SwipeVerdict = switch engaged.direction {
+        case .left: .skipped
+        case .up: .watchlist
+        case .right: .seen
         }
-        guard abs(translation.width) > 12 else { return nil }
-        return (
-            translation.width > 0 ? .seen : .notSeen,
-            min(1, Double(abs(translation.width) / Self.sideThreshold))
-        )
+        return (verdict, Double(engaged.progress))
     }
 
-    private func dragGesture(cardHeight: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 8)
+    private func dragGesture(card: CGSize) -> some Gesture {
+        // L'espace de l'écran : la place qui reste au doigt se mesure jusqu'à
+        // ses bords, et la carte, elle, bouge.
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
                 // La carte est seule propriétaire de la courbe de son dépliage :
                 // ici on n'a qu'à refermer, et sous condition — une écriture
                 // d'état par image de geste invaliderait la vue pour rien.
                 if isSynopsisOpen { isSynopsisOpen = false }
-                // Relevé une seule fois par geste : le point d'appui d'une carte
-                // ne change pas en cours de route.
-                if drag == .zero {
-                    grabbedHigh = value.startLocation.y < cardHeight / 2
+
+                var tracker: SwipeGestureTracker
+                if let gesture, gestureStart == value.startLocation {
+                    tracker = gesture
+                } else {
+                    tracker = SwipeGestureTracker(room: Self.room(around: value.startLocation))
+                    gestureStart = value.startLocation
+                    litAnswer = nil
+                    // Relevé une seule fois par geste : le point d'appui d'une
+                    // carte ne change pas en cours de route.
+                    grabbedHigh = touchHeight(of: value.startLocation, in: card) < card.height / 2
                 }
 
+                let wasLocked = tracker.isLocked
+                tracker.update(to: value.translation, at: Self.now)
+                if tracker.isLocked, !wasLocked {
+                    answerLayout = SwipeAnswerLayout(
+                        card: card,
+                        plateHeight: plate?.height ?? card.height * 0.3,
+                        touchY: touchHeight(of: value.startLocation, in: card) + tracker.lockHeight
+                    )
+                    if showsLoveHint { showsLoveHint = false }
+                }
+                adopt(tracker)
+
+                let side = value.translation.width > 0 ? tracker.rightReach : SwipeGestureTracker.sideDistance
                 drag = CGSize(
-                    width: SwipeMotion.resisted(value.translation.width, threshold: Self.sideThreshold),
-                    height: SwipeMotion.resisted(value.translation.height, threshold: Self.upThreshold)
+                    width: SwipeMotion.resisted(value.translation.width, threshold: side),
+                    height: SwipeMotion.resisted(
+                        value.translation.height * tracker.verticalFollow,
+                        threshold: SwipeGestureTracker.upDistance
+                    )
                 )
-                updateArming()
             }
             .onEnded { value in
                 releasePress()
-                if let direction = resolvedDirection(
-                    translation: value.translation,
-                    predicted: value.predictedEndTranslation
-                ) {
-                    commit(
-                        direction,
-                        velocity: CGSize(
-                            width: value.predictedEndTranslation.width - value.translation.width,
-                            height: value.predictedEndTranslation.height - value.translation.height
-                        )
-                    )
-                } else {
-                    isArmed = false
+                let outcome = gesture?.release(
+                    at: value.translation,
+                    predicted: value.predictedEndTranslation,
+                    time: Self.now
+                )
+                let velocity = CGSize(
+                    width: value.predictedEndTranslation.width - value.translation.width,
+                    height: value.predictedEndTranslation.height - value.translation.height
+                )
+                switch outcome {
+                case .left:
+                    commit(.left, velocity: velocity)
+                case .up:
+                    commit(.up, velocity: velocity)
+                case .right(let answer):
+                    // La hauteur a servi à choisir : la carte part à droite,
+                    // pas en diagonale.
+                    commit(.right, answer: answer, velocity: CGSize(width: velocity.width, height: velocity.height * 0.2))
+                case nil:
+                    endGesture()
                     withAnimation(recenterMotion) { drag = .zero }
                 }
             }
     }
 
-    /// Le seuil se sent avant de se voir : un cran tactile au franchissement, un
-    /// autre, plus léger, quand on revient en arrière. Le tampon s'enclenche au
-    /// même instant — c'est ce qui rend la limite négociable au doigt, sans
-    /// jamais l'écrire.
+    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    /// La place autour du doigt. Huit et dix points de garde : sur les tout
+    /// derniers, la dalle perd le contact.
+    private static func room(around point: CGPoint) -> SwipeGestureTracker.Room {
+        let screen = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.screen.bounds.size }
+            .first ?? CGSize(width: 393, height: 852)
+        return SwipeGestureTracker.Room(
+            right: screen.width - 8 - point.x,
+            up: point.y - 10,
+            down: screen.height - 10 - point.y
+        )
+    }
+
+    /// La hauteur du doigt dans la carte au repos, depuis son bord haut.
+    private func touchHeight(of point: CGPoint, in card: CGSize) -> CGFloat {
+        point.y - deckFrame.midY + card.height / 2
+    }
+
+    /// Prend le nouvel état du geste, et le fait sentir : un cran au seuil, un
+    /// autre, plus léger, quand on repasse dessous, et un à chaque réponse qui
+    /// s'allume. C'est ce qui rend la limite négociable au doigt, sans jamais
+    /// l'écrire.
+    private func adopt(_ tracker: SwipeGestureTracker) {
+        let wasArmed = gesture?.isArmed ?? false
+        let previousAnswer = gesture?.litAnswer
+        gesture = tracker
+
+        if tracker.isArmed != wasArmed {
+            if tracker.isArmed {
+                Haptics.impact(.light, intensity: 0.85)
+            } else {
+                Haptics.selection()
+            }
+        } else if tracker.litAnswer != previousAnswer {
+            Haptics.selection()
+        }
+
+        if showsAnswers != tracker.isLocked { showsAnswers = tracker.isLocked }
+        if tracker.isLocked, litAnswer != tracker.litAnswer { litAnswer = tracker.litAnswer }
+
+        // Un doigt immobile n'envoie plus rien : on revient voir de nous-mêmes
+        // s'il s'est posé sur une réponse.
+        guard tracker.needsSettling, settleTask == nil else { return }
+        settleTask = Task {
+            while gesture?.needsSettling == true {
+                try? await Task.sleep(for: .milliseconds(30))
+                // Annulée, elle ne touche plus à rien : un autre geste a pu
+                // commencer, avec sa propre relecture.
+                guard !Task.isCancelled else { return }
+                guard var current = gesture, current.needsSettling else { break }
+                current.settle(at: Self.now)
+                if current != gesture { adopt(current) }
+            }
+            settleTask = nil
+        }
+    }
+
+    /// Le geste est fini, tranché ou abandonné. La réponse reste allumée le
+    /// temps que la colonne s'efface : c'est la dernière chose qu'on a lue.
+    private func endGesture() {
+        settleTask?.cancel()
+        settleTask = nil
+        gesture = nil
+        showsAnswers = false
+    }
+
+    /// Un geste coupé par iOS ne range rien : la carte revient au centre et la
+    /// colonne s'efface. Le court délai laisse passer `onEnded`, qui a déjà
+    /// tout rangé quand le doigt s'est levé normalement.
+    private func recoverInterruptedGesture() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(60))
+            guard !isDragging, gesture != nil else { return }
+            endGesture()
+            releasePress()
+            withAnimation(recenterMotion) { drag = .zero }
+        }
+    }
+
     /// Le rappel au centre garde son petit dépassement, sauf quand le
     /// mouvement est réduit : la carte revient alors sans rebond.
     private var recenterMotion: Animation {
         reduceMotion ? .smooth(duration: 0.2) : SwipeMotion.recenter
     }
 
-    private func updateArming() {
-        // Hystérésis : armée à 100 %, désarmée sous 90 %. Un doigt qui tremble
-        // au seuil ne déclenche plus une salve de crans tactiles.
-        let armed = isArmed ? dragProgress >= 0.9 : dragProgress >= 1
-        guard armed != isArmed else { return }
-        isArmed = armed
-        if armed {
-            Haptics.impact(.light, intensity: 0.85)
-        } else {
-            Haptics.selection()
-        }
-    }
-
-    /// C'est la position projetée qui décide, comme le défilement d'iOS : un
-    /// flick court mais rapide valide, une carte armée puis relancée vers le
-    /// centre revient. La translation réelle ne sert qu'à vérifier que le
-    /// doigt est bien parti dans ce sens. Une carte armée ne se désarme qu'à
-    /// 90 % du seuil, la même règle que `updateArming`.
-    private func resolvedDirection(translation t: CGSize, predicted p: CGSize) -> SwipeDirection? {
-        let side = Self.sideThreshold * (isArmed ? 0.9 : 1)
-        let rise = Self.upThreshold * (isArmed ? 0.9 : 1)
-        let up = -p.height
-        if up > rise, abs(p.width) < up * 0.8, -t.height > 12 {
-            return .up
-        }
-        if abs(p.width) > side, abs(t.width) > 12, (p.width > 0) == (t.width > 0) {
-            return p.width > 0 ? .right : .left
-        }
-        return nil
-    }
-
     /// Une décision prise sans geste (VoiceOver, Switch Control), annoncée
     /// puisque rien ne se voit partir.
-    private func accessibleCommit(_ direction: SwipeDirection, loved: Bool = false) {
+    private func accessibleCommit(_ direction: SwipeDirection, answer: SwipeAnswer = .seen) {
         guard let card = model.topCard else { return }
-        commit(direction, loved: loved, velocity: loved ? CGSize(width: 240, height: 0) : .zero)
-        let outcome: String
-        if loved {
-            outcome = String(localized: "Ajouté à ta galerie · Coup de cœur", bundle: .app)
-        } else if let confirmation = direction.confirmation {
-            outcome = confirmation
-        } else {
-            // « Il » ne reprend pas une série : on l'accorde.
-            outcome = card.isSeries
+        commit(direction, answer: answer, velocity: answer == .loved ? CGSize(width: 240, height: 0) : .zero)
+        // « Il » ne reprend pas une série : on l'accorde.
+        let outcome = direction.confirmation(answer: answer, isSeries: card.isSeries)
+            ?? (card.isSeries
                 ? String(localized: "Elle reviendra plus tard", bundle: .app)
-                : String(localized: "Il reviendra plus tard", bundle: .app)
-        }
+                : String(localized: "Il reviendra plus tard", bundle: .app))
         AccessibilityNotification.Announcement("\(card.title). \(outcome)").post()
         Task {
             try? await Task.sleep(for: .milliseconds(150))
@@ -826,7 +952,9 @@ struct SwipeDeckView: View {
         }
     }
 
-    private func commit(_ direction: SwipeDirection, loved: Bool = false, velocity: CGSize) {
+    /// Le film et son avis partent ensemble : une seule décision, que
+    /// « Revenir » défait d'un coup.
+    private func commit(_ direction: SwipeDirection, answer: SwipeAnswer = .seen, velocity: CGSize) {
         guard let card = model.topCard else { return }
 
         Haptics.impact(.medium)
@@ -842,19 +970,19 @@ struct SwipeDeckView: View {
                 velocity: velocity,
                 angle: pivot.angle,
                 anchor: pivot.anchor,
-                loved: loved,
+                loved: answer == .loved,
                 reduceMotion: reduceMotion
             )
         )
         lastCommitted = direction
         drag = .zero
-        isArmed = false
+        endGesture()
         isSynopsisOpen = false
         model.sessionMilestonesEnabled = memoryIsDone
-        model.swipe(direction, loved: loved)
+        model.swipe(direction, answer: answer)
         if case .right = direction {
             checkGoalMilestone()
-            updateLoveHint(loved: loved)
+            updateLoveHint(after: answer)
         } else if showsLoveHint {
             withAnimation(.easeOut(duration: 0.15)) { showsLoveHint = false }
         }
@@ -862,37 +990,21 @@ struct SwipeDeckView: View {
         // La feuille de saga passe avant le toast : quand elle s'ouvre, c'est
         // elle qui accuse réception, et un toast qui descend pendant qu'elle
         // monte ferait deux accusés pour un geste.
-        offerSagaIfAny(for: card, direction: direction)
+        offerSagaIfAny(for: card, direction: direction, answer: answer)
         // Une feuille « dans la même veine » arrivée pendant un geste attend
         // le geste suivant, entre deux cartes.
         presentPendingSheetIfIdle()
-        offerLoveGridIfDue(after: direction, card: card)
+        offerLoveGridIfDue(after: direction, answer: answer, card: card)
 
         // Après `swipe`, parce que c'est lui qui sait si un palier vient d'être
         // franchi : la célébration plein écran dit déjà que le film est rangé, et
         // deux accusés de réception pour le même geste en font un de trop.
-        if let confirmation = direction.confirmation, !popupQueue.isBusy {
+        if let confirmation = direction.confirmation(answer: answer, isSeries: card.isSeries), !popupQueue.isBusy {
             toast = ToastMark(
                 title: card.title,
-                // Le cœur s'ajoute à la destination, il ne la remplace pas :
-                // le film est bien rangé en galerie, et le toast doit le dire.
-                destination: card.isSeries
-                    ? seasonConfirmation(direction) ?? confirmation
-                    : (loved
-                       ? String(localized: "Ajouté à ta galerie · Coup de cœur", bundle: .app)
-                       : confirmation),
+                destination: confirmation,
                 isAcquired: direction.verdict.isFilled
             )
-        }
-    }
-
-    /// Une carte de série range sa première saison, et le toast le dit : c'est
-    /// elle, et pas la série, qui vient d'entrer.
-    private func seasonConfirmation(_ direction: SwipeDirection) -> String? {
-        switch direction {
-        case .right: String(localized: "Saison 1 ajoutée à ta galerie", bundle: .app)
-        case .up: String(localized: "Saison 1 ajoutée à ta watchlist", bundle: .app)
-        case .left: nil
         }
     }
 
@@ -900,14 +1012,15 @@ struct SwipeDeckView: View {
     ///
     /// C'est la condition qui rend la feuille légitime : la personne vient de
     /// déclarer qu'elle connaît ce film, donc la question « et les autres ? » a
-    /// un sens et peut rapporter sept films pour un tap. Après un « pas vu »,
+    /// un sens et peut rapporter sept films pour un tap. Après un film passé,
     /// elle n'en aurait aucun — et le serveur met déjà la suite de la saga en
-    /// retrait de lui-même.
+    /// retrait de lui-même. Ni après un « Pas aimé » : on ne propose pas les
+    /// suites d'un film à qui vient de dire qu'il ne l'a pas aimé.
     ///
     /// Une série est une saga de saisons : balayer « Dark » vers la droite
     /// range sa saison 1, et la même feuille propose les deux autres.
-    private func offerSagaIfAny(for card: SwipeCard, direction: SwipeDirection) {
-        guard case .right = direction else { return }
+    private func offerSagaIfAny(for card: SwipeCard, direction: SwipeDirection, answer: SwipeAnswer) {
+        guard case .right = direction, answer != .disliked else { return }
         // Un palier occupe déjà l'écran : deux planches l'une sur l'autre ne
         // se lisent pas, et la saga passe son tour.
         let offer: SagaOffer
@@ -1015,18 +1128,24 @@ struct SwipeDeckView: View {
     /// cartes ; les déceptions avancent même vides et ne sont pas espacées.
     /// Toujours par le guichet : jamais sur un geste qui vient d'ouvrir une
     /// autre fenêtre.
-    private func offerLoveGridIfDue(after direction: SwipeDirection, card: SwipeCard) {
+    ///
+    /// Les avis donnés dans le geste comptent dès le lâcher, avant d'être
+    /// revenus du serveur : qui dit ce qu'il pense en balayant n'a pas à le
+    /// redire dans une planche.
+    private func offerLoveGridIfDue(after direction: SwipeDirection, answer: SwipeAnswer, card: SwipeCard) {
         cardsSinceLoveGrid += 1
         // Une carte qui ouvre sa saga lui laisse la place : la feuille de saga
         // arrive après le réseau, et la planche, demandée tout de suite,
-        // l'aurait écartée alors qu'elle passe avant elle.
+        // l'aurait écartée alors qu'elle passe avant elle. Un « Pas aimé »
+        // n'ouvre pas de saga.
         guard case .right = direction, format == .film, !card.isSeries, loveGrid == nil,
-              !card.hasSagaToOffer, isDiscoverFront else { return }
+              answer == .disliked || !card.hasSagaToOffer, isDiscoverFront else { return }
 
         let door = doorStore.door(for: .film)
         let films = libraryStore.galleryFilms
         let pace = min(1, Double(films.count) / Double(max(1, door.artifact(.memoire)?.target ?? 50)))
-        let open = films.filter { !$0.isLoved && $0.dislikedAt == nil }.count
+        let judged = model.judgedIDs
+        let open = films.filter { !$0.isLoved && $0.dislikedAt == nil && !judged.contains($0.id) }.count
         guard open >= Self.loveGridMinimumEntries else { return }
 
         // Une page de déceptions fait avancer l'étape même vide : rien ne
@@ -1044,8 +1163,7 @@ struct SwipeDeckView: View {
             let minimumGallery = kind == .loved ? Self.loveGridMinimumGallery : Self.deceptionGridMinimumGallery
             guard let artifact = door.artifact(key), !artifact.done, artifact.target > 0,
                   films.count >= minimumGallery, cardsSinceLoveGrid >= spacing(kind) else { return nil }
-            let current = kind == .loved ? max(artifact.current, libraryStore.lovedCount) : artifact.current
-            let value = pace - Double(current) / Double(artifact.target)
+            let value = pace - Double(tasteCount(artifact)) / Double(artifact.target)
             let minimum = kind == .loved ? Self.lovedMinimumLag : Self.dislikedMinimumLag
             return value >= minimum ? value : nil
         }
@@ -1060,6 +1178,21 @@ struct SwipeDeckView: View {
         guard popupQueue.request(.loveGrid) else { return }
         cardsSinceLoveGrid = 0
         loveGrid = kind
+    }
+
+    /// Où en est une étape de la Porte, avis du deck compris : ceux qui sont en
+    /// main ou partis, et que la galerie n'a pas encore rendus.
+    private func tasteCount(_ artifact: DoorArtifact) -> Int {
+        let waiting = model.pendingSeen.filter { $0.card.isSeries == (format == .series) }
+        switch artifact.artifactKey {
+        case .coeur:
+            let confirmed = format == .series ? libraryStore.lovedSeasonCount : libraryStore.lovedCount
+            return max(artifact.current, confirmed + waiting.filter(\.loved).count)
+        case .deceptions:
+            return artifact.current + waiting.filter(\.disliked).count
+        case .memoire, .eventail, nil:
+            return artifact.current
+        }
     }
 
     /// La planche des coups de cœur à présenter, tenue tant qu'autre chose
@@ -1119,14 +1252,14 @@ struct SwipeDeckView: View {
         toast = nil
 
         guard let direction = lastCommitted, !reduceMotion else {
-            withAnimation(SwipeMotion.advance) { model.undo() }
+            withAnimation(SwipeMotion.advance) { undoDecision() }
             departing.removeAll { $0.card.id == model.topCard?.id }
             return
         }
 
         returnOffset = Self.returnOrigin(for: direction)
         returnAngle = Self.returnAngle(for: direction)
-        model.undo()
+        undoDecision()
         // La carte encore en vol disparaît : sinon on en voyait deux, l'une
         // qui finissait de sortir pendant que l'autre rentrait.
         departing.removeAll { $0.card.id == model.topCard?.id }
@@ -1141,6 +1274,12 @@ struct SwipeDeckView: View {
                 returnAngle = 0
             }
         }
+    }
+
+    /// Le film revient sans son avis. Un coup de cœur annulé ne compte pas
+    /// non plus dans ceux qui retirent le rappel du double tap.
+    private func undoDecision() {
+        if model.undo()?.loved == true { lovesInDeck = max(0, lovesInDeck - 1) }
     }
 
     private static func returnOrigin(for direction: SwipeDirection) -> CGSize {
@@ -1161,10 +1300,8 @@ struct SwipeDeckView: View {
 
     /// Le coup de cœur : deux taps sur l'affiche valent « vu et adoré ».
     ///
-    /// Il remplace le second cran du balayage à droite, qu'il fallait tirer
-    /// jusqu'au bord de l'écran : un geste qu'on ne trouvait pas seul, et qu'on
-    /// déclenchait parfois sans le vouloir en lançant fort. Le double tap est
-    /// celui que tout le monde connaît pour « j'aime ».
+    /// C'est le raccourci de « J'ai adoré », qu'on peut aussi choisir dans le
+    /// geste. Le double tap est celui que tout le monde connaît pour « j'aime ».
     ///
     /// La carte part à droite, comme un « vu » : le cœur s'ajoute à la
     /// destination, il ne la remplace pas. Elle marque d'abord un temps sur
@@ -1175,14 +1312,12 @@ struct SwipeDeckView: View {
         // identité, ne recevrait jamais sa fin, et la boussole resterait
         // allumée sur la suivante.
         releasePress()
-        doubleTapLoves += 1
-        // Par l'action « Coup de cœur » de VoiceOver, rien ne se voit partir :
-        // la décision s'annonce et le focus revient sur la carte suivante,
-        // comme pour les trois autres issues.
+        // Avec VoiceOver, rien ne se voit partir : la décision s'annonce et le
+        // focus revient sur la carte suivante, comme pour les autres réponses.
         if voiceOverEnabled {
-            accessibleCommit(.right, loved: true)
+            accessibleCommit(.right, answer: .loved)
         } else {
-            commit(.right, loved: true, velocity: CGSize(width: 240, height: 0))
+            commit(.right, answer: .loved, velocity: CGSize(width: 240, height: 0))
         }
     }
 
@@ -1190,18 +1325,23 @@ struct SwipeDeckView: View {
 
     /// Après un « vu » : le rappel part si l'on range des films à la file sans
     /// en adorer un, et s'efface au geste suivant, quel qu'il soit.
-    private func updateLoveHint(loved: Bool) {
+    ///
+    /// Un coup de cœur compte, d'où qu'il vienne. Un « Pas aimé » ne compte ni
+    /// pour ni contre : c'est un avis donné, pas un cœur oublié.
+    private func updateLoveHint(after answer: SwipeAnswer) {
         if showsLoveHint {
             withAnimation(.easeOut(duration: 0.15)) { showsLoveHint = false }
         }
-        guard !loved else {
+        guard answer != .disliked else { return }
+        guard answer != .loved else {
             seenWithoutLove = 0
+            lovesInDeck += 1
             return
         }
         seenWithoutLove += 1
         let today = Date.now.formatted(.iso8601.year().month().day())
         guard seenWithoutLove >= Self.loveHintStreak,
-              doubleTapLoves < Self.loveHintRetiredAfter,
+              lovesInDeck < Self.loveHintRetiredAfter,
               loveHintDay != today,
               guideSeen
         else { return }
@@ -1229,7 +1369,7 @@ struct SwipeDeckView: View {
     /// des séries distinctes. La carte encore en main compte déjà.
     private var localMemoryCount: Int {
         // La carte en main, et les « vu » partis mais pas encore revenus.
-        let pending = model.sentSeenCards + [model.heldSeenCard].compactMap { $0 }
+        let pending = model.pendingSeen.map(\.card)
         if format == .series {
             var ids = Set(libraryStore.gallerySeasons.map(\.tmdbId))
             for card in pending where card.isSeries { ids.insert(card.tmdbId) }
@@ -1284,9 +1424,10 @@ struct SwipeDeckView: View {
     /// La courte attente laisse la bascule d'onglet se terminer — une planche qui
     /// arrive dans le même mouvement que l'écran se lit comme un raté d'animation.
     ///
-    /// L'onboarding montre déjà les quatre gestes : il marque la planche comme
-    /// vue en se fermant (`OnboardingTour.finish`), et elle ne s'ouvre alors
-    /// plus d'elle-même. Elle sert aux comptes qui n'ont pas eu d'onboarding.
+    /// L'onboarding montre déjà les gestes : il marque la planche comme vue en
+    /// se fermant (`OnboardingTour.finish`), et elle ne s'ouvre alors plus
+    /// d'elle-même. Elle sert aux comptes qui n'ont pas eu d'onboarding, et à
+    /// ceux qui ont appris les gestes d'avant (voir `SwipeGuideOverlay.seenKey`).
     private func openGuideOnFirstVisit() async {
         guard !guideSeen else { return }
         try? await Task.sleep(for: .milliseconds(280))
@@ -1350,6 +1491,12 @@ struct SwipeDeckView: View {
         Set(libraryStore.galleryItems.map { "\($0.mediaType.rawValue)-\($0.tmdbId)" })
             .union(libraryStore.watchlistItems.map { "\($0.mediaType.rawValue)-\($0.tmdbId)" })
     }
+}
+
+/// La plaque de légende d'une carte, mesurée synopsis fermé.
+private struct PlateMeasure: Equatable {
+    let cardID: String
+    let height: CGFloat
 }
 
 // MARK: - La confirmation à l'écran
@@ -1426,7 +1573,10 @@ private struct DepartingCardView: View {
                 withAnimation(item.reduceMotion ? .easeOut(duration: 0.15) : SwipeLoveBurst.pop) {
                     showsLove = true
                 }
-                try? await Task.sleep(for: .milliseconds(item.reduceMotion ? 450 : 520))
+                // Dans le geste, on vient de choisir « J'ai adoré » et de lancer
+                // la carte : l'arrêt est plus court qu'au double tap.
+                let pause = item.reduceMotion ? 450 : (item.start == .zero ? 520 : 320)
+                try? await Task.sleep(for: .milliseconds(pause))
             }
             guard !item.reduceMotion else {
                 withAnimation(.easeOut(duration: 0.2)) { opacity = 0 }

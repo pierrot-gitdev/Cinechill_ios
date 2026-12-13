@@ -539,8 +539,13 @@ struct FilmDetailView: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 if currentStatus != .none {
-                    placementLine
-                        .transition(.opacity)
+                    VStack(alignment: .leading, spacing: 2) {
+                        placementLine
+                        if let entry = watchlistEntry, let expiry = entry.expiry() {
+                            expiryLine(expiry, entry: entry)
+                        }
+                    }
+                    .transition(.opacity)
                 }
                 actionRow
             }
@@ -551,6 +556,7 @@ struct FilmDetailView: View {
         .background(Ink.ground)
         .animation(Metrics.shift, value: currentStatus)
         .animation(Metrics.shift, value: pendingTarget)
+        .animation(Metrics.shift, value: watchlistEntry?.expiresAt)
         .alert(
             String(localized: "Remettre dans ta watchlist", bundle: .app),
             isPresented: $confirmsBackToWatchlist
@@ -579,6 +585,39 @@ struct FilmDetailView: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var watchlistEntry: WatchlistEntry? {
+        guard currentStatus == .toWatch else { return nil }
+        return libraryStore.watchlistEntry(for: displayItem)
+    }
+
+    /// Combien de temps le film reste dans la watchlist, sous l'endroit qui le
+    /// nomme, et de quoi le garder quand il part bientôt. Aligné sur le texte
+    /// au-dessus, après le point.
+    private func expiryLine(_ expiry: WatchlistExpiry, entry: WatchlistEntry) -> some View {
+        let label = Text(expiry.label)
+            .planFont(13)
+            .monospacedDigit()
+            .foregroundStyle(expiry.isSoon ? Ink.warn : Ink.ink2)
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                label.fixedSize()
+                Spacer(minLength: 8)
+                if expiry.isSoon { WatchlistKeepButton(entry: entry).fixedSize() }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                label.fixedSize(horizontal: false, vertical: true)
+                if expiry.isSoon { WatchlistKeepButton(entry: entry) }
+            }
+        }
+        .padding(.leading, 16)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var isRenewing: Bool {
+        watchlistEntry.map { libraryStore.isRenewing($0) } ?? false
     }
 
     private var placementLabel: some View {
@@ -631,7 +670,7 @@ struct FilmDetailView: View {
                     .contentShape(Rectangle().inset(by: -8))
             }
             .buttonStyle(PressableScaleStyle(scale: 0.96))
-            .disabled(isPending)
+            .disabled(isPending || isRenewing)
             .accessibilityHint(currentStatus == .seen
                                ? String(localized: "Le film quitte ta galerie", bundle: .app)
                                : "")
@@ -665,7 +704,7 @@ struct FilmDetailView: View {
                 style: .paper,
                 isWaiting: pendingTarget == .seen
             ) { markSeen() }
-            .disabled(isPending)
+            .disabled(isPending || isRenewing)
 
         case .seen:
             // Le coup de cœur et la recommandation n'existent que pour un film

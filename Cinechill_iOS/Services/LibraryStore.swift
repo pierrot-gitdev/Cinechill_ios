@@ -70,6 +70,12 @@ final class LibraryStore: ObservableObject {
     /// Même règle que le statut : la ligne ne passe à l'épisode suivant qu'une
     /// fois Firestore revenu, et l'attente se montre en place d'ici là.
     @Published private(set) var pendingNextEpisodeByItemID: [String: Int] = [:]
+    /// Les « 90 jours de plus » en cours d'écriture, et l'échéance d'avant :
+    /// l'attente prend fin quand Firestore en raconte une plus lointaine.
+    @Published private(set) var pendingRenewalByItemID: [String: Date] = [:]
+    /// La dernière prolongation, une fois confirmée par Firestore. La ligne
+    /// change alors de groupe : sans un mot, on la croirait retirée.
+    @Published private(set) var lastRenewal: WatchlistRenewal?
     @Published private(set) var errorMessage: String?
     /// Une écriture demandée par la personne qui n'a pas abouti : statut,
     /// cœur, épisode, réglage. Le bouton revient à son état d'avant, et sans
@@ -321,6 +327,9 @@ final class LibraryStore: ObservableObject {
     func setNextEpisode(_ entry: WatchlistEntry, to episode: Int) {
         guard entry.isSeason, episode >= 1 else { return }
         if let episodes = entry.seasonFacts?.episodes, episodes > 0, episode > episodes { return }
+        #if DEBUG
+        if isFixture(entry.id) { return }
+        #endif
         pendingNextEpisodeByItemID[entry.id] = episode
 
         Task { [weak self] in
@@ -337,6 +346,61 @@ final class LibraryStore: ObservableObject {
                 }
             }
         }
+    }
+
+    func isRenewing(_ entry: WatchlistEntry) -> Bool {
+        pendingRenewalByItemID[entry.id] != nil
+    }
+
+    /// Garde un film 90 jours de plus. Seule l'échéance bouge, côté serveur :
+    /// l'entrée garde sa date d'ajout, sa provenance et son épisode.
+    func renewWatchlistEntry(_ entry: WatchlistEntry) {
+        guard let expiresAt = entry.expiresAt, pendingRenewalByItemID[entry.id] == nil else { return }
+        pendingRenewalByItemID[entry.id] = expiresAt
+
+        #if DEBUG
+        if isFixture(entry.id) {
+            renewFixture(entry)
+            return
+        }
+        #endif
+
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let alreadySeen = try await callSetMediaStatus(
+                    status: .toWatch,
+                    item: entry.mediaItem,
+                    // Une entrée partie entre-temps est recréée : la saison
+                    // doit y retrouver son épisode.
+                    extras: entry.nextEpisode.map { ["nextEpisode": $0] } ?? [:],
+                    options: ["renew": true]
+                )
+                if alreadySeen {
+                    // Vu entre-temps, sur un autre appareil : rien n'a été
+                    // écrit, et la ligne s'en va avec le listener.
+                    await MainActor.run {
+                        self.clearPendingRenewal(for: entry.id, ifStill: expiresAt)
+                        self.lastRenewal = WatchlistRenewal(entry: entry, alreadySeen: true)
+                    }
+                    return
+                }
+                // Même filet de sécurité que le statut, pour un serveur qui
+                // n'aurait rien changé.
+                try? await Task.sleep(for: .seconds(4))
+                await MainActor.run { self.clearPendingRenewal(for: entry.id, ifStill: expiresAt) }
+            } catch {
+                await MainActor.run {
+                    self.clearPendingRenewal(for: entry.id, ifStill: expiresAt)
+                    self.errorMessage = error.localizedDescription
+                    self.writeFailure = UUID()
+                }
+            }
+        }
+    }
+
+    func acknowledgeRenewal(_ id: UUID) {
+        if lastRenewal?.id == id { lastRenewal = nil }
     }
 
     func addToGallery(_ item: MediaItem) {
@@ -527,6 +591,9 @@ final class LibraryStore: ObservableObject {
 
 private extension LibraryStore {
     func setStatus(_ status: MediaStatus, for item: MediaItem, extras: [String: Any] = [:]) {
+        #if DEBUG
+        if isFixture(item.id) { return }
+        #endif
         pendingStatusByItemID[item.id] = status
 
         Task { [weak self] in
@@ -590,6 +657,24 @@ private extension LibraryStore {
         pendingNextEpisodeByItemID.removeValue(forKey: id)
     }
 
+    /// L'attente prend fin quand l'échéance a reculé, ou quand l'entrée a
+    /// quitté la file. Dans le premier cas seulement, il y a de quoi l'annoncer.
+    private func resolvePendingRenewals() {
+        for (id, previous) in pendingRenewalByItemID {
+            let entry = watchlistItems.first { $0.id == id }
+            if let entry, let expiresAt = entry.expiresAt, expiresAt <= previous { continue }
+            pendingRenewalByItemID.removeValue(forKey: id)
+            if let entry, entry.expiresAt != nil {
+                lastRenewal = WatchlistRenewal(entry: entry)
+            }
+        }
+    }
+
+    private func clearPendingRenewal(for id: String, ifStill previous: Date) {
+        guard pendingRenewalByItemID[id] == previous else { return }
+        pendingRenewalByItemID.removeValue(forKey: id)
+    }
+
     func callSetNextEpisode(itemID: String, episode: Int) async throws {
         guard let url = APIEndpoints.setNextEpisode() else { return }
         guard let user = Auth.auth().currentUser else { return }
@@ -640,11 +725,17 @@ private extension LibraryStore {
         pendingStatusByItemID.removeValue(forKey: id)
     }
 
+    /// - Returns: vrai si le film demandé « à voir » avait déjà été vu, auquel
+    ///   cas le serveur n'a rien écrit. Seul `renew` peut le rendre.
+    @discardableResult
     func callSetMediaStatus(
-        status: MediaStatus, item: MediaItem, extras: [String: Any] = [:]
-    ) async throws {
-        guard let url = APIEndpoints.setMediaStatus() else { return }
-        guard let user = Auth.auth().currentUser else { return }
+        status: MediaStatus,
+        item: MediaItem,
+        extras: [String: Any] = [:],
+        options: [String: Any] = [:]
+    ) async throws -> Bool {
+        guard let url = APIEndpoints.setMediaStatus() else { return false }
+        guard let user = Auth.auth().currentUser else { return false }
         let token = try await user.getIDToken()
 
         var payload: [String: Any] = [
@@ -660,7 +751,9 @@ private extension LibraryStore {
         ]
         payload.merge(extras) { _, extra in extra }
 
-        let body: [String: Any] = ["status": status.rawValue, "item": payload]
+        // `extras` décrit l'élément, `options` l'écriture.
+        var body: [String: Any] = ["status": status.rawValue, "item": payload]
+        body.merge(options) { _, option in option }
 
         var request = await URLRequest(backend: url)
         request.httpMethod = "POST"
@@ -668,10 +761,12 @@ private extension LibraryStore {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
+        let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return reply?["alreadySeen"] as? Bool ?? false
     }
 
     var db: Firestore { Firestore.firestore() }
@@ -694,7 +789,7 @@ private extension LibraryStore {
             "cinematch.door.v2", "cinematch.seriesDoor.v2",
             "cinematch.door.v3", "cinematch.seriesDoor.v3",
         ]
-        for key in legacy + DoorStore.accountScopedKeys + SwipeDeckView.accountScopedKeys {
+        for key in legacy + DoorStore.accountScopedKeys + SwipeDeckView.accountScopedKeys + [WatchlistView.ruleSeenKey] {
             defaults.removeObject(forKey: key)
         }
         defaults.set(uid, forKey: lastAccountKey)
@@ -719,6 +814,8 @@ private extension LibraryStore {
                 self.pendingStatusByItemID = [:]
                 self.pendingLoveByItemID = [:]
                 self.pendingNextEpisodeByItemID = [:]
+                self.pendingRenewalByItemID = [:]
+                self.lastRenewal = nil
                 self.errorMessage = nil
                 self.writeFailure = nil
 
@@ -775,8 +872,12 @@ private extension LibraryStore {
                     let docs = snapshot?.documents ?? []
                     self.watchlistItems = docs.compactMap { self.watchlistEntry(from: $0.data()) }
                         .sorted(by: { $0.addedAt > $1.addedAt })
+                    #if DEBUG
+                    if let fixture = DebugFixtures.watchlist() { self.watchlistItems = fixture }
+                    #endif
                     self.resolvePendingStatuses()
                     self.resolvePendingNextEpisodes()
+                    self.resolvePendingRenewals()
                     self.hasLoadedWatchlistOnce = true
                 }
             }
@@ -904,7 +1005,8 @@ private extension LibraryStore {
             recommendedBy: recommenders(from: data["recommendedBy"]),
             seasonFacts: mediaType == .tv ? SeasonFacts(document: data) : nil,
             nextEpisode: data["nextEpisode"] as? Int,
-            socialSources: socialSources(from: data["socialSources"])
+            socialSources: socialSources(from: data["socialSources"]),
+            expiresAt: (data["expiresAt"] as? Timestamp)?.dateValue()
         )
     }
 
@@ -952,6 +1054,47 @@ private extension LibraryStore {
         }
         .sorted { $0.at > $1.at }
     }
+}
+
+#if DEBUG
+private extension LibraryStore {
+    /// Les entrées de `-debugData worst` portent de vrais identifiants : un
+    /// geste sur elles ne doit rien écrire dans le compte.
+    func isFixture(_ id: String) -> Bool {
+        DebugFixtures.watchlist()?.contains { $0.id == id } == true
+    }
+
+    /// Le trajet d'une vraie écriture : une attente, puis la liste revient
+    /// avec la nouvelle échéance.
+    func renewFixture(_ entry: WatchlistEntry) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            watchlistItems = watchlistItems.map { item in
+                item.id == entry.id ? item.renewed(until: .now.addingTimeInterval(90 * 86400)) : item
+            }
+            resolvePendingRenewals()
+        }
+    }
+}
+
+private extension WatchlistEntry {
+    func renewed(until expiresAt: Date) -> WatchlistEntry {
+        WatchlistEntry(
+            id: id, tmdbId: tmdbId, mediaType: mediaType, title: title, posterPath: posterPath,
+            overview: overview, voteAverage: voteAverage, genreIds: genreIds, releaseDate: releaseDate,
+            addedAt: addedAt, recommendedBy: recommendedBy, seasonFacts: seasonFacts,
+            nextEpisode: nextEpisode, socialSources: socialSources, expiresAt: expiresAt
+        )
+    }
+}
+#endif
+
+/// Ce qu'est devenu un « 90 jours de plus » : le film gardé, tel que Firestore
+/// l'a confirmé, ou un film qu'on avait déjà vu.
+struct WatchlistRenewal: Identifiable, Equatable {
+    let id = UUID()
+    let entry: WatchlistEntry
+    var alreadySeen = false
 }
 
 /// Ce qui est rangé, consultable sans parcourir la liste. Une série compte dès

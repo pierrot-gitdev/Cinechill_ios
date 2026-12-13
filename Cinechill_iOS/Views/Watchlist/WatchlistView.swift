@@ -28,6 +28,13 @@ struct WatchlistView: View {
     @Environment(MediaCatalog.self) private var catalog
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isSelectedTab) private var isSelectedTab
+
+    /// La règle des 90 jours a été dite sur ce compte.
+    static let ruleSeenKey = "watchlist.ruleSeen"
+    @AppStorage(WatchlistView.ruleSeenKey) private var ruleSeen = false
+    /// La phrase est à l'écran, jusqu'à ce qu'on quitte l'onglet.
+    @State private var showsRule = false
 
     @State private var showProfile = false
     @State private var showPlatformSheet = false
@@ -64,6 +71,7 @@ struct WatchlistView: View {
                     content
                 }
             }
+            .overlay(alignment: .top) { renewalToast }
             .safeAreaInset(edge: .top) {
                 AppHeaderView(title: String(localized: "Watchlist", bundle: .app), onProfileTap: { showProfile = true })
             }
@@ -98,12 +106,32 @@ struct WatchlistView: View {
             await catalog.loadIfNeeded()
             await syncModel()
         }
-        .onChange(of: libraryStore.watchlistItems) { _, _ in Task { await syncModel() } }
+        .onChange(of: libraryStore.watchlistItems) { _, _ in
+            updateRule()
+            Task { await syncModel() }
+        }
+        .onChange(of: isSelectedTab, initial: true) { _, _ in updateRule() }
+        .onChange(of: model.listRequest) { _, _ in opened = nil }
+        // Gardé depuis la fiche : elle le montre elle-même, et le mot passerait
+        // derrière elle.
+        .onChange(of: libraryStore.lastRenewal) { _, renewal in
+            if let renewal, opened != nil || !isSelectedTab {
+                libraryStore.acknowledgeRenewal(renewal.id)
+            }
+        }
         .onChange(of: libraryStore.preferredPlatformIDs) { _, _ in Task { await syncModel() } }
         .onChange(of: catalog.platforms) { _, _ in Task { await syncModel() } }
         .task { await checkPasteboard() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await checkPasteboard() } }
+            guard phase == .active else { return }
+            model.refreshDay()
+            Task { await checkPasteboard() }
+        }
+        // Minuit, l'app restée ouverte. iOS prévient depuis le fil qu'il veut.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)
+        ) { _ in
+            model.refreshDay()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
             Task { await checkPasteboard() }
@@ -116,6 +144,65 @@ struct WatchlistView: View {
             preferredPlatformIDs: libraryStore.preferredPlatformIDs,
             platforms: catalog.platforms
         )
+    }
+
+    // MARK: - Le délai
+
+    /// La règle se dit une fois, la première fois qu'un délai s'affiche. Elle
+    /// reste le temps de la visite et ne revient pas.
+    private func updateRule() {
+        guard isSelectedTab else {
+            showsRule = false
+            return
+        }
+        guard !ruleSeen, libraryStore.watchlistItems.contains(where: { $0.expiresAt != nil }) else { return }
+        showsRule = true
+        ruleSeen = true
+    }
+
+    private var ruleNote: some View {
+        Text("Un film reste 90 jours dans ta watchlist, sauf si tu choisis de le garder.", bundle: .app)
+            .planFont(12.5)
+            .foregroundStyle(Ink.ink2)
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+    }
+
+    /// Le film gardé quitte « Ils partent bientôt » : le mot dit qu'il est
+    /// toujours là, et pour combien de temps.
+    @ViewBuilder
+    private var renewalToast: some View {
+        if let renewal = libraryStore.lastRenewal {
+            let outcome = renewal.alreadySeen
+                ? String(localized: "Vu, dans ta galerie", bundle: .app)
+                : renewal.entry.expiry()?.label ?? String(localized: "Dans ta watchlist", bundle: .app)
+            PlanToast(
+                title: renewal.entry.title,
+                destination: outcome,
+                isAcquired: renewal.alreadySeen
+            ) {
+                libraryStore.acknowledgeRenewal(renewal.id)
+            }
+            .id(renewal.id)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 10)
+            .task(id: renewal.id) {
+                // Le toast ne s'annonce pas lui-même.
+                AccessibilityNotification.Announcement("\(renewal.entry.title). \(outcome)").post()
+            }
+        }
+    }
+
+    /// Garder n'est proposé qu'à un film qui part bientôt : à quatre-vingts
+    /// jours de la fin, l'action ne changerait rien.
+    private func rotorAction(for item: WatchlistItem) -> PlanRowAction? {
+        guard item.expiry(now: model.today)?.isSoon == true else { return nil }
+        return PlanRowAction(label: String(localized: "Garder 90 jours de plus", bundle: .app), tint: Ink.ink) {
+            libraryStore.renewWatchlistEntry(item.entry)
+        }
     }
 
     // MARK: - Contenu
@@ -134,10 +221,22 @@ struct WatchlistView: View {
         }
     }
 
+    private static let topID = "watchlist.top"
+
     private var content: some View {
+        ScrollViewReader { proxy in
+            list
+                .onChange(of: model.listRequest) { _, _ in
+                    proxy.scrollTo(Self.topID, anchor: .top)
+                }
+        }
+    }
+
+    private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 budgetPicker
+                    .id(Self.topID)
 
                 if let pick = model.tonight {
                     TonightCardView(
@@ -150,6 +249,10 @@ struct WatchlistView: View {
                     .padding(.bottom, 6)
                     .transition(.opacity)
                     .id(pick.item.id)
+                }
+
+                if showsRule {
+                    ruleNote
                 }
 
                 if libraryStore.preferredPlatformIDs.isEmpty {
@@ -245,41 +348,12 @@ struct WatchlistView: View {
 
     private func groupSection(_ group: WatchlistGroup) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Text(group.title)
-                    .planLabel()
-                    .foregroundStyle(headerTint(for: group.kind))
-
-                Spacer(minLength: 0)
-
-                if group.kind == .dormant {
-                    Button {
-                        withAnimation(Metrics.unfold) { model.isTriaging.toggle() }
-                    } label: {
-                        Text(model.isTriaging ? String(localized: "Terminé", bundle: .app) : String(localized: "Faire le tri", bundle: .app))
-                            .planFont(12)
-                            .foregroundStyle(Ink.ink2)
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
-                            }
-                            // 44 pt de cible : le lien ne mesure que 15 pt de haut.
-                            .contentShape(Rectangle().inset(by: -15))
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Text(verbatim: "\(group.items.count)")
-                        .planLabel()
-                        .monospacedDigit()
-                        .foregroundStyle(Ink.ink2)
-                }
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 18)
-            .padding(.bottom, 8)
+            groupHeader(group)
 
             ForEach(group.items) { item in
                 // Vers la gauche on l'a vu, vers la droite on n'en veut plus.
-                let carriesCross = group.kind == .dormant && model.isTriaging
+                let isEditing = (group.kind == .dormant && model.isTriaging)
+                    || (group.kind == .leaving && model.isKeeping)
 
                 PlanSwipeRow(
                     trailing: trailingAction(for: item),
@@ -295,95 +369,162 @@ struct WatchlistView: View {
                     // doigt avait amorcé un glissement, si bien qu'un film
                     // qu'on hésitait à trier ouvrait sa fiche.
                     onTap: { opened = item.entry.mediaItem },
-                    // Pendant le tri, la croix de retrait prend la main : la
-                    // surcouche du glissement la recouvrirait.
-                    isEnabled: !carriesCross
+                    // Pendant le tri, la croix de retrait ou « + 90 jours »
+                    // prend la main : la surcouche du glissement les
+                    // recouvrirait.
+                    isEnabled: !isEditing,
+                    rotorAction: rotorAction(for: item)
                 ) {
-                    row(item, isDormant: group.kind == .dormant)
+                    row(item, in: group.kind)
                 }
             }
         }
     }
 
-    /// La lumière signale ce qui vient d'un ami, l'écart ce qui dort depuis trop
-    /// longtemps. Ce sont les deux seuls en-têtes teintés de l'écran, et ce sont
-    /// les deux seules teintes du système — l'orange d'iOS a laissé la place.
+    /// « ILS PARTENT BIENTÔT », et à droite un compte, ou le lien qui ouvre les
+    /// boutons du groupe. Les boutons n'apparaissent qu'à la demande : la ligne
+    /// reste une ligne tant qu'on ne trie pas.
+    private func groupHeader(_ group: WatchlistGroup) -> some View {
+        // Le texte agrandi ne laisse pas la place d'un lien à côté du titre ;
+        // celle d'un chiffre, si.
+        let stacks = isLargeType && (group.kind == .leaving || group.kind == .dormant)
+        let layout = stacks
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Text(group.title)
+                .planLabel()
+                .foregroundStyle(headerTint(for: group.kind))
+                .accessibilityAddTraits(.isHeader)
+
+            if !stacks { Spacer(minLength: 0) }
+
+            switch group.kind {
+            case .leaving:
+                headerLink(model.isKeeping
+                           ? String(localized: "Terminé", bundle: .app)
+                           : String(localized: "Garder plus longtemps", bundle: .app)) {
+                    model.isKeeping.toggle()
+                }
+            case .dormant:
+                headerLink(model.isTriaging
+                           ? String(localized: "Terminé", bundle: .app)
+                           : String(localized: "Faire le tri", bundle: .app)) {
+                    model.isTriaging.toggle()
+                }
+            default:
+                Text(verbatim: "\(group.items.count)")
+                    .planLabel()
+                    .monospacedDigit()
+                    .foregroundStyle(Ink.ink2)
+            }
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 18)
+        .padding(.bottom, 8)
+    }
+
+    private func headerLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(Metrics.unfold) { action() }
+        } label: {
+            Text(title)
+                .planFont(12)
+                .foregroundStyle(Ink.ink2)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
+                }
+                // 44 pt de cible : le lien ne mesure que 15 pt de haut.
+                .contentShape(Rectangle().inset(by: -15))
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.96))
+    }
+
+    /// La lumière signale ce qui vient d'un ami, l'écart ce qui part bientôt ou
+    /// dort depuis trop longtemps. Ce sont les deux seules teintes du système :
+    /// l'orange d'iOS a laissé la place.
     private func headerTint(for kind: WatchlistGroup.Kind) -> Color {
         switch kind {
         case .recommended: Ink.light
-        case .dormant: Ink.warn
+        case .leaving, .dormant: Ink.warn
         default: Ink.ink3
         }
     }
 
-    private func row(_ item: WatchlistItem, isDormant: Bool) -> some View {
-        HStack(spacing: 11) {
-            Group {
-                HStack(spacing: 11) {
-                    // Sur une ligne de 30 pt, un visage se lit plus vite
-                    // qu'une vignette d'affiche : l'avatar prend sa place
-                    // quand le film vient de quelqu'un.
-                    if item.entry.isRecommended {
-                        HallAvatarStack(recommenders: item.entry.recommendedBy, size: 30)
-                    } else {
-                        PosterTile(
-                            posterPath: item.entry.posterPath,
-                            title: item.entry.title,
-                            width: 30
-                        )
-                    }
+    /// Deux lignes de texte et un filet : le titre et sa durée, puis le temps
+    /// qu'il reste suivi de ce qu'on sait du film. Le délai vient en premier,
+    /// toujours à la même place, et garde ses mots ; c'est la suite qui se
+    /// coupe quand la place manque.
+    private func row(_ item: WatchlistItem, in kind: WatchlistGroup.Kind) -> some View {
+        let expiry = item.expiry(now: model.today)
+        let showsKeep = kind == .leaving && model.isKeeping
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        // Aux tailles d'accessibilité, le titre prend la place
-                        // qu'il lui faut : sur une ligne, il ne restait que
-                        // quelques lettres.
-                        Text(item.entry.title)
-                            .planFont(13.5)
-                            .foregroundStyle(Ink.ink)
-                            .lineLimit(isLargeType ? 3 : 1)
-
-                        // Pour une saison, la seconde ligne dit quoi lancer :
-                        // c'est plus utile que la provenance, que l'avatar
-                        // porte déjà.
-                        if let line = seasonLine(for: item) ?? item.entry.recommendedByText ?? item.entry.socialSourceText {
-                            Text(line)
-                                .planFont(10.5)
-                                .monospacedDigit()
-                                .foregroundStyle(Ink.ink2)
-                                .lineLimit(isLargeType ? 2 : 1)
-                                // Coupé au milieu : un nom long mangeait « et 1 autre ».
-                                .truncationMode(.middle)
-                        }
-
-                        // La durée passe sous le titre quand le texte est très
-                        // grand : à droite, elle lui volait la moitié de la ligne.
-                        if isLargeType, !isWriting(item), let runtime = item.runtimeText {
-                            Text(runtime)
-                                .planFont(10.5)
-                                .monospacedDigit()
-                                .foregroundStyle(Ink.ink2)
-                        }
-                    }
-
-                    Spacer(minLength: 4)
-
-                    // L'épisode suivant n'est montré qu'une fois écrit : d'ici
-                    // là, l'attente se lit à la place de la durée.
-                    if isWriting(item) {
-                        CinechillSpinner(size: 12)
-                    } else if !isLargeType, let runtime = item.runtimeText {
-                        Text(runtime)
-                            .planFont(10.5)
-                            .monospacedDigit()
-                            .foregroundStyle(Ink.ink2)
-                    }
-
-                    platformBadge(for: item)
-                }
-                .contentShape(Rectangle())
+        return HStack(spacing: 11) {
+            // Sur une ligne de 30 pt, un visage se lit plus vite qu'une
+            // vignette d'affiche : l'avatar prend sa place quand le film vient
+            // de quelqu'un.
+            if item.entry.isRecommended {
+                HallAvatarStack(recommenders: item.entry.recommendedBy, size: 30)
+            } else {
+                PosterTile(
+                    posterPath: item.entry.posterPath,
+                    title: item.entry.title,
+                    width: 30
+                )
             }
 
-            if isDormant, model.isTriaging {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 11) {
+                    // Aux tailles d'accessibilité, le titre prend la place
+                    // qu'il lui faut : sur une ligne, il ne restait que
+                    // quelques lettres.
+                    Text(item.entry.title)
+                        .planFont(13.5)
+                        .foregroundStyle(Ink.ink)
+                        .lineLimit(isLargeType ? 3 : 1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    // La durée passe sous le titre quand le texte est très
+                    // grand : à droite, elle lui volait la moitié de la ligne.
+                    // Elle s'efface aussi devant « + 90 jours ».
+                    if !isLargeType, !showsKeep, !isWriting(item), let runtime = item.runtimeText {
+                        runtimeLabel(runtime)
+                    }
+                }
+
+                detailLine(for: item, expiry: expiry)
+
+                if isLargeType, !isWriting(item), let runtime = item.runtimeText {
+                    runtimeLabel(runtime)
+                }
+
+                if let expiry {
+                    PlanProgressRule(
+                        fraction: expiry.fraction,
+                        showsMarker: false,
+                        tint: expiry.isSoon ? Ink.warn : Ink.ink2
+                    )
+                    .padding(.top, 1)
+                }
+
+                if isLargeType, showsKeep {
+                    keepChip(for: item)
+                }
+            }
+
+            // Ce qu'on vient d'écrire n'est montré qu'une fois confirmé : d'ici
+            // là, l'attente se lit au bout de la ligne.
+            if isWriting(item) {
+                CinechillSpinner(size: 12)
+            }
+
+            if showsKeep, !isLargeType {
+                keepChip(for: item)
+            } else {
+                platformBadge(for: item)
+            }
+
+            if kind == .dormant, model.isTriaging {
                 Button {
                     Haptics.impact(.light)
                     libraryStore.removeFromWatchlist(item.entry.mediaItem)
@@ -402,6 +543,56 @@ struct WatchlistView: View {
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.vertical, 6)
+        .contentShape(Rectangle())
+    }
+
+    private func runtimeLabel(_ runtime: String) -> some View {
+        Text(runtime)
+            .planFont(10.5)
+            .monospacedDigit()
+            .foregroundStyle(Ink.ink2)
+            .fixedSize()
+    }
+
+    /// « Plus que 9 jours · Par Léa ». Pour une saison, la suite dit quoi
+    /// lancer : c'est plus utile que la provenance, que l'avatar porte déjà.
+    @ViewBuilder
+    private func detailLine(for item: WatchlistItem, expiry: WatchlistExpiry?) -> some View {
+        let line = seasonLine(for: item) ?? item.entry.recommendedByText ?? item.entry.socialSourceText
+        let layout = isLargeType
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 0))
+
+        if expiry != nil || line != nil {
+            layout {
+                if let expiry {
+                    Text(expiry.label)
+                        .foregroundStyle(expiry.isSoon ? Ink.warn : Ink.ink2)
+                        .lineLimit(isLargeType ? 2 : 1)
+                        .layoutPriority(1)
+                }
+                if let line {
+                    Text(verbatim: expiry != nil && !isLargeType ? " · \(line)" : line)
+                        .foregroundStyle(Ink.ink2)
+                        .lineLimit(isLargeType ? 2 : 1)
+                        // Coupé au milieu : un nom long mangeait « et 1 autre ».
+                        .truncationMode(.middle)
+                }
+            }
+            .planFont(10.5)
+            .monospacedDigit()
+        }
+    }
+
+    private func keepChip(for item: WatchlistItem) -> some View {
+        PlanChip(title: String(localized: "+ 90 jours", bundle: .app), isOn: false) {
+            libraryStore.renewWatchlistEntry(item.entry)
+        }
+        .fixedSize()
+        .disabled(isWriting(item))
+        .opacity(isWriting(item) ? 0.5 : 1)
+        .transition(.opacity)
+        .accessibilityLabel(String(localized: "Garder \(item.entry.title) 90 jours de plus", bundle: .app))
     }
 
     // MARK: - Les saisons
@@ -430,6 +621,7 @@ struct WatchlistView: View {
     private func isWriting(_ item: WatchlistItem) -> Bool {
         libraryStore.pendingNextEpisode(for: item.entry) != nil
             || libraryStore.pendingStatus(for: item.entry.mediaItem) != nil
+            || libraryStore.isRenewing(item.entry)
     }
 
     /// Vers la droite : « vu » pour un film, un épisode de plus pour une

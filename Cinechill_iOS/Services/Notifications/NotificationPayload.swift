@@ -13,10 +13,11 @@ import Foundation
 /// `UNNotificationResponse` d'origine.
 nonisolated struct NotificationPayload: Sendable, Equatable {
     /// Ce que la notification raconte : `suggestion`, `suggestionAccepted`,
-    /// `recommendedSeen`, `follower`, `filmVerdict`, `tonight`, `nudge`.
+    /// `recommendedSeen`, `follower`, `filmVerdict`, `tonight`, `nudge`,
+    /// `watchlistExpiry`.
     let type: String?
     /// Où mène un toucher : `suggestions`, `profile`, `item`, `followers`,
-    /// `cinematch`, `decouvrir`, `verdict`.
+    /// `cinematch`, `decouvrir`, `verdict`, `watchlist`.
     let route: String?
     /// L'autre personne, pour un profil à ouvrir.
     let uid: String?

@@ -13,11 +13,18 @@ import Foundation
 /// n'en est pas une. Le serveur applique la même règle de son côté : une app
 /// tuée puis rouverte dans la foulée ne compte pas deux fois.
 ///
-/// L'envoi porte la version de l'app et rien d'autre. Il n'est ni attendu ni
+/// L'envoi porte la version de l'app, et le fait qu'elle sait montrer le temps
+/// qu'il reste aux films de la watchlist : c'est ce qui met en route les
+/// 90 jours pour ce compte, et pas avant que l'app puisse les dire. Il n'est ni attendu ni
 /// retenté : une visite perdue ne vaut pas une requête de plus.
 @MainActor
 enum VisitReporter {
     private static let minimumAbsence: TimeInterval = 30 * 60
+
+    private struct Visit: Encodable {
+        let appVersion: String
+        var watchlistExpiry = true
+    }
 
     /// Le compte de la dernière visite envoyée depuis le lancement : changer
     /// de compte sans fermer l'app en ouvre une nouvelle.
@@ -46,7 +53,7 @@ enum VisitReporter {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.httpBody = try JSONEncoder().encode(["appVersion": version])
+        request.httpBody = try JSONEncoder().encode(Visit(appVersion: version))
         _ = try await URLSession.shared.data(for: request)
     }
 }

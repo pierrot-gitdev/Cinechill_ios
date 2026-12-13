@@ -9,11 +9,11 @@ import SwiftUI
 ///
 /// **Un seul objet pour toute la direction.** La carte en portait trois qui
 /// disaient la même chose : un bandeau au bord, un tampon dans un coin, et ces
-/// repères-ci. Trois écritures, deux vocabulaires — le tampon annonçait « VU »
-/// quand le repère annonçait « Galerie » — et un écran chargé au moment précis
-/// où il faut décider vite. Ils sont réunis ici : le repère de la direction
-/// engagée prend la teinte du verdict et s'enclenche au seuil, les deux autres
-/// s'effacent. Le liseré de la carte reste, parce qu'il est d'un autre registre :
+/// repères-ci. Trois écritures, deux vocabulaires, et un écran chargé au moment
+/// précis où il faut décider vite. Ils sont réunis ici : le repère de la
+/// direction engagée prend la teinte du verdict et s'enclenche au seuil, les
+/// deux autres s'effacent. À droite, il s'efface aussi : la colonne des trois
+/// réponses (`SwipeAnswerColumn`) prend sa place. Le liseré de la carte reste, parce qu'il est d'un autre registre :
 /// c'est la carte qui réagit, pas une quatrième étiquette.
 ///
 /// Elle n'apparaît qu'au contact ou à l'arrivée sur l'écran, jamais en
@@ -34,8 +34,8 @@ struct SwipeCompass: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             // Le quatrième geste n'a pas de direction : il se pose sous la
             // ligne des deux autres, au milieu de l'affiche, et s'efface dès
-            // que la carte part d'un côté. Centré, il chevauchait « Jamais vu »
-            // et « Galerie » sur toute carte de moins de 350 pt de large.
+            // que la carte part d'un côté. Centré, il chevauchait les repères
+            // des côtés sur toute carte de moins de 350 pt de large.
             VStack(spacing: 10) {
                 HStack(spacing: 8) {
                     marker(.left)
@@ -68,7 +68,7 @@ struct SwipeCompass: View {
     private func marker(_ direction: SwipeDirection) -> some View {
         let isEngaged = engaged == direction.verdict
         let glyph = SwipeArrowGlyph(direction: direction.arrow, side: 12)
-        let word = Text(direction.destination).planLabel()
+        let word = Text(direction.title).planLabel()
 
         Group {
             switch direction {
@@ -80,7 +80,7 @@ struct SwipeCompass: View {
                 HStack(spacing: 7) { word; glyph }
             }
         }
-        .foregroundStyle(isEngaged ? direction.verdict.tint : direction.destinationTint)
+        .foregroundStyle(isEngaged ? direction.verdict.tint : direction.titleTint)
         .padding(.horizontal, 11)
         .padding(.vertical, 8)
         .background(
@@ -95,7 +95,7 @@ struct SwipeCompass: View {
         // en même temps que la vibration.
         .scaleEffect(isEngaged && isArmed ? 1.06 : 1)
         .animation(SwipeMotion.lock, value: isArmed)
-        .opacity(presence(isEngaged: isEngaged))
+        .opacity(presence(isEngaged: isEngaged && direction != .right))
     }
 
     private var loveMarker: some View {
@@ -133,7 +133,7 @@ struct SwipeCompass: View {
 }
 
 private extension VerticalAlignment {
-    /// La ligne des repères « Jamais vu » et « Galerie » : le milieu de la
+    /// La ligne des repères « Passer » et « J'ai vu » : le milieu de la
     /// carte, sur lequel le repère du coup de cœur se cale par en dessous.
     nonisolated enum CompassAxis: AlignmentID {
         static func defaultValue(in context: ViewDimensions) -> CGFloat {
@@ -175,8 +175,68 @@ struct SwipeLoveHint: View {
                 .strokeBorder(Ink.ruleSet, lineWidth: 1)
         )
         .allowsHitTesting(false)
-        // La carte porte déjà l'indice VoiceOver et l'action « Coup de cœur ».
+        // La carte porte déjà l'indice VoiceOver et l'action « J'ai adoré ».
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Les trois réponses
+
+/// « J'ai adoré », « J'ai vu », « Pas aimé », en colonne pendant que la carte
+/// part à droite. On monte, on descend ou on file tout droit, et on relâche.
+///
+/// Elle est posée sur l'écran et non sur la carte : des cibles qui glissent et
+/// s'inclinent avec la carte ne se visent pas. La réponse allumée prend l'aplat
+/// clair des actions principales, texte sombre ; c'est elle, et elle seule, qui
+/// part quand le doigt se lève.
+struct SwipeAnswerColumn: View {
+    /// La réponse désignée, `nil` tant que relâcher ne ferait rien.
+    var lit: SwipeAnswer?
+    var rowWidth: CGFloat
+    var rowHeight: CGFloat
+    /// De centre à centre.
+    var spacing: CGFloat
+    var fontSize: CGFloat = 17
+
+    var body: some View {
+        VStack(spacing: spacing - rowHeight) {
+            ForEach(SwipeAnswer.allCases, id: \.self) { answer in
+                row(answer)
+            }
+        }
+        .allowsHitTesting(false)
+        // VoiceOver a ses propres actions sur la carte.
+        .accessibilityHidden(true)
+    }
+
+    private func row(_ answer: SwipeAnswer) -> some View {
+        let isLit = lit == answer
+        return Text(answer.title)
+            .planFont(fontSize, weight: .semibold)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(isLit ? Ink.ground : Ink.ink2)
+            // Le texte part de la gauche : le doigt arrive par la droite.
+            .padding(.horizontal, rowHeight * 0.28)
+            .frame(width: rowWidth, height: rowHeight, alignment: .leading)
+            .background(
+                isLit ? Ink.paper : Ink.ground.opacity(0.94),
+                in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                    .strokeBorder(isLit ? Color.clear : Ink.ruleSet, lineWidth: 1)
+            )
+            // Une valeur qui change, rien ne se déplace : le même retour avec
+            // ou sans mouvement réduit.
+            .animation(.easeOut(duration: 0.1), value: isLit)
+    }
+}
+
+#Preview("Les trois réponses") {
+    ZStack {
+        Ink.ground2.ignoresSafeArea()
+        SwipeAnswerColumn(lit: .loved, rowWidth: 184, rowHeight: 64, spacing: 112)
     }
 }
 

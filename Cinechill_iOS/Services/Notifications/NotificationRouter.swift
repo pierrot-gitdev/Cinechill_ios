@@ -33,6 +33,8 @@ final class NotificationRouter {
         case cinematch
         /// L'onglet Découvrir.
         case decouvrir
+        /// L'onglet Watchlist, en haut de la liste.
+        case watchlist
     }
 
     /// La destination qui attend d'être prise.
@@ -104,6 +106,8 @@ final class NotificationRouter {
             return .cinematch
         case "decouvrir":
             return .decouvrir
+        case "watchlist":
+            return .watchlist
         default:
             return nil
         }

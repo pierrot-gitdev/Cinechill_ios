@@ -234,6 +234,9 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
     /// Le double tap sur l'affiche : vu ET adoré. Un modificateur de
     /// `seen`, jamais un quatrième verbe — le serveur garde sa liste fermée.
     let loved: Bool
+    /// « Pas aimé », choisi dans le geste. Lui aussi précise un `seen`, et il
+    /// exclut le coup de cœur.
+    let disliked: Bool
     let via: SwipeVia
     /// Une case laissée vide dans une mosaïque ou une feuille. Le serveur
     /// l'apprend comme un demi-« pas vu », sans rien écrire : personne n'a
@@ -244,20 +247,41 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
         card: SwipeCard,
         decision: SwipeDecision,
         loved: Bool = false,
+        disliked: Bool = false,
         via: SwipeVia = .deck,
         soft: Bool = false
     ) {
         self.card = card
         self.decision = decision
         self.loved = loved && decision == .seen
+        self.disliked = disliked && !loved && decision == .seen
         self.via = via
         self.soft = soft && decision == .skipped
     }
+
+    /// `disliked` est arrivé après les autres : une file écrite sur le disque
+    /// par une version antérieure ne le porte pas. Exigé, il aurait fait
+    /// échouer la lecture de toute la file, et perdre les films en attente.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            card: try values.decode(SwipeCard.self, forKey: .card),
+            decision: try values.decode(SwipeDecision.self, forKey: .decision),
+            loved: try values.decode(Bool.self, forKey: .loved),
+            disliked: try values.decodeIfPresent(Bool.self, forKey: .disliked) ?? false,
+            via: try values.decode(SwipeVia.self, forKey: .via),
+            soft: try values.decode(Bool.self, forKey: .soft)
+        )
+    }
+
+    /// Le film a reçu un avis, dans un sens ou dans l'autre.
+    var isJudged: Bool { loved || disliked }
 
     var jsonPayload: [String: Any] {
         var payload: [String: Any] = [
             "decision": decision.rawValue,
             "loved": loved,
+            "disliked": disliked,
             "via": via.rawValue,
             "soft": soft,
             "item": card.jsonPayload(for: decision),

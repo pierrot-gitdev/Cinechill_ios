@@ -132,7 +132,7 @@ final class OnboardingTour {
     func finish() {
         guard step != nil else { return }
         step = nil
-        defaults.set(true, forKey: "swipe.guideSeen")
+        defaults.set(true, forKey: SwipeGuideOverlay.seenKey)
         // Les notifications arrivent dès maintenant, sans bruit et sans
         // fenêtre d'iOS : la vraie demande attend un moment qui l'explique.
         Task { await NotificationPermission.shared.requestProvisional() }

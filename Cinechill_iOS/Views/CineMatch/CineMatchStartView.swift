@@ -36,9 +36,6 @@ struct CineMatchStartView: View {
     @State private var pressedTweak: String?
     /// La facette touchée, « all » pour « Un peu de tout ».
     @State private var pressedFacet: String?
-    /// La hauteur du titre sous l'affiche suit la taille du texte : à 30 pt
-    /// fixes, deux lignes agrandies étaient coupées à mi-hauteur.
-    @ScaledMetric(relativeTo: .caption) private var captionHeight: CGFloat = 30
 
     private var isSeries: Bool { viewModel.format == .series }
 
@@ -81,21 +78,7 @@ struct CineMatchStartView: View {
     // MARK: - L'en-tête
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Button {
-                viewModel.goBack()
-            } label: {
-                Text(backTitle)
-                    .planFont(13, weight: .medium)
-                    .foregroundStyle(Ink.ink2)
-                    .padding(.trailing, 12)
-                    .frame(minHeight: Metrics.control)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableScaleStyle(scale: 0.96))
-
-            Spacer(minLength: 0)
-
+        CineMatchPageHeader(backTitle: backTitle, onBack: { viewModel.goBack() }) {
             if let number = questionNumber {
                 // Les quatre questions sont annoncées : on sait où l'on en est,
                 // et qu'il n'y en aura pas d'autre. Pas d'animation : le chiffre
@@ -106,7 +89,6 @@ struct CineMatchStartView: View {
                     .foregroundStyle(Ink.ink3)
             }
         }
-        .frame(minHeight: 34)
     }
 
     /// La question affichée, de 1 à 4. Un écran que le serveur saute (pas de
@@ -126,11 +108,7 @@ struct CineMatchStartView: View {
     /// Ce que la question attend, en une action : sous chaque titre, au même
     /// endroit, dans le même ton.
     private func actionLine(_ text: String) -> some View {
-        Text(text)
-            .planFont(12.5)
-            .foregroundStyle(Ink.ink2)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 6)
+        CineMatchActionLine(text: text)
     }
 
     /// Des styles, on ressort ; plus loin, on revient d'un pas.
@@ -181,15 +159,7 @@ struct CineMatchStartView: View {
     }
 
     private func questionTitle(_ text: String) -> some View {
-        Text(text)
-            .planFont(24, weight: .regular, design: .serif)
-            .kerning(0.1)
-            .lineSpacing(2)
-            .foregroundStyle(Ink.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 14)
-            .accessibilityAddTraits(.isHeader)
+        CineMatchQuestionTitle(text: text)
     }
 
     // MARK: Les styles
@@ -472,9 +442,8 @@ struct CineMatchStartView: View {
         let isPressed = pressedFilmID == film.id
         // Les voisins du film de départ arrivent : l'affiche prise le dit.
         let isWaiting = isPressed && viewModel.isLoadingNear
-        let shape = RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
 
-        return Button {
+        return CineMatchPosterTile(film: film, isPressed: isPressed, isWaiting: isWaiting) {
             guard pressedFilmID == nil, !viewModel.isLoadingStarters else { return }
             pressedFilmID = film.id
             Task {
@@ -484,53 +453,8 @@ struct CineMatchStartView: View {
                 // Le modèle a refusé le geste : l'affiche ne reste pas prise.
                 if viewModel.step == step { pressedFilmID = nil }
             }
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                PosterImageView(url: film.posterURL, contentMode: .fill)
-                    .aspectRatio(2 / 3, contentMode: .fit)
-                    .clipShape(shape)
-                    .overlay(shape.strokeBorder(Ink.ink.opacity(0.18), lineWidth: 1))
-                    // Le cadre de l'affiche prise, décollé d'elle comme sur la
-                    // maquette, et le point « acquis ».
-                    .overlay {
-                        if isPressed {
-                            shape
-                                .strokeBorder(Ink.ink, lineWidth: 1.5)
-                                .padding(-4)
-                                .transition(.opacity)
-                        }
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if isPressed {
-                            PlanLight()
-                                .padding(6)
-                        }
-                    }
-                    .overlay {
-                        if isWaiting {
-                            CinechillSpinner(size: 18)
-                                .frame(width: 34, height: 34)
-                                .background(CineMatchInk.ground.opacity(0.8), in: Circle())
-                                .transition(.opacity)
-                        }
-                    }
-
-                Text(film.title)
-                    .planFont(12)
-                    .foregroundStyle(Ink.ink2)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: captionHeight, alignment: .topLeading)
-            }
-            .contentShape(Rectangle())
-            .animation(.easeOut(duration: 0.12), value: isPressed)
-            .animation(.easeOut(duration: 0.15), value: isWaiting)
         }
-        .buttonStyle(PressableScaleStyle(scale: 0.97))
         .disabled(pressedFilmID != nil && !isPressed)
-        .accessibilityLabel(film.title)
-        .accessibilityValue(isWaiting ? String(localized: "Chargement…", bundle: .app) : "")
-        .accessibilityAddTraits(isPressed ? [.isSelected] : [])
     }
 
     // MARK: Le second film
@@ -800,6 +724,127 @@ struct CineMatchStartView: View {
             )
             .frame(maxHeight: .infinity)
         }
+    }
+}
+
+// MARK: - Les éléments communs aux pages
+
+/// L'en-tête d'une page du parcours : la sortie à gauche, rien d'autre ou le
+/// numéro de la question à droite.
+struct CineMatchPageHeader<Trailing: View>: View {
+    let backTitle: String
+    let onBack: () -> Void
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onBack) {
+                Text(backTitle)
+                    .planFont(13, weight: .medium)
+                    .foregroundStyle(Ink.ink2)
+                    .padding(.trailing, 12)
+                    .frame(minHeight: Metrics.control)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableScaleStyle(scale: 0.96))
+
+            Spacer(minLength: 0)
+
+            trailing()
+        }
+        .frame(minHeight: 34)
+    }
+}
+
+struct CineMatchQuestionTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .planFont(24, weight: .regular, design: .serif)
+            .kerning(0.1)
+            .lineSpacing(2)
+            .foregroundStyle(Ink.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 14)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Ce que la page attend, en une action, sous son titre.
+struct CineMatchActionLine: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .planFont(12.5)
+            .foregroundStyle(Ink.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 6)
+    }
+}
+
+/// Une affiche qu'on touche pour la prendre : elle s'allume, puis on part.
+struct CineMatchPosterTile: View {
+    let film: CineMatchGalleryFilm
+    let isPressed: Bool
+    var isWaiting = false
+    let action: () -> Void
+
+    /// La hauteur du titre sous l'affiche suit la taille du texte : à 30 pt
+    /// fixes, deux lignes agrandies étaient coupées à mi-hauteur.
+    @ScaledMetric(relativeTo: .caption) private var captionHeight: CGFloat = 30
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                PosterImageView(url: film.posterURL, contentMode: .fill)
+                    .aspectRatio(2 / 3, contentMode: .fit)
+                    .clipShape(shape)
+                    .overlay(shape.strokeBorder(Ink.ink.opacity(0.18), lineWidth: 1))
+                    // Le cadre de l'affiche prise, décollé d'elle comme sur la
+                    // maquette, et le point « acquis ».
+                    .overlay {
+                        if isPressed {
+                            shape
+                                .strokeBorder(Ink.ink, lineWidth: 1.5)
+                                .padding(-4)
+                                .transition(.opacity)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if isPressed {
+                            PlanLight()
+                                .padding(6)
+                        }
+                    }
+                    .overlay {
+                        if isWaiting {
+                            CinechillSpinner(size: 18)
+                                .frame(width: 34, height: 34)
+                                .background(CineMatchInk.ground.opacity(0.8), in: Circle())
+                                .transition(.opacity)
+                        }
+                    }
+
+                Text(film.title)
+                    .planFont(12)
+                    .foregroundStyle(Ink.ink2)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: captionHeight, alignment: .topLeading)
+            }
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: 0.12), value: isPressed)
+            .animation(.easeOut(duration: 0.15), value: isWaiting)
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.97))
+        .accessibilityLabel(film.title)
+        .accessibilityValue(isWaiting ? String(localized: "Chargement…", bundle: .app) : "")
+        .accessibilityAddTraits(isPressed ? [.isSelected] : [])
     }
 }
 

@@ -338,6 +338,9 @@ struct MainTabView: View {
             showTab(1)
         case .decouvrir:
             showTab(2)
+        case .watchlist:
+            watchlistModel.showList()
+            showTab(4)
         case .profile(let uid):
             presentNotificationSheet(.profile(uid: uid))
         case .item(let item):

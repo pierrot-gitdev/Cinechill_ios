@@ -5,17 +5,18 @@
 
 import SwiftUI
 
-/// Les quatre gestes de Découvrir, joués tout seuls sur une carte : on
-/// regarde, on ne fait rien. Une légende de quatre lignes s'allume au même
-/// rythme et dit, pour chaque geste, où va le film.
+/// Les gestes de Découvrir, joués tout seuls sur une carte : on regarde, on ne
+/// fait rien. Une légende de quatre lignes s'allume au même rythme et dit, pour
+/// chaque geste, ce qu'il répond.
 ///
-/// La carte est la vraie (`SwipeCardView`), avec ses vrais tampons : celle
-/// qu'on trouvera en arrivant sur Découvrir, une seconde plus tard.
+/// La carte est la vraie (`SwipeCardView`), et la colonne des trois réponses
+/// aussi : celles qu'on trouvera en arrivant sur Découvrir, une seconde plus
+/// tard.
 struct OnboardingGesturesPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Gesture: CaseIterable {
-        case seen, watchlist, notSeen, love
+        case seen, watchlist, skip, love
     }
 
     @State private var index = 0
@@ -23,6 +24,8 @@ struct OnboardingGesturesPage: View {
     @State private var drag: CGSize = .zero
     @State private var isArmed = false
     @State private var isLoved = false
+    /// La réponse désignée pendant que la carte est tenue à droite.
+    @State private var answer: SwipeAnswer?
     @State private var press: CGFloat = 1
     @State private var cardOpacity: Double = 1
     /// La carte du dessous vient de passer devant : elle part de sa pose de
@@ -42,7 +45,7 @@ struct OnboardingGesturesPage: View {
                 OnboardingHeading(
                     eyebrow: String(localized: "Découvrir", bundle: .app),
                     title: String(localized: "Swipe pour remplir ta galerie.", bundle: .app),
-                    text: String(localized: "On te montre des films un par un. Tu nous dis lesquels tu as vus.", bundle: .app)
+                    text: String(localized: "On te montre des films un par un. Tu nous dis lesquels tu as vus, et ce que tu en as pensé.", bundle: .app)
                 )
 
                 stack(size: cardSize)
@@ -72,13 +75,13 @@ struct OnboardingGesturesPage: View {
         let back = deck[(index + 1) % deck.count]
 
         return ZStack {
-            // Les deux issues latérales, hors de la carte : sur une carte de
-            // 165 pt, les repères de la boussole se serraient l'un contre
-            // l'autre, et la carte partait sans qu'on voie de quel côté.
+            // Le repère de gauche, hors de la carte : sur une carte de 165 pt,
+            // ceux de la boussole se serraient l'un contre l'autre, et la carte
+            // partait sans qu'on voie de quel côté.
             HStack(spacing: 0) {
-                sideCue(.left)
+                skipCue
                 Color.clear.frame(width: size.width)
-                sideCue(.right)
+                Color.clear.frame(maxWidth: .infinity)
             }
 
             card(back)
@@ -95,6 +98,26 @@ struct OnboardingGesturesPage: View {
                 .rotationEffect(.degrees(Double(drag.width / 22)), anchor: .bottom)
                 .opacity(isPromoting ? 0.5 : cardOpacity)
                 .id(front.id)
+
+            // La colonne du deck, posée à droite par-dessus la carte qui part.
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                SwipeAnswerColumn(
+                    lit: answer,
+                    rowWidth: 112,
+                    rowHeight: min(32, size.height * 0.24),
+                    spacing: min(46, size.height * 0.34),
+                    fontSize: 12
+                )
+            }
+            // Sur l'affiche, pas sur la plaque où se lit le titre.
+            .padding(.top, 6)
+            .frame(maxHeight: .infinity, alignment: .top)
+            // Le schéma garde sa taille : c'est la légende qui suit le texte
+            // agrandi.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .opacity(answer == nil ? 0 : 1)
+            .animation(.easeOut(duration: 0.12), value: answer == nil)
         }
         .allowsHitTesting(false)
     }
@@ -115,27 +138,24 @@ struct OnboardingGesturesPage: View {
             return (.watchlist, min(1, Double(-drag.height / 60)))
         }
         guard abs(drag.width) > 8 else { return nil }
-        return (drag.width > 0 ? .seen : .notSeen, min(1, Double(abs(drag.width) / 56)))
+        return (drag.width > 0 ? .seen : .skipped, min(1, Double(abs(drag.width) / 56)))
     }
 
-    /// La flèche et la destination du côté où part la carte. Elles s'allument
-    /// au rythme du geste et glissent d'un pas dans sa direction.
-    private func sideCue(_ direction: SwipeDirection) -> some View {
-        let verdictHere: SwipeVerdict = direction == .right ? .seen : .notSeen
-        let intensity = verdict.map { $0.0 == verdictHere ? $0.1 : 0 } ?? 0
-        let step: CGFloat = reduceMotion ? 0 : (direction == .right ? 1 : -1) * 8 * intensity
+    /// La flèche et le mot, à gauche, quand la carte part de ce côté. Ils
+    /// s'allument au rythme du geste et glissent d'un pas dans sa direction.
+    private var skipCue: some View {
+        let intensity = verdict.map { $0.0 == .skipped ? $0.1 : 0 } ?? 0
 
         return VStack(spacing: 7) {
-            SwipeArrowGlyph(direction: direction.arrow, side: 24)
-            Text(direction.destination)
+            SwipeArrowGlyph(direction: .left, side: 24)
+            Text(SwipeDirection.left.title)
                 .planLabel()
-                .lineLimit(2)
+                .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .multilineTextAlignment(.center)
         }
-        .foregroundStyle(direction == .right ? Ink.light : Ink.ink2)
+        .foregroundStyle(Ink.ink2)
         .frame(maxWidth: .infinity)
-        .offset(x: step)
+        .offset(x: reduceMotion ? 0 : -8 * intensity)
         .opacity(intensity)
     }
 
@@ -145,25 +165,27 @@ struct OnboardingGesturesPage: View {
         VStack(spacing: 0) {
             row(.seen, glyph: AnyView(SwipeArrowGlyph(direction: .right, side: 14)),
                 what: String(localized: "Tu l'as vu", bundle: .app),
-                how: String(localized: "Glisse à droite", bundle: .app),
-                destination: SwipeDirection.right.destination)
+                how: String(localized: "Glisse à droite, puis monte ou descends", bundle: .app),
+                // La légende suit la démonstration : elle nomme la réponse que
+                // la colonne vient d'allumer.
+                word: (answer ?? .seen).title)
             row(.watchlist, glyph: AnyView(SwipeArrowGlyph(direction: .up, side: 14)),
                 what: String(localized: "Tu veux le voir", bundle: .app),
                 how: String(localized: "Glisse vers le haut", bundle: .app),
-                destination: String(localized: "Watchlist", bundle: .app))
-            row(.notSeen, glyph: AnyView(SwipeArrowGlyph(direction: .left, side: 14)),
-                what: String(localized: "Tu ne l'as pas vu", bundle: .app),
+                word: SwipeDirection.up.title)
+            row(.skip, glyph: AnyView(SwipeArrowGlyph(direction: .left, side: 14)),
+                what: String(localized: "Tu passes au suivant", bundle: .app),
                 how: String(localized: "Glisse à gauche", bundle: .app),
-                destination: SwipeDirection.left.destination)
+                word: SwipeDirection.left.title)
             row(.love, glyph: AnyView(SwipeDoubleTapGlyph(side: 14)),
                 what: String(localized: "Tu l'as adoré", bundle: .app),
                 how: String(localized: "Touche deux fois l'affiche", bundle: .app),
-                destination: String(localized: "Coup de cœur", bundle: .app))
+                word: String(localized: "Coup de cœur", bundle: .app))
         }
         .overlay(alignment: .top) { Rectangle().fill(Ink.rule).frame(height: 1) }
     }
 
-    private func row(_ gesture: Gesture, glyph: AnyView, what: String, how: String, destination: String) -> some View {
+    private func row(_ gesture: Gesture, glyph: AnyView, what: String, how: String, word: String) -> some View {
         let isOn = active == gesture
         let accent = gesture == .love ? Color(hex: DoorArtifactKey.coeur.hue) : Ink.light
 
@@ -177,13 +199,18 @@ struct OnboardingGesturesPage: View {
                 Text(how)
                     .planFont(12)
                     .foregroundStyle(Ink.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Text(destination)
+            Text(word)
                 .planLabel()
+                .lineLimit(1)
                 .foregroundStyle(isOn ? accent : Ink.ink3)
         }
         .foregroundStyle(isOn ? Ink.ink : Ink.ink3)
+        // La première consigne passe sur deux lignes : sans cette marge, elle
+        // touchait les filets.
+        .padding(.vertical, 6)
         .frame(minHeight: 46)
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.rule).frame(height: 1) }
         .animation(.easeOut(duration: 0.2), value: isOn)
@@ -225,28 +252,52 @@ struct OnboardingGesturesPage: View {
         let target: CGSize = switch gesture {
         // Un pas assez long pour que la direction se lise avant le départ.
         case .seen: CGSize(width: 84, height: 4)
-        case .notSeen: CGSize(width: -84, height: 4)
+        case .skip: CGSize(width: -84, height: 4)
         default: CGSize(width: 0, height: -62)
         }
 
         if reduceMotion {
             // Le tampon se pose sans que la carte bouge.
             drag = target
-            try? await Task.sleep(for: .milliseconds(900))
+            if gesture == .seen {
+                await walkThroughAnswers()
+            } else {
+                try? await Task.sleep(for: .milliseconds(900))
+            }
         } else {
             withAnimation(.timingCurve(0.45, 0, 0.2, 1, duration: 0.7)) { drag = target }
             try? await Task.sleep(for: .milliseconds(700))
             withAnimation(SwipeMotion.lock) { isArmed = true }
-            // Le temps de lire la destination allumée avant que la carte parte.
-            try? await Task.sleep(for: .milliseconds(450))
+            if gesture == .seen {
+                await walkThroughAnswers()
+            } else {
+                // Le temps de lire le mot allumé avant que la carte parte.
+                try? await Task.sleep(for: .milliseconds(450))
+            }
         }
 
         let away: CGSize = switch gesture {
         case .seen: CGSize(width: 420, height: 20)
-        case .notSeen: CGSize(width: -420, height: 20)
+        case .skip: CGSize(width: -420, height: 20)
         default: CGSize(width: 0, height: -640)
         }
+        answer = nil
         await flyOut(to: away)
+    }
+
+    /// Les trois réponses l'une après l'autre. La carte accompagne à peine le
+    /// doigt, comme sur Découvrir, et revient au milieu avant de partir.
+    private func walkThroughAnswers() async {
+        for (step, height) in [(SwipeAnswer.seen, 4.0), (.loved, -10), (.disliked, 16), (.seen, 4)] {
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 0.24)) { drag.height = height }
+                if answer != nil { try? await Task.sleep(for: .milliseconds(160)) }
+            }
+            guard !Task.isCancelled else { return }
+            answer = step
+            try? await Task.sleep(for: .milliseconds(620))
+            guard !Task.isCancelled else { return }
+        }
     }
 
     /// La carte part du côté du geste, et s'efface en partant.
@@ -272,6 +323,7 @@ struct OnboardingGesturesPage: View {
             drag = .zero
             isArmed = false
             isLoved = false
+            answer = nil
             press = 1
             cardOpacity = 1
             isPromoting = true

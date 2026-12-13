@@ -20,15 +20,20 @@ import SwiftUI
 /// - **La carte est un schéma, jamais une affiche réelle.** À 92 pt de large un
 ///   titre ne se lirait pas, et une vraie affiche laisserait croire que ce
 ///   film-là vient d'être rangé.
-/// - **Le tampon est celui du deck.** Point plein pour l'acquis, creux pour le
-///   prévu, aux mêmes mots : c'est ce qui fait que le geste se transpose à la
+/// - **Les mots et la colonne sont ceux du deck.** Le tampon à gauche et en
+///   haut, les trois réponses à droite, et le point du doigt qui monte et
+///   descend devant elles : c'est ce qui fait que le geste se transpose à la
 ///   vraie carte sans réapprentissage.
 /// - **La séquence tourne en boucle.** On n'arrive pas forcément sur la planche
 ///   au premier temps, et le geste qu'on cherche est souvent celui qui vient de
-///   passer. Chaque tour se termine par un arrêt d'une seconde, les quatre lignes
+///   passer. Chaque tour se termine par un arrêt d'une seconde, toutes les lignes
 ///   allumées : c'est là que la planche se lit d'un coup d'œil, avant que la
 ///   lumière ne redescende la liste au tour suivant.
 struct SwipeGuideOverlay: View {
+    /// Le drapeau « déjà vue ». La version change quand un geste change : ceux
+    /// qui avaient appris les anciens revoient la planche une fois.
+    static let seenKey = "swipe.guideSeen.v2"
+
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,6 +45,11 @@ struct SwipeGuideOverlay: View {
     @State private var cardOpacity: Double = 1
     /// Le cœur du double tap, posé sur la carte.
     @State private var showsLove = false
+    /// Les trois réponses, et celle que le doigt désigne.
+    @State private var showsAnswers = false
+    @State private var litAnswer: SwipeAnswer = .seen
+    /// Le doigt du schéma, devant la colonne.
+    @State private var fingerHeight: CGFloat = 0
     /// Le geste en cours de démonstration.
     @State private var current: Move?
     /// Les gestes déjà montrés : leur ligne reste allumée.
@@ -51,7 +61,8 @@ struct SwipeGuideOverlay: View {
     /// La scène est plus haute que la carte de ce qu'il faut pour que le geste
     /// vers le haut se voie **sans que le tampon soit rogné** : c'est l'axe
     /// contraint, les deux sorties latérales ont de la place de reste.
-    private static let stageHeight: CGFloat = 190
+    private static let stageHeight: CGFloat = 180
+    private static let answerSpacing: CGFloat = 46
 
     private var cardHeight: CGFloat { Self.cardWidth * 1.62 }
 
@@ -85,7 +96,7 @@ struct SwipeGuideOverlay: View {
                 .padding(.top, 16)
 
             PlanEdge(tint: Ink.rule)
-                .padding(.top, 18)
+                .padding(.top, 16)
 
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Move.allCases, id: \.self) { move in
@@ -130,9 +141,34 @@ struct SwipeGuideOverlay: View {
             .rotationEffect(.degrees(pivot.angle), anchor: pivot.anchor)
             .opacity(cardOpacity)
             .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { answers }
             .frame(height: Self.stageHeight)
             .clipped()
             .accessibilityHidden(true)
+    }
+
+    /// La colonne du deck en petit, et le doigt qui la parcourt. Le doigt est ce
+    /// qui manquait à un schéma : sans lui, trois réponses côte à côte ne disent
+    /// pas qu'on les choisit en montant ou en descendant.
+    private var answers: some View {
+        SwipeAnswerColumn(
+            lit: litAnswer, rowWidth: 104, rowHeight: 30,
+            spacing: Self.answerSpacing, fontSize: 11
+        )
+        // La taille du schéma ne suit pas le texte agrandi : la légende, elle,
+        // le suit, et dit la même chose.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .overlay(alignment: .trailing) {
+            Circle()
+                .fill(Ink.ink3)
+                .overlay(Circle().strokeBorder(Ink.ground, lineWidth: 2))
+                .frame(width: 18, height: 18)
+                .offset(x: -6, y: fingerHeight)
+        }
+        // Un cran plus haut que le milieu : le titre du schéma reste visible,
+        // comme sur la vraie carte.
+        .offset(y: -8)
+        .opacity(showsAnswers ? 1 : 0)
     }
 
     /// Le schéma d'une carte du deck : l'affiche, le filet, la plaque de légende
@@ -173,22 +209,23 @@ struct SwipeGuideOverlay: View {
 
     /// Le tampon du deck, à l'échelle de la vignette. L'interlettrage et le corps
     /// sont réduits — `planLabel` à 10 pt et 1,8 d'approche déborderait d'une
-    /// carte de 92 pt — mais le dessin, les mots et le vocabulaire plein/creux
-    /// sont ceux qu'on retrouvera sur la vraie carte.
+    /// carte de 92 pt — mais le dessin et les mots sont ceux qu'on retrouvera
+    /// sur la vraie carte. Il ne sert qu'à gauche et en haut : à droite, la
+    /// colonne des réponses parle, et le double tap a son cœur.
     @ViewBuilder
     private var stamp: some View {
-        // Le coup de cœur a son propre signe, le cœur : le tampon « VU » par
-        // dessus ferait lire deux réponses.
-        if current != .love, let verdict = current?.direction.verdict {
+        if let direction = current?.direction, direction != .right {
+            let verdict = direction.verdict
             HStack(spacing: 5) {
                 if verdict.isFilled {
                     PlanLight(tint: verdict.tint)
                 } else {
                     PlanLightOutline(tint: verdict.tint)
                 }
-                Text(verdict.label)
+                Text(direction.title)
                     .planFont(8, weight: .semibold)
                     .tracking(1.1)
+                    .textCase(.uppercase)
             }
             .foregroundStyle(verdict.tint)
             .padding(.horizontal, 7)
@@ -207,16 +244,15 @@ struct SwipeGuideOverlay: View {
         }
     }
 
-    // MARK: - Les quatre lignes
+    // MARK: - Les lignes
 
-    /// Une ligne de la légende. Elle s'allume quand la carte atteint son bord, et
-    /// ne s'éteint plus.
+    /// Une ligne de la légende. Elle s'allume au moment où le schéma montre son
+    /// geste, et ne s'éteint plus avant la fin du tour.
     ///
-    /// Allumée, la destination passe à l'encre pleine — y compris « Jamais vu »,
-    /// dont la teinte d'ardoise dit ailleurs qu'il ne se range nulle part. Dans
+    /// Allumée, elle passe à l'encre pleine — y compris « Passer », dont la
+    /// teinte d'ardoise dit ailleurs que le film ne se range nulle part. Dans
     /// une légende, cette nuance ferait lire la ligne comme « pas encore
-    /// montrée » : la valeur y sert à distinguer le vu du à venir, pas à qualifier
-    /// la destination.
+    /// montrée » : la valeur y sert à distinguer le vu du à venir.
     private func row(_ move: Move) -> some View {
         let isLit = revealed.contains(move) || current == move
         // Aux tailles d'accessibilité, le nom et la conséquence ne tiennent
@@ -229,7 +265,7 @@ struct SwipeGuideOverlay: View {
                 if move == .love {
                     SwipeDoubleTapGlyph(side: 13)
                 } else {
-                    SwipeArrowGlyph(direction: move.direction.arrow, side: 13)
+                    SwipeArrowGlyph(direction: move.arrow, side: 13)
                 }
             }
             .foregroundStyle(isLit ? Ink.ink : Ink.ink3)
@@ -256,7 +292,7 @@ struct SwipeGuideOverlay: View {
             }
         }
         .padding(.vertical, stacked ? 6 : 0)
-        .frame(minHeight: 40)
+        .frame(minHeight: 36)
         .opacity(isLit ? 1 : 0.5)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(move.title). \(move.outcome)")
@@ -268,10 +304,14 @@ struct SwipeGuideOverlay: View {
         try? await Task.sleep(for: .milliseconds(340))
         guard !Task.isCancelled else { return }
 
-        // Mouvement réduit : la planche se réduit à sa légende, allumée d'un
-        // coup. C'est déjà l'état dans lequel la séquence se termine.
+        // Mouvement réduit : la légende allumée d'un coup, et le schéma posé sur
+        // le seul geste qui ne se devine pas au mot, les trois réponses.
         guard !reduceMotion else {
-            withAnimation(SwipeMotion.reveal) { revealed = Set(Move.allCases) }
+            offset = Move.seen.hold(width: Self.cardWidth, height: cardHeight)
+            withAnimation(SwipeMotion.reveal) {
+                revealed = Set(Move.allCases)
+                showsAnswers = true
+            }
             return
         }
 
@@ -280,21 +320,50 @@ struct SwipeGuideOverlay: View {
         // celui qui vient de passer. `task` est annulée au retrait de la vue, ce
         // qui met fin à la boucle sans qu'on ait à la surveiller.
         while !Task.isCancelled {
-            for move in Move.allCases {
+            for move in Move.demonstrated {
                 await demonstrate(move)
                 guard !Task.isCancelled else { return }
             }
 
-            // Un temps d'arrêt avec les quatre lignes allumées : c'est le résumé
+            // Un temps d'arrêt avec toutes les lignes allumées : c'est le résumé
             // du tour, et le seul moment où la planche se lit d'un coup d'œil.
             try? await Task.sleep(for: .milliseconds(1100))
             guard !Task.isCancelled else { return }
 
             // Les lignes s'éteignent pour que la lumière puisse redescendre la
-            // liste au tour suivant : quatre lignes déjà allumées ne diraient plus
-            // lequel des quatre gestes est en train d'être joué.
+            // liste au tour suivant : des lignes déjà allumées ne diraient plus
+            // quel geste est en train d'être joué.
             withAnimation(SwipeMotion.reveal) { revealed = [] }
             try? await Task.sleep(for: .milliseconds(280))
+            guard !Task.isCancelled else { return }
+        }
+    }
+
+    /// La carte tenue à droite, le doigt passe sur les trois réponses : tout
+    /// droit, plus haut, plus bas, puis il revient au milieu avant de lâcher.
+    /// Chaque ligne de la légende s'allume avec sa réponse.
+    private func walkThroughAnswers() async {
+        litAnswer = .seen
+        fingerHeight = 0
+        withAnimation(.easeOut(duration: 0.12)) { showsAnswers = true }
+
+        let steps: [(answer: SwipeAnswer, height: CGFloat, move: Move)] = [
+            (.seen, 0, .seen),
+            (.loved, -Self.answerSpacing, .loved),
+            (.disliked, Self.answerSpacing, .disliked),
+            (.seen, 0, .seen),
+        ]
+        for step in steps {
+            withAnimation(.easeInOut(duration: 0.24)) { fingerHeight = step.height }
+            // La réponse s'allume quand le doigt y est, pas au départ.
+            try? await Task.sleep(for: .milliseconds(step.answer == litAnswer ? 60 : 190))
+            guard !Task.isCancelled else { return }
+            litAnswer = step.answer
+            withAnimation(SwipeMotion.reveal) {
+                current = step.move
+                _ = revealed.insert(step.move)
+            }
+            try? await Task.sleep(for: .milliseconds(560))
             guard !Task.isCancelled else { return }
         }
     }
@@ -326,14 +395,19 @@ struct SwipeGuideOverlay: View {
                 offset = move.hold(width: Self.cardWidth, height: cardHeight)
                 intensity = 1
             }
-            // Le temps de lire le tampon. Sans cette pause, le verdict passe
-            // sous l'œil et le geste n'apprend rien.
-            try? await Task.sleep(for: .milliseconds(520))
+            if move == .seen {
+                await walkThroughAnswers()
+            } else {
+                // Le temps de lire le tampon. Sans cette pause, le verdict passe
+                // sous l'œil et le geste n'apprend rien.
+                try? await Task.sleep(for: .milliseconds(520))
+            }
             guard !Task.isCancelled else { return }
         }
 
         withAnimation(SwipeMotion.flight) {
             offset = move.exit(width: Self.cardWidth, height: cardHeight)
+            showsAnswers = false
         }
         // La ligne s'allume pendant que la carte finit de sortir : c'est cette
         // simultanéité qui fait lire le rangement comme la conséquence du geste,
@@ -365,47 +439,59 @@ struct SwipeGuideOverlay: View {
     }
 }
 
-// MARK: - Les trois gestes
+// MARK: - Les gestes enseignés
 
-/// Les gestes, dans l'ordre où on les enseigne : le plus fréquent d'abord, puis
-/// la watchlist, le seul à sortir par le haut. Le double tap ferme la liste : il
-/// précise un « vu », il ne s'apprend qu'une fois les trois directions connues.
-/// Les lignes de la légende suivent le même ordre, si bien que la lumière
-/// descend la liste au lieu d'y sauter.
+/// Les lignes de la légende, dans l'ordre où on les enseigne : les trois
+/// réponses de droite d'abord, puisque Découvrir sert à dire ce qu'on a vu,
+/// puis la watchlist, puis passer. Le double tap ferme la liste : c'est un
+/// raccourci, il ne s'apprend qu'une fois le reste connu. La lumière descend
+/// la liste au lieu d'y sauter.
 ///
 /// Le geste enseigné n'est pas une notion propre à l'aide : c'est une
-/// `SwipeDirection`, avec son verdict, sa destination et sa flèche. Le coup de
-/// cœur emprunte celle du « vu », puisqu'il range lui aussi en galerie. `Move`
-/// n'ajoute que ce qui appartient à la planche — la conséquence en clair, et la
-/// géométrie de la scène.
+/// `SwipeDirection`, avec son verdict, son mot et sa flèche. `Move` n'ajoute que
+/// ce qui appartient à la planche — la conséquence en clair, et la géométrie de
+/// la scène.
 private enum Move: CaseIterable, Hashable {
-    case right, left, up, love
+    case seen, loved, disliked, up, left, love
+
+    /// Ce que le schéma joue. Les trois réponses tiennent dans un seul geste.
+    static let demonstrated: [Move] = [.seen, .up, .left, .love]
 
     var direction: SwipeDirection {
         switch self {
-        case .right, .love: .right
+        case .seen, .loved, .disliked, .love: .right
         case .left: .left
         case .up: .up
         }
     }
 
-    /// Le nom de la ligne : la destination pour un balayage, le geste lui-même
-    /// pour le coup de cœur, dont la destination redirait « Galerie ».
-    var title: String {
+    var arrow: SwipeArrow.Direction {
         switch self {
-        case .love: String(localized: "Coup de cœur", bundle: .app)
-        default: direction.destination
+        case .loved: .rightThenUp
+        case .disliked: .rightThenDown
+        case .seen, .up, .left, .love: direction.arrow
         }
     }
 
-    /// Ce qui arrive au film. La destination dit *où*, ceci dit *pourquoi* — et
-    /// pour le refus, ce n'est pas une destination du tout : c'est un délai.
+    /// Le nom de la ligne : le mot qu'on lira sur la carte.
+    var title: String {
+        switch self {
+        case .seen, .up, .left: direction.title
+        case .loved: SwipeAnswer.loved.title
+        case .disliked: SwipeAnswer.disliked.title
+        case .love: String(localized: "Coup de cœur", bundle: .app)
+        }
+    }
+
+    /// Ce qui arrive au film, ou le geste quand le nom dit déjà le reste.
     var outcome: String {
         switch self {
-        case .right: String(localized: "Tu l'as vu", bundle: .app)
+        case .seen: String(localized: "À droite", bundle: .app)
+        case .loved: String(localized: "À droite, puis monte", bundle: .app)
+        case .disliked: String(localized: "À droite, puis descends", bundle: .app)
+        case .up: String(localized: "Dans ta watchlist", bundle: .app)
         case .left: String(localized: "Il reviendra plus tard", bundle: .app)
-        case .up: String(localized: "Envie de le voir", bundle: .app)
-        case .love: String(localized: "Touche deux fois l'affiche", bundle: .app)
+        case .love: String(localized: "Touche deux fois", bundle: .app)
         }
     }
 
@@ -418,7 +504,7 @@ private enum Move: CaseIterable, Hashable {
     /// dépasserait dès que la vignette grandirait.
     func hold(width: CGFloat, height: CGFloat) -> CGSize {
         switch self {
-        case .right: CGSize(width: width * 0.62, height: 6)
+        case .seen, .loved, .disliked: CGSize(width: width * 0.62, height: 6)
         case .left: CGSize(width: -width * 0.62, height: 6)
         case .up: CGSize(width: 0, height: -21)
         case .love: .zero
@@ -428,7 +514,7 @@ private enum Move: CaseIterable, Hashable {
     /// La sortie : franchement hors de la scène, qui la coupe.
     func exit(width: CGFloat, height: CGFloat) -> CGSize {
         switch self {
-        case .right, .love: CGSize(width: width + 240, height: 34)
+        case .seen, .loved, .disliked, .love: CGSize(width: width + 240, height: 34)
         case .left: CGSize(width: -(width + 240), height: 34)
         case .up: CGSize(width: 0, height: -(height + 130))
         }

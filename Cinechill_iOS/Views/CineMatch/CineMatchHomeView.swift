@@ -5,12 +5,12 @@
 
 import SwiftUI
 
-/// L'accueil de CinéMatch : un salon, une télé allumée, deux entrées.
+/// L'accueil de CinéMatch : un salon, une télé allumée, ses entrées.
 ///
 /// On ne choisit pas un film devant un formulaire : on est chez soi, assis
-/// devant l'écran. La télé porte les deux seuls chemins de l'accueil, comme le
+/// devant l'écran. La télé porte les seuls chemins de l'accueil, comme le
 /// menu d'une box ; la ligne en surbrillance prend le papier, l'aplat de
-/// l'action principale, et l'autre reste à l'écran. Au-dessus, le scénario de
+/// l'action principale, et les autres restent à l'écran. Au-dessus, le scénario de
 /// la soirée dit ce qui filtrera la recherche.
 ///
 /// **La géométrie est celle du prototype** (`measure()` en mode salon et
@@ -27,17 +27,28 @@ struct CineMatchHomeView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(MediaCatalog.self) private var catalog
 
-    /// Les deux entrées de la télé. Visibles du fichier : la porte en peint
-    /// l'image fixe (`SalonPainter.paintMenuStill`).
+    /// Les entrées de la télé, dans l'ordre des lignes : trois pour les films,
+    /// deux pour les séries. Visibles du
+    /// fichier : la porte en peint l'image fixe (`SalonPainter.paintMenuStill`).
+    /// En ajouter une change `SalonMenuMetrics.rowCount`.
     fileprivate enum Entry: CaseIterable {
-        case guided, daily
+        case guided, reference, daily
+
+        /// Les lignes du format. « Une série comme… » attend : sans fiches de
+        /// séries, les cinq ressemblent trop peu à celle qu'on choisit (mesuré
+        /// le 13 décembre 2026). Pour l'ouvrir, rendre `allCases` partout.
+        static func entries(series: Bool) -> [Entry] {
+            series ? [.guided, .daily] : allCases
+        }
 
         /// Le verbe dit l'enjeu : une série, on la commence.
         func title(series: Bool) -> String {
             switch (self, series) {
             case (.guided, false): String(localized: "Trouver mon film", bundle: .app)
+            case (.reference, false): String(localized: "Un film comme…", bundle: .app)
             case (.daily, false): String(localized: "La proposition du jour", bundle: .app)
             case (.guided, true): String(localized: "Trouver ma prochaine série", bundle: .app)
+            case (.reference, true): String(localized: "Une série comme…", bundle: .app)
             case (.daily, true): String(localized: "La série du jour", bundle: .app)
             }
         }
@@ -304,7 +315,7 @@ struct CineMatchHomeView: View {
 
     // MARK: - La télé
 
-    /// L'écran de la télé : le sur-titre, puis les deux lignes, proportionnées
+    /// L'écran de la télé : le sur-titre, puis les lignes, proportionnées
     /// sur l'écran et non sur le téléphone.
     private func tvScreen(_ room: SalonGeometry) -> some View {
         let menu = room.menu
@@ -317,10 +328,14 @@ struct CineMatchHomeView: View {
                 .foregroundStyle(CinechillPalette.wallHigh.opacity(0.55))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                // Seule la largeur peut réduire le sur-titre : tenu par la
+                // hauteur de sa ligne, il perdait 2 % face à l'image fixe.
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(height: menu.eyebrowLine)
                 .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: menu.rowGap) {
-                ForEach(Entry.allCases, id: \.self) { entry in
+                ForEach(Entry.entries(series: isSeries), id: \.self) { entry in
                     entryRow(entry, menu: menu)
                 }
             }
@@ -330,6 +345,11 @@ struct CineMatchHomeView: View {
         .padding(.horizontal, menu.paddingH)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(Metrics.shift, value: focusedEntry)
+        // La ligne allumée peut ne pas exister dans l'autre format : aucune ne
+        // serait plus en surbrillance.
+        .onChange(of: isSeries) { _, series in
+            if !Entry.entries(series: series).contains(focusedEntry) { focusedEntry = .guided }
+        }
     }
 
     /// Le sur-titre de la télé. Côté séries, il dit ce qu'on vient faire : on
@@ -353,11 +373,11 @@ struct CineMatchHomeView: View {
         return Button {
             choose(entry)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: SalonMenuMetrics.rowSpacing) {
                 Text(entry.title(series: isSeries))
                     .font(.system(size: menu.fontSize, weight: isOn ? .semibold : .medium)) // dessiné à l'échelle de la télé
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(SalonMenuMetrics.titleMinimumScale)
 
                 Spacer(minLength: 0)
 
@@ -383,7 +403,12 @@ struct CineMatchHomeView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
             .opacity(pendingEntry == entry ? 0.92 : 1)
+            // La zone qu'on touche prend la moitié de l'intervalle de chaque
+            // côté, rendue en mise en page : 44 pt au moins sans épaissir la
+            // ligne, et deux voisines ne se disputent rien.
+            .padding(.vertical, menu.rowGap / 2)
             .contentShape(Rectangle())
+            .padding(.vertical, -menu.rowGap / 2)
         }
         .buttonStyle(EntryPressStyle(onPress: { focusedEntry = entry }))
         .accessibilityLabel(entry.title(series: isSeries))
@@ -407,6 +432,8 @@ struct CineMatchHomeView: View {
             switch entry {
             case .guided:
                 await viewModel.startGuided()
+            case .reference:
+                viewModel.startReference()
             case .daily:
                 await viewModel.openDaily()
             }
@@ -497,7 +524,7 @@ private struct ScenarioPlatformLogo: View {
 /// Du haut vers le bas : la télé, son pied, le meuble, puis le canapé posé
 /// juste devant le meuble. Le canapé garde de l'air au-dessus de la barre du
 /// bas (20 pt au moins) ; ce qui reste va sous lui, et un peu au mur au-dessus
-/// de la télé. L'écran garde 146 pt de haut au moins pour ses deux lignes.
+/// de la télé. L'écran garde 170 pt de haut au moins pour ses trois lignes.
 ///
 /// L'origine est le haut de l'écran physique, barre d'état comprise ; le bas
 /// est le haut de la barre d'onglets, qui dans l'app est une sœur du contenu et
@@ -539,7 +566,7 @@ nonisolated struct SalonGeometry: Equatable {
         func pxs(_ v: CGFloat) -> CGFloat { max(1, (v * sc).rounded()) }
 
         let iw = (300 * sc).rounded()
-        let ih = max(146, iw * 9 / 16).rounded()
+        let ih = max(170, iw * 9 / 16).rounded()
         let bez = max(4, (5 * sc).rounded())
         let chinH = max(7, (9 * sc).rounded())
         let tw = iw + 2 * bez
@@ -598,7 +625,12 @@ nonisolated struct SalonGeometry: Equatable {
 
 /// Les proportions du menu, prises sur l'écran de la télé (les unités de
 /// conteneur du prototype) : 80 % de la largeur utile, jamais moins de 200 pt
-/// ni plus de 300, une hauteur et un corps pris sur la hauteur utile.
+/// ni plus de 300.
+///
+/// Trois lignes depuis le 13 décembre 2026. La télé n'a pas grandi : les
+/// marges et les intervalles ont été resserrés, et les lignes se partagent ce
+/// qui reste. Une ligne et son intervalle font 44 pt au moins, et la zone
+/// qu'on touche prend la moitié de l'intervalle de chaque côté.
 nonisolated struct SalonMenuMetrics: Equatable {
     let paddingV: CGFloat
     let paddingH: CGFloat
@@ -610,24 +642,41 @@ nonisolated struct SalonMenuMetrics: Equatable {
     let fontSize: CGFloat
     let chevronSize: CGFloat
     let eyebrowSize: CGFloat
+    /// La ligne du sur-titre, posée et non mesurée : l'image fixe de la porte
+    /// tombe ainsi au point près sur le vrai menu.
+    let eyebrowLine: CGFloat
+
+    /// Les lignes du menu des films (`CineMatchHomeView.Entry`). Celui des
+    /// séries en a une de moins et garde les mêmes hauteurs : changer de format
+    /// ne redimensionne rien.
+    static var rowCount: Int { 3 }
+
+    /// Ce qui reste au titre d'une ligne, chevron et intervalles retirés.
+    var titleWidth: CGFloat { max(0, width - 2 * rowPaddingH - 2 * Self.rowSpacing - chevronSize) }
+    static var rowSpacing: CGFloat { 10 }
+    /// Un titre trop long se réduit jusque-là, comme sur l'image fixe.
+    static var titleMinimumScale: CGFloat { 0.7 }
 
     init(room: SalonGeometry) {
         func clamp(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
             max(low, min(value, high))
         }
         let k = room.screenWidth / 234
-        paddingV = clamp(11 * k, 12, 20)
+        paddingV = clamp(9 * k, 10, 16).rounded()
         paddingH = clamp(13 * k, 14, 24)
         let innerW = max(0, room.screenWidth - 2 * paddingH)
         let innerH = max(0, room.screenHeight - 2 * paddingV)
         width = min(innerW, max(200, innerW * 0.8), 300)
-        headGap = clamp(room.height * 0.09, 10, 18)
-        rowGap = clamp(innerH * 0.05, 6, 10)
-        rowHeight = clamp(innerH * 0.25, 34, 46)
-        rowPaddingH = clamp(innerW * 0.05, 12, 16)
-        fontSize = clamp(innerH * 0.10, 13, 16)
-        chevronSize = clamp(innerH * 0.09, 13, 16)
         eyebrowSize = clamp(7.5 * k, 8, 11)
+        eyebrowLine = (eyebrowSize * 1.2).rounded()
+        headGap = clamp(innerH * 0.07, 8, 14).rounded()
+        rowGap = clamp(innerH * 0.04, 6, 8).rounded()
+        let rows = CGFloat(Self.rowCount)
+        let left = innerH - eyebrowLine - headGap - (rows - 1) * rowGap
+        rowHeight = clamp((left / rows).rounded(.down), 32, 46)
+        rowPaddingH = clamp(innerW * 0.05, 12, 16)
+        fontSize = clamp(room.screenHeight * 0.083, 13, 16)
+        chevronSize = clamp(room.screenHeight * 0.075, 13, 16)
     }
 }
 
@@ -833,8 +882,9 @@ struct SalonPainter {
     func paintMenuStill() {
         let menu = room.menu
         let ink = CineMatchHomeView.screenInk
-        let eyebrowLine = (menu.eyebrowSize * 1.2).rounded()
-        let block = eyebrowLine + menu.headGap + 2 * menu.rowHeight + menu.rowGap
+        let entries = CineMatchHomeView.Entry.entries(series: series)
+        let rows = CGFloat(entries.count)
+        let block = menu.eyebrowLine + menu.headGap + rows * menu.rowHeight + (rows - 1) * menu.rowGap
         let midX = room.screenLeft + room.screenWidth / 2
         var y = room.screenTop + (room.screenHeight - block) / 2
 
@@ -847,12 +897,12 @@ struct SalonPainter {
                 .font(.system(size: menu.eyebrowSize, weight: .semibold))
                 .tracking(menu.eyebrowSize * 0.16)
                 .foregroundStyle(CinechillPalette.wallHigh.opacity(0.55)),
-            at: CGPoint(x: midX, y: y + eyebrowLine / 2),
+            at: CGPoint(x: midX, y: y + menu.eyebrowLine / 2),
             anchor: .center
         )
-        y += eyebrowLine + menu.headGap
+        y += menu.eyebrowLine + menu.headGap
 
-        for (index, entry) in CineMatchHomeView.Entry.allCases.enumerated() {
+        for (index, entry) in entries.enumerated() {
             let isOn = index == 0
             let row = CGRect(x: midX - menu.width / 2, y: y, width: menu.width, height: menu.rowHeight)
             context.fill(
@@ -866,10 +916,17 @@ struct SalonPainter {
                     lineWidth: 1
                 )
             }
-            context.draw(
+            let title = { (scale: CGFloat) in
                 Text(verbatim: entry.title(series: series))
-                    .font(.system(size: menu.fontSize, weight: isOn ? .semibold : .medium))
-                    .foregroundStyle(isOn ? CineMatchInk.ground : ink.opacity(0.8)),
+                    .font(.system(size: menu.fontSize * scale, weight: isOn ? .semibold : .medium))
+                    .foregroundStyle(isOn ? CineMatchInk.ground : ink.opacity(0.8))
+            }
+            // Un titre plus long que sa ligne se réduit, comme dans `entryRow` :
+            // peint à sa taille pleine, il rétrécissait d'un coup au fondu.
+            let natural = context.resolve(title(1)).measure(in: CGSize(width: CGFloat.infinity, height: row.height)).width
+            let fit = natural > 0 ? menu.titleWidth / natural : 1
+            context.draw(
+                title(max(SalonMenuMetrics.titleMinimumScale, min(1, fit))),
                 at: CGPoint(x: row.minX + menu.rowPaddingH, y: row.midY),
                 anchor: .leading
             )

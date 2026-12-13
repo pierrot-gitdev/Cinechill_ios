@@ -45,6 +45,9 @@ struct TasteGridSheet: View {
     var format: MediaFormat = .film
     /// Une seule page (Découvrir), ou jusqu'à l'étape faite (la Porte).
     var singlePage = false
+    /// Films et saisons déjà jugés dans le deck, que la galerie n'a pas encore
+    /// tous reçus : leur avis est donné, la planche ne le redemande pas.
+    var judgedIDs: Set<String> = []
     /// Appelé à la fermeture, avec le nombre de films touchés et enregistrés.
     let onClose: (Int) -> Void
 
@@ -368,14 +371,18 @@ struct TasteGridSheet: View {
         do {
             let client = TasteGridClient()
             let format: MediaFormat = isSeries ? .series : .film
-            var films = try await client.grid(kind: kind, format: format, excluding: offered)
+            let judged = Array(judgedIDs)
+            var films = try await client.grid(kind: kind, format: format, excluding: offered + judged)
             // Tous les films déjà montrés : l'étape des cœurs ne doit pas
             // rester sans planche. La liste repart de zéro, ce qui n'a pas reçu
             // de cœur peut revenir.
             if films.isEmpty, kind == .loved, !offered.isEmpty, !isStepDone {
                 UserDefaults.standard.removeObject(forKey: Self.lovedOfferedKey)
-                films = try await client.grid(kind: kind, format: format, excluding: [])
+                films = try await client.grid(kind: kind, format: format, excluding: judged)
             }
+            // Le serveur n'écarte les identifiants envoyés que pour les coups
+            // de cœur : on refait le tri ici, pour les deux questions.
+            films.removeAll { judgedIDs.contains($0.id) }
             items = films.map(TasteGridItem.init(film:))
             // Proposée par Découvrir, une planche vide ne s'ouvre pas : elle
             // se referme sans un mot, et compte comme restée vide.

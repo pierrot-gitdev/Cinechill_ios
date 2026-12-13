@@ -147,6 +147,71 @@ nonisolated enum DebugFixtures {
         }
     }
 
+    /// La watchlist. Le pire cas : un titre de quatre-vingts caractères, un
+    /// recommandeur au nom interminable, toutes les échéances (passée,
+    /// aujourd'hui, 1, 9, 14, 15, 43 et 90 jours), une entrée sans échéance,
+    /// une saison commencée, une saison dont l'épisode n'est pas sorti, un
+    /// film pas encore sorti. Les
+    /// identifiants sont de vrais films, pour que les durées et les plateformes
+    /// arrivent du serveur. Les écritures sur ces entrées restent sur
+    /// l'appareil (voir `LibraryStore`). Le vide : rien en attente.
+    @MainActor
+    static func watchlist(now: Date = .now) -> [WatchlistEntry]? {
+        switch mode {
+        case nil: return nil
+        case .empty: return []
+        case .worst: break
+        }
+
+        func entry(
+            _ film: Int, added: Int, left: Int?, by names: [String] = [], tiktok: String? = nil,
+            season: SeasonFacts? = nil, next: Int? = nil, title: String? = nil, release: String? = nil
+        ) -> WatchlistEntry {
+            let source = worstStarters[film]
+            let addedAt = now.addingTimeInterval(-Double(added) * 86400)
+            return WatchlistEntry(
+                id: season.map { "tv-\(source.id)-s\($0.season)" } ?? "movie-\(source.id)",
+                tmdbId: source.id,
+                mediaType: season == nil ? .movie : .tv,
+                title: title ?? source.title,
+                posterPath: source.posterPath,
+                overview: nil,
+                voteAverage: 7.9,
+                genreIds: source.genreIDs,
+                releaseDate: release,
+                addedAt: addedAt,
+                recommendedBy: names.enumerated().map {
+                    Recommender(uid: "debug-\($0.offset)", displayName: $0.element, avatarURL: nil, at: addedAt)
+                },
+                seasonFacts: season,
+                nextEpisode: next,
+                socialSources: tiktok.flatMap { author in
+                    URL(string: "https://www.tiktok.com").map {
+                        [SocialSource(platform: .tiktok, url: $0, author: author, at: addedAt)]
+                    }
+                } ?? [],
+                expiresAt: left.map { now.addingTimeInterval(Double($0) * 86400) }
+            )
+        }
+
+        return [
+            entry(0, added: 81, left: 9, by: ["Jean-Baptiste de La Rochefoucauld-Montmorency", "Léa"]),
+            entry(1, added: 89, left: 1),
+            entry(2, added: 91, left: -1),
+            entry(3, added: 90, left: 0),
+            entry(5, added: 76, left: 14, tiktok: "cinephile.nocturne.du.dimanche"),
+            entry(4, added: 75, left: 15, by: ["Léa"]),
+            entry(6, added: 47, left: 43),
+            entry(8, added: 0, left: 90),
+            entry(9, added: 140, left: nil),
+            entry(10, added: 20, left: 12, season: SeasonFacts(season: 12, episodes: 24, episodeRuntime: 52, airedEpisodes: 24),
+                  next: 17, title: "Les Aventures extraordinaires d'Adèle Blanc-Sec"),
+            entry(11, added: 60, left: 3, season: SeasonFacts(season: 2, episodes: 10, airedEpisodes: 4, nextAirDate: "2027-01-14"),
+                  next: 5),
+            entry(12, added: 5, left: 400, release: "2099-12-25"),
+        ]
+    }
+
     // MARK: - Les données
 
     private static func profile(_ id: String, _ handle: String, _ name: String?, seen: Int) -> PublicProfile {

@@ -53,11 +53,12 @@ protocol CineMatchFetching: Sendable {
     func near(anchorID: Int, format: MediaFormat, evening: String?) async throws -> CineMatchNearPage
     /// Les cinq, proches de `anchorID` (et de `secondID` ou de la facette
     /// `facet`, retouchés par `tweak`), ou d'après les coups de cœur sans film
-    /// de départ. Avec
+    /// de départ. `likesAnchor` : « Un film comme… », le film de départ est
+    /// choisi par recherche et la ressemblance passe avant le reste. Avec
     /// `replacing`, le serveur ne renvoie que les remplaçants des films
     /// marqués.
     func picks(situation: CineMatchSituation, anchorID: Int?, secondID: Int?, facet: String?,
-               tweak: CineMatchTweak?, style: CineMatchStyle?, format: MediaFormat,
+               tweak: CineMatchTweak?, style: CineMatchStyle?, likesAnchor: Bool, format: MediaFormat,
                replacing: CineMatchReplacement?, evening: String?) async throws -> CineMatchFiveResponse
     /// `nil` quand aucun film ne correspond au scénario. `replacingSeen` : le
     /// film du jour qu'on vient de ranger en galerie (« Je l'ai déjà vu ») ;
@@ -73,6 +74,9 @@ protocol CineMatchFetching: Sendable {
                     evening: String?) async throws
     /// « Je le garde, en fait » : le refus est retiré.
     func recordUnpass(tmdbID: Int, format: MediaFormat, evening: String?) async throws
+    /// « À voir plus tard » : le film proposé est entré dans la watchlist. Ce
+    /// n'est ni un refus ni un lancement.
+    func recordLater(tmdbID: Int, format: MediaFormat, evening: String?) async throws
     /// Le début d'une soirée, son abandon (et l'écran où il a eu lieu), ou
     /// « Rien ne me tente ».
     func recordEvening(_ event: CineMatchEveningEvent, step: String?, format: MediaFormat,
@@ -146,7 +150,7 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
     }
 
     func picks(situation: CineMatchSituation, anchorID: Int?, secondID: Int?, facet: String?,
-               tweak: CineMatchTweak?, style: CineMatchStyle?, format: MediaFormat,
+               tweak: CineMatchTweak?, style: CineMatchStyle?, likesAnchor: Bool, format: MediaFormat,
                replacing: CineMatchReplacement?, evening: String?) async throws -> CineMatchFiveResponse {
         var body: [String: Any] = [
             "situation": Self.payload(for: situation),
@@ -157,6 +161,7 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
         if let facet { body["facet"] = facet }
         if let tweak { body["tweak"] = tweak.rawValue }
         if let style { body["style"] = style.rawValue }
+        if likesAnchor { body["mode"] = "like" }
         if let replacing {
             var replace: [String: Any] = [
                 "keepIds": replacing.keepIDs,
@@ -230,6 +235,12 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
     func recordUnpass(tmdbID: Int, format: MediaFormat, evening: String?) async throws {
         _ = try await post(to: APIEndpoints.sessionOutcome(), body: Self.adding(evening, to: [
             "kind": "unpass", "tmdbId": tmdbID, "format": format.rawValue,
+        ]))
+    }
+
+    func recordLater(tmdbID: Int, format: MediaFormat, evening: String?) async throws {
+        _ = try await post(to: APIEndpoints.sessionOutcome(), body: Self.adding(evening, to: [
+            "kind": "later", "tmdbId": tmdbID, "format": format.rawValue,
         ]))
     }
 

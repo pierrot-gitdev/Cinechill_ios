@@ -7,9 +7,11 @@ import Foundation
 
 /// Les trois directions de swipe, et ce qu'elles veulent dire.
 enum SwipeDirection {
-    /// Droite — « je l'ai vu » : le film part en galerie.
+    /// Droite — « je l'ai vu » : le film part en galerie, avec l'avis choisi
+    /// dans le geste (`SwipeAnswer`).
     case right
-    /// Gauche — « je ne l'ai pas vu » : mis en cooldown, il reviendra plus tard.
+    /// Gauche — « passer » : le film s'en va sans réponse et reviendra plus
+    /// tard. Le serveur le lit comme avant, en « pas vu » probable.
     case left
     /// Haut — « envie de le voir » : le film part en watchlist.
     case up
@@ -182,7 +184,7 @@ final class SwipeDeckViewModel {
     ///   `tv-1399` dès qu'une saison de la série est rangée).
     func syncLibrary(_ ids: Set<String>) {
         libraryIDs = ids
-        sentSeenCards.removeAll { ids.contains($0.id) }
+        sentSeen.removeAll { ids.contains($0.card.id) }
         // Une carte peut avoir été classée ailleurs pendant que le deck est
         // ouvert : on la retire plutôt que de la faire trancher deux fois.
         let stale = cards.filter { ids.contains($0.id) && $0.id != heldSwipe?.card.id }
@@ -303,7 +305,9 @@ final class SwipeDeckViewModel {
 
     // MARK: - Décisions
 
-    func swipe(_ direction: SwipeDirection, loved: Bool = false) {
+    /// - Parameter answer: l'avis porté par un « vu ». Sans effet à gauche et
+    ///   en haut.
+    func swipe(_ direction: SwipeDirection, answer: SwipeAnswer = .seen) {
         guard let card = cards.first else { return }
         cards.removeFirst()
 
@@ -311,7 +315,8 @@ final class SwipeDeckViewModel {
         heldSwipe = PendingSwipe(
             card: card,
             decision: direction.decision,
-            loved: loved,
+            loved: answer == .loved,
+            disliked: answer == .disliked,
             via: reserveIDs.contains(card.id) ? .reserve : .deck
         )
         canUndo = true
@@ -325,27 +330,40 @@ final class SwipeDeckViewModel {
 
         if format == .film, !card.isSeries {
             applyGuards(after: card, decision: direction.decision)
-            offerSheetIfAny(after: card, decision: direction.decision)
+            offerSheetIfAny(after: card, decision: direction.decision, answer: answer)
         }
 
         prefetchUpcoming()
         Task { await refillIfNeeded() }
     }
 
-    /// La carte rangée « vu » qui n'est pas encore partie au serveur : la
-    /// galerie ne la compte pas encore, l'écran si.
     /// Les « vu » partis au serveur et pas encore revenus par la galerie. En
     /// balayant vite, le compte de la galerie retardait d'autant : la planche
     /// des paliers annonçait 25 pendant que l'en-tête passait à 26.
-    private(set) var sentSeenCards: [SwipeCard] = []
+    private var sentSeen: [PendingSwipe] = []
+    /// Les films et saisons jugés dans le deck depuis l'ouverture de l'app,
+    /// décision en main à part. Les planches de goût ne les reproposent pas.
+    private var sentJudgedIDs: Set<String> = []
 
-    var heldSeenCard: SwipeCard? {
-        guard let held = heldSwipe, held.decision == .seen else { return nil }
-        return held.card
+    /// Les « vu » que la galerie ne compte pas encore et que l'écran compte
+    /// déjà : ceux qui sont partis, et celui qui est en main.
+    var pendingSeen: [PendingSwipe] {
+        guard let heldSwipe, heldSwipe.decision == .seen else { return sentSeen }
+        return sentSeen + [heldSwipe]
     }
 
-    func undo() {
-        guard let held = heldSwipe else { return }
+    /// Les identifiants de bibliothèque (`movie-603`, `tv-1399-s1`) qui ont
+    /// reçu un avis dans le deck, décision en main comprise.
+    var judgedIDs: Set<String> {
+        guard let heldSwipe, heldSwipe.isJudged else { return sentJudgedIDs }
+        return sentJudgedIDs.union([heldSwipe.card.mediaItem.id])
+    }
+
+    /// Reprend la dernière carte, avec l'avis qu'elle portait : les deux sont
+    /// dans la même décision. Rend la décision annulée.
+    @discardableResult
+    func undo() -> PendingSwipe? {
+        guard let held = heldSwipe else { return nil }
         heldSwipe = nil
         canUndo = false
         cards.insert(held.card, at: 0)
@@ -357,6 +375,7 @@ final class SwipeDeckViewModel {
         if outcomes.last?.cardID == held.card.id {
             outcomes.removeLast()
         }
+        return held
     }
 
     /// Envoie tout ce qui reste en attente — à appeler quand l'onglet est
@@ -377,7 +396,8 @@ final class SwipeDeckViewModel {
         heldSwipe = nil
         canUndo = false
         if held.decision == .seen {
-            sentSeenCards = Array((sentSeenCards + [held.card]).suffix(30))
+            sentSeen = Array((sentSeen + [held]).suffix(30))
+            if held.isJudged { sentJudgedIDs.insert(held.card.mediaItem.id) }
         }
         Task { await queue.enqueue(held) }
     }
@@ -516,10 +536,11 @@ final class SwipeDeckViewModel {
 
     /// Après un « vu », toutes les dix cartes au plus, la feuille des autres
     /// films du réalisateur ou des films proches. Pas après un film de saga :
-    /// la feuille de saga passe devant.
-    private func offerSheetIfAny(after card: SwipeCard, decision: SwipeDecision) {
+    /// la feuille de saga passe devant. Ni après un « Pas aimé » : ce serait
+    /// proposer d'autres films du même genre à qui vient de dire non.
+    private func offerSheetIfAny(after card: SwipeCard, decision: SwipeDecision, answer: SwipeAnswer) {
         cardsSinceSheet += 1
-        guard decision == .seen, !card.hasSagaToOffer,
+        guard decision == .seen, answer != .disliked, !card.hasSagaToOffer,
               cardsSinceSheet >= Self.sheetSpacing else { return }
         cardsSinceSheet = 0
         let excluded = knownIDs + cards.map(\.id)

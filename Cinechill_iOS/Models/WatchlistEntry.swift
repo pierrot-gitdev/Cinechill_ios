@@ -67,6 +67,9 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     /// Les vidéos qui l'ont fait mettre de côté, la plus récente d'abord.
     /// Vide pour tout ce qui n'est pas passé par le bouton Partager.
     let socialSources: [SocialSource]
+    /// Le jour où le serveur retirera l'entrée. `nil` tant que le compte n'a
+    /// pas de délai : rien ne s'affiche alors. Voir `WatchlistExpiry`.
+    let expiresAt: Date?
 
     init(
         id: String,
@@ -82,7 +85,8 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         recommendedBy: [Recommender] = [],
         seasonFacts: SeasonFacts? = nil,
         nextEpisode: Int? = nil,
-        socialSources: [SocialSource] = []
+        socialSources: [SocialSource] = [],
+        expiresAt: Date? = nil
     ) {
         self.id = id
         self.tmdbId = tmdbId
@@ -98,6 +102,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         self.seasonFacts = seasonFacts
         self.nextEpisode = nextEpisode
         self.socialSources = socialSources
+        self.expiresAt = expiresAt
     }
 
     init(item: MediaItem, addedAt: Date = .now) {
@@ -115,6 +120,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         self.seasonFacts = item.season.map { SeasonFacts(season: $0) }
         self.nextEpisode = nil
         self.socialSources = []
+        self.expiresAt = nil
     }
 
     var mediaItem: MediaItem {

@@ -134,6 +134,8 @@ struct PlanSwipeRow<Content: View>: View {
     /// À couper quand la ligne porte ses propres boutons : la surcouche les
     /// recouvrirait.
     var isEnabled: Bool = true
+    /// Une action que le glissement n'offre pas, pour le rotor de VoiceOver.
+    var rotorAction: PlanRowAction?
     @ViewBuilder var content: () -> Content
 
     /// Course au-delà de laquelle l'action est acquise si le doigt se lève.
@@ -180,6 +182,12 @@ struct PlanSwipeRow<Content: View>: View {
                 Button(leading.label) {
                     Haptics.success()
                     leading.perform()
+                }
+            }
+            if isEnabled, let rotorAction {
+                Button(rotorAction.label) {
+                    Haptics.success()
+                    rotorAction.perform()
                 }
             }
         }

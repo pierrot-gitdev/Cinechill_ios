@@ -15,8 +15,6 @@ extension BackendRecommendationClient: CandidateEnriching {}
 @Observable
 @MainActor
 final class WatchlistViewModel {
-    /// Au-delà, un film n'est plus une intention mais un remords.
-    private static let dormantAfterDays = 90
     /// `enrichCandidates` plafonne à 60 films, mais chacun coûte plusieurs
     /// appels TMDB côté serveur : on reste bien en dessous du plafond.
     private static let enrichBatchSize = 25
@@ -32,6 +30,15 @@ final class WatchlistViewModel {
     }
 
     var isTriaging = false
+    /// Les lignes de « Ils partent bientôt » montrent « + 90 jours ».
+    var isKeeping = false
+
+    /// Le jour d'où se comptent les jours restants. Fixé au rangement et non
+    /// lu à chaque rendu : les groupes et les lignes racontent le même jour.
+    private(set) var today = Date.now
+    /// Change quand une notification ramène à la liste : la vue referme la
+    /// fiche ouverte et remonte en haut.
+    private(set) var listRequest = 0
 
     private(set) var items: [WatchlistItem] = []
     private(set) var groups: [WatchlistGroup] = []
@@ -114,6 +121,21 @@ final class WatchlistViewModel {
         self.platformNames = names
         rebuild()
         return true
+    }
+
+    /// Les jours restants, recomptés quand la date a changé : au retour dans
+    /// l'app, ou à minuit si elle est restée ouverte.
+    func refreshDay(now: Date = .now, calendar: Calendar = .current) {
+        guard !calendar.isDate(now, inSameDayAs: today) else { return }
+        today = now
+        rebuild()
+    }
+
+    /// Ramène à la liste entière, en haut : le film annoncé par une
+    /// notification ne doit pas être caché par « 1 h 30 ».
+    func showList() {
+        budget = .any
+        listRequest += 1
     }
 
     /// Écarte la proposition courante et en calcule une autre. Le film écarté
@@ -247,180 +269,22 @@ final class WatchlistViewModel {
             )
         }
 
-        let withinBudget = items.filter(fitsBudget)
-        hiddenByBudget = items.count - withinBudget.count
+        let arrangement = WatchlistArranger(
+            budget: budget,
+            preferredProviderIDs: preferredProviderIDs,
+            platformNames: platformNames,
+            now: today
+        ).arrange(items, rejected: rejectedTonight)
 
-        // La carte du soir est la ligne promue de son film : elle ne se
-        // répète pas plus bas dans les groupes.
-        tonight = pickTonight(from: withinBudget)
-        let listed = withinBudget.filter { $0.id != tonight?.item.id }
-
-        // Ce qui vient d'un ami sort du groupement par disponibilité tant que
-        // le film n'a pas été vu : la provenance prime sur la plateforme, et
-        // mélanger les deux axes rendrait les deux illisibles.
-        let recommended = listed.filter { $0.entry.isRecommended }
-        // Ce qui vient d'une vidéo suit la même règle, un cran en dessous :
-        // un film recommandé par un ami et vu sur TikTok reste chez les amis.
-        let social = listed.filter { !$0.entry.isRecommended && $0.entry.isFromSocial }
-        let byProvenance = Set((recommended + social).map(\.id))
-        // Une saison qui attend son épisode passe avant tout le reste du
-        // rangement par disponibilité, y compris l'ancienneté : la saison 3
-        // annoncée pour janvier n'a rien d'un remords, elle attend sa date.
-        let awaiting = listed.filter { !byProvenance.contains($0.id) && $0.isAwaitingEpisode }
-        let rest = listed.filter { !byProvenance.contains($0.id) && !$0.isAwaitingEpisode }
-
-        let cutoff = Date().addingTimeInterval(-Double(Self.dormantAfterDays) * 86400)
-        let dormant = rest.filter { $0.entry.addedAt < cutoff }
-        let recent = rest.filter { $0.entry.addedAt >= cutoff }
-
-        let hasPlatforms = !preferredProviderIDs.isEmpty
-        let undeclared = hasPlatforms ? [] : recent
-        let available = hasPlatforms ? recent.filter { $0.isAvailable(on: preferredProviderIDs) } : []
-        let elsewhere = hasPlatforms ? recent.filter { !$0.isAvailable(on: preferredProviderIDs) } : []
-
-        groups = [
-            WatchlistGroup(kind: .recommended, items: recommended.sorted(by: newestRecommendationFirst)),
-            WatchlistGroup(kind: .social, items: social.sorted(by: newestSocialFirst)),
-            WatchlistGroup(kind: .undeclared, items: undeclared.sorted(by: newestFirst)),
-            WatchlistGroup(kind: .available, items: available.sorted(by: newestFirst)),
-            WatchlistGroup(kind: .elsewhere, items: elsewhere.sorted(by: newestFirst)),
-            // La date la plus proche d'abord : c'est ce qui sortira en premier.
-            WatchlistGroup(kind: .awaiting, items: awaiting.sorted {
-                ($0.nextAirDate ?? "9999") < ($1.nextAirDate ?? "9999")
-            }),
-            // Les plus anciens d'abord : ce sont eux qu'il faut trancher.
-            WatchlistGroup(kind: .dormant, items: dormant.sorted { $0.entry.addedAt < $1.entry.addedAt }),
-        ].filter { !$0.items.isEmpty }
-    }
-
-    /// Une durée inconnue ne fait jamais disparaître un film : on ne peut pas
-    /// affirmer qu'il dépasse le budget.
-    private func fitsBudget(_ item: WatchlistItem) -> Bool {
-        guard let limit = budget.maxMinutes, let runtime = item.runtimeMinutes else { return true }
-        return runtime <= limit
-    }
-
-    /// La vidéo la plus récente d'abord : partager à nouveau un film déjà
-    /// dans la liste le remonte en tête de la section.
-    private func newestSocialFirst(_ lhs: WatchlistItem, _ rhs: WatchlistItem) -> Bool {
-        let left = lhs.entry.socialSources.first?.at ?? lhs.entry.addedAt
-        let right = rhs.entry.socialSources.first?.at ?? rhs.entry.addedAt
-        return left > right
-    }
-
-    private func newestFirst(_ lhs: WatchlistItem, _ rhs: WatchlistItem) -> Bool {
-        lhs.entry.addedAt > rhs.entry.addedAt
-    }
-
-    /// Dans le groupe des recommandations, c'est la date de l'envoi qui
-    /// compte, pas celle de l'ajout : les deux diffèrent quand le film était
-    /// déjà dans la liste avant d'être recommandé.
-    private func newestRecommendationFirst(_ lhs: WatchlistItem, _ rhs: WatchlistItem) -> Bool {
-        let left = lhs.entry.recommendedBy.first?.at ?? lhs.entry.addedAt
-        let right = rhs.entry.recommendedBy.first?.at ?? rhs.entry.addedAt
-        return left > right
-    }
-
-    // MARK: - Proposition du soir
-
-    private func pickTonight(from pool: [WatchlistItem]) -> TonightPick? {
-        guard !pool.isEmpty else { return nil }
-
-        // On ne propose pas ce soir un épisode qui sort vendredi.
-        let launchable = pool.filter { !$0.isAwaitingEpisode }
-        tonightHasAlternative = launchable.count > 1
-        guard !launchable.isEmpty else { return nil }
-
-        var candidates = launchable.filter { !rejectedTonight.contains($0.id) }
-        if candidates.isEmpty {
-            // Tout a été écarté : on repart d'un tour neuf plutôt que de ne
-            // rien proposer.
-            rejectedTonight.removeAll()
-            candidates = launchable
-        }
-
-        let onPreferred = candidates.filter { $0.isAvailable(on: preferredProviderIDs) }
-        let shortlist = onPreferred.isEmpty ? candidates : onPreferred
-
-        guard let best = shortlist.max(by: { score($0) < score($1) }) else { return nil }
-        return TonightPick(item: best, reason: reason(for: best, among: shortlist))
-    }
-
-    /// L'ancienneté pèse plus que la note : la proposition du soir sert d'abord
-    /// à ressortir ce qui dort, sinon la liste ne se vide jamais par le bas.
-    private func score(_ item: WatchlistItem) -> Double {
-        var value = min(1, monthsWaiting(item) / 6) * 40
-        value += (item.entry.voteAverage ?? 6.5) * 4
-        if item.isAvailable(on: preferredProviderIDs) { value += 15 }
-        if item.runtimeMinutes != nil { value += 5 }
-        // Une recommandation d'ami pèse davantage qu'une disponibilité : c'est
-        // le seul signal de la liste qui vienne d'un humain.
-        if item.entry.isRecommended { value += 25 }
-        return value
-    }
-
-    private func reason(for item: WatchlistItem, among pool: [WatchlistItem]) -> String {
-        // La provenance passe avant tout le reste : « quelqu'un que vous
-        // suivez vous l'a conseillé » est l'argument le plus fort dont
-        // dispose cet écran, et celui qu'aucun calcul ne peut produire.
-        if let recommender = item.entry.recommendedBy.first {
-            let others = item.entry.recommendedBy.count - 1
-            if others > 0 {
-                return others == 1
-                    ? String(localized: "Recommandé par \(recommender.displayName) et \(others) autre.", bundle: .app)
-                    : String(localized: "Recommandé par \(recommender.displayName) et \(others) autres.", bundle: .app)
-            }
-            return String(localized: "Recommandé par \(recommender.displayName).", bundle: .app)
-        }
-
-        // Une saison qu'on a commencée se reprend là où on l'a laissée : c'est
-        // la raison la plus simple qu'un écran puisse donner.
-        if item.entry.isSeason, let next = item.entry.nextEpisode, next > 1 {
-            return String(localized: "Tu en es à l'épisode \(next).", bundle: .app)
-        }
-
-        // Une date d'ajout absente (`distantPast`) ne dit rien de l'attente :
-        // elle donnait « Dans ta liste depuis 24 000 mois ».
-        let isDated = item.entry.addedAt.timeIntervalSince1970 > 0
-        let months = isDated ? Int(monthsWaiting(item)) : 0
-        if months >= 3 {
-            return String(localized: "Dans ta liste depuis \(months) mois.", bundle: .app)
-        }
-        if let runtime = item.runtimeMinutes,
-           let shortest = pool.compactMap(\.runtimeMinutes).min(),
-           runtime == shortest, pool.count > 2 {
-            return String(localized: "Le plus court de ta liste qui rentre dans ton temps.", bundle: .app)
-        }
-        if let platform = preferredPlatformName(for: item) {
-            return String(localized: "Sur \(platform), tu peux le lancer tout de suite.", bundle: .app)
-        }
-        // La note elle-même, et non « le mieux noté de ta liste » : le seuil
-        // de 8 ne garantit pas qu'aucun autre film ne fasse mieux.
-        if let rating = item.entry.voteAverage, rating >= 8 {
-            let ratingText = rating.formatted(
-                .number.precision(.fractionLength(1)).locale(AppLanguage.current.locale)
-            )
-            return String(localized: "Note : \(ratingText) sur 10.", bundle: .app)
-        }
-        // « Depuis un moment » n'est vrai que d'une entrée sans date, qui
-        // date d'avant l'horodatage. Les autres attendent moins de trois mois.
-        guard isDated else {
-            return String(localized: "Il est dans ta liste depuis un moment.", bundle: .app)
-        }
-        if months >= 1 {
-            return String(localized: "Dans ta liste depuis \(months) mois.", bundle: .app)
-        }
-        return String(localized: "Dans ta liste depuis moins d'un mois.", bundle: .app)
-    }
-
-    private func preferredPlatformName(for item: WatchlistItem) -> String? {
-        item.providerIDs
-            .first { preferredProviderIDs.contains($0) }
-            .flatMap { platformNames[$0] }
-    }
-
-    private func monthsWaiting(_ item: WatchlistItem) -> Double {
-        max(0, Date().timeIntervalSince(item.entry.addedAt) / (30 * 86400))
+        groups = arrangement.groups
+        tonight = arrangement.tonight
+        tonightHasAlternative = arrangement.tonightHasAlternative
+        hiddenByBudget = arrangement.hiddenByBudget
+        // Tout a été écarté : on repart d'un tour neuf.
+        if arrangement.restartsRound { rejectedTonight.removeAll() }
+        // Le dernier film en partance a été gardé, vu ou retiré : le mode
+        // n'a plus d'en-tête pour se refermer.
+        if !groups.contains(where: { $0.kind == .leaving }) { isKeeping = false }
     }
 }
 

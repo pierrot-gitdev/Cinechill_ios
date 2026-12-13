@@ -572,6 +572,7 @@ struct PlanProgressRule: View {
     /// Entre 0 et 1.
     let fraction: Double
     var showsMarker: Bool = true
+    var tint: Color = Ink.ink
 
     private var clamped: Double { min(1, max(0, fraction)) }
 
@@ -583,7 +584,7 @@ struct PlanProgressRule: View {
                     .frame(height: 1)
 
                 Rectangle()
-                    .fill(Ink.ink)
+                    .fill(tint)
                     .frame(width: max(1, proxy.size.width * clamped), height: 1)
 
                 if showsMarker, clamped > 0, clamped < 1 {

@@ -512,6 +512,13 @@ struct CineMatchFiveView: View {
         .accessibilityAction(named: nextLabel) { turn(1) }
         .accessibilityAction(named: previousLabel) { turn(-1) }
         .accessibilityAction(named: String(localized: "Synopsis", bundle: .app)) { openSynopsis(film) }
+        // Seulement quand il reste quelque chose à faire : une action proposée
+        // sur un film déjà rangé ne répondrait rien.
+        .accessibilityActions {
+            if canKeepForLater(film) {
+                Button(String(localized: "À voir plus tard", bundle: .app)) { keepForLater(film) }
+            }
+        }
         .accessibilityAction(.escape) { closeTrailer() }
     }
 
@@ -817,11 +824,14 @@ struct CineMatchFiveView: View {
     // MARK: - Les actions
 
     private func cardAccessibilityValue(_ film: CineMatchFilm) -> String {
-        guard mode == .five else { return "" }
+        let isKept = libraryStore.isInWatchlist(libraryItem(for: film))
+        guard mode == .five else {
+            return isKept ? String(localized: "Dans ta watchlist", bundle: .app) : ""
+        }
         let position = String(localized: "\(index + 1) sur \(films.count)", bundle: .app)
         switch viewModel.marks[film.id] {
         case nil:
-            return position
+            return isKept ? position + String(localized: ", dans ta watchlist", bundle: .app) : position
         case .seen:
             return position + ", " + String(localized: "déjà vu", bundle: .app)
         case .refused:
@@ -863,29 +873,49 @@ struct CineMatchFiveView: View {
 
             switch mode {
             case .five:
-                markLinks(for: film)
-                nothingLink
+                // Ce qu'on dit de ce film, puis ce qu'on en fait, ou des cinq.
+                // Chaque rangée se replie pour son compte : au texte agrandi,
+                // la hauteur ne grandit que là où il le faut.
+                sideBySide {
+                    alreadySeenLink(for: film)
+                } trailing: {
+                    refuseLink(for: film)
+                }
+                sideBySide {
+                    laterLink(for: film)
+                } trailing: {
+                    nothingLink
+                }
             case .daily:
                 // Un film du jour déjà vu : on le range, et un autre arrive.
                 VStack(spacing: 0) {
-                    alreadySeenLink(for: film)
+                    sideBySide {
+                        alreadySeenLink(for: film)
+                    } trailing: {
+                        laterLink(for: film)
+                    }
                     backLink
                 }
             }
         }
     }
 
-    /// Les deux façons de dire non à un film, côte à côte, l'une sous l'autre
-    /// quand le texte agrandi ne tient plus sur une ligne.
-    private func markLinks(for film: CineMatchFilm) -> some View {
-        ViewThatFits(in: .horizontal) {
+    /// Deux liens côte à côte, l'un sous l'autre quand le texte agrandi ne
+    /// tient plus sur une ligne.
+    private func sideBySide<Leading: View, Trailing: View>(
+        @ViewBuilder leading: () -> Leading,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        let first = leading()
+        let second = trailing()
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) {
-                alreadySeenLink(for: film)
-                refuseLink(for: film)
+                first
+                second
             }
             VStack(spacing: 0) {
-                alreadySeenLink(for: film)
-                refuseLink(for: film)
+                first
+                second
             }
         }
     }
@@ -944,16 +974,75 @@ struct CineMatchFiveView: View {
         .disabled(viewModel.isReplacing)
     }
 
+    /// « À voir plus tard » : le film plaît, mais pas ce soir. Il entre dans la
+    /// watchlist et reste à l'écran, toujours lançable : ce n'est pas un refus.
+    ///
+    /// Le libellé ne change qu'une fois l'écriture confirmée, et il revient de
+    /// lui-même si elle échoue (`LibraryStore.writeFailure` l'annonce). Les deux
+    /// libellés occupent toujours leur place, l'un sous l'autre : la rangée ne
+    /// bouge pas, et ne se replie pas, quand on passe de l'un à l'autre.
+    private func laterLink(for film: CineMatchFilm) -> some View {
+        let item = libraryItem(for: film)
+        let isKept = libraryStore.isInWatchlist(item)
+        let isSeen = libraryStore.isInGallery(item)
+        let pending = libraryStore.pendingStatus(for: item)
+        let isSaving = pending == .toWatch && !isKept
+
+        return Button {
+            keepForLater(film)
+        } label: {
+            ZStack {
+                Text("À voir plus tard", bundle: .app)
+                    .planFont(14, weight: .medium)
+                    .fixedSize()
+                    .opacity(isKept || isSaving ? 0 : 1)
+                HStack(spacing: 8) {
+                    PlanLightOutline()
+                    Text("Dans ta watchlist", bundle: .app)
+                        .planFont(14, weight: .medium)
+                        .foregroundStyle(Ink.ink2)
+                        .fixedSize()
+                }
+                .opacity(isKept ? 1 : 0)
+                if isSaving {
+                    CinechillSpinner(size: 16)
+                        .frame(width: 16, height: 16)
+                        .transition(.opacity)
+                }
+            }
+            .foregroundStyle(Ink.ink)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: Metrics.control)
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: 0.15), value: isKept)
+            .animation(.easeOut(duration: 0.15), value: isSaving)
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.97))
+        // Un film qu'on vient de ranger puis de retirer de la galerie y est
+        // encore un instant : la réponse n'est pas disponible, et ça se voit.
+        .opacity(isSeen ? 0.4 : 1)
+        .disabled(isKept || isSeen || pending != nil || viewModel.isReplacing)
+        .accessibilityLabel(isKept
+            ? String(localized: "Dans ta watchlist", bundle: .app)
+            : String(localized: "À voir plus tard", bundle: .app))
+        .accessibilityValue(isSaving ? String(localized: "Enregistrement…", bundle: .app) : "")
+    }
+
     /// « Rien ne me tente » : aucun des cinq ne fera la soirée. On le dit au
     /// journal, et on revient à l'accueil pour repartir autrement.
     private var nothingLink: some View {
         Button {
             viewModel.nothingAppeals()
         } label: {
+            // L'encre basse la distingue de sa voisine : elle parle des cinq,
+            // pas de ce film.
             Text("Rien ne me tente", bundle: .app)
-                .planFont(13.5, weight: .medium)
+                .planFont(14, weight: .medium)
                 .foregroundStyle(Ink.ink2)
-                .padding(.horizontal, 18)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
                 .frame(minHeight: Metrics.control)
                 .contentShape(Rectangle())
         }
@@ -1269,9 +1358,9 @@ struct CineMatchFiveView: View {
 
     // MARK: - Les gestes du déjà vu
 
-    /// Ce qui se voit dans une série, c'est sa saison 1 : c'est elle qui entre
-    /// en galerie, comme depuis Découvrir.
-    private func galleryItem(for film: CineMatchFilm) -> MediaItem {
+    /// Ce qui se range dans une série, c'est sa saison 1 : c'est elle qui entre
+    /// en galerie ou en watchlist, comme depuis Découvrir.
+    private func libraryItem(for film: CineMatchFilm) -> MediaItem {
         film.isSeries ? film.firstSeason : film.item
     }
 
@@ -1280,7 +1369,7 @@ struct CineMatchFiveView: View {
     /// proposé comme film du jour, un autre film du jour le remplace aussitôt.
     private func markSeen(_ film: CineMatchFilm, loved: Bool) {
         askingSeenID = nil
-        let item = galleryItem(for: film)
+        let item = libraryItem(for: film)
         switch mode {
         case .five:
             viewModel.markSeen(film, loved: loved)
@@ -1296,6 +1385,45 @@ struct CineMatchFiveView: View {
                 loveOnceInGallery(item) { true }
             }
             Task { await viewModel.replaceSeenDaily(film) }
+        }
+    }
+
+    /// Une série entre par sa saison 1, au premier épisode. Interroger la
+    /// watchlist sur la série elle-même répondrait oui dès qu'une autre saison
+    /// y est : c'est toujours de la saison 1 qu'il s'agit ici.
+    private func addToWatchlist(_ film: CineMatchFilm) {
+        if film.isSeries {
+            libraryStore.addToWatchlist(film.firstSeason, nextEpisode: 1)
+        } else {
+            libraryStore.addToWatchlist(film.item)
+        }
+    }
+
+    /// Un film déjà vu ne s'y prend pas : l'écriture l'ôterait de la galerie,
+    /// et son coup de cœur avec lui.
+    private func canKeepForLater(_ film: CineMatchFilm) -> Bool {
+        let item = libraryItem(for: film)
+        return !isLaunched && !viewModel.isReplacing && viewModel.marks[film.id] == nil
+            && !libraryStore.isInWatchlist(item) && !libraryStore.isInGallery(item)
+            && libraryStore.pendingStatus(for: item) == nil
+    }
+
+    private func keepForLater(_ film: CineMatchFilm) {
+        guard canKeepForLater(film) else { return }
+        let item = libraryItem(for: film)
+        // Celle du toucher : on peut être revenu à l'accueil à la fin de
+        // l'écriture.
+        let evening = viewModel.eveningID
+        addToWatchlist(film)
+        Task {
+            // L'attente s'arrête toujours : le listener répond, l'écriture
+            // échoue, ou le filet de sécurité de la bibliothèque y met fin.
+            while libraryStore.pendingStatus(for: item) != nil {
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            guard libraryStore.isInWatchlist(item) else { return }
+            AccessibilityNotification.Announcement(String(localized: "Dans ta watchlist", bundle: .app)).post()
+            viewModel.recordLater(film, evening: evening)
         }
     }
 
@@ -1344,7 +1472,7 @@ struct CineMatchFiveView: View {
         let wasSeen = if case .seen = viewModel.marks[film.id] { true } else { false }
         viewModel.unmark(film)
         if wasSeen {
-            libraryStore.removeFromGallery(galleryItem(for: film))
+            libraryStore.removeFromGallery(libraryItem(for: film))
         }
     }
 
@@ -1371,7 +1499,7 @@ struct CineMatchFiveView: View {
         // premier épisode : c'est la watchlist qui prendra le relais dès le
         // soir suivant. Une saison 1 déjà dans la file garde son épisode.
         if film.isSeries, libraryStore.watchlistEntry(for: film.firstSeason) == nil {
-            libraryStore.addToWatchlist(film.firstSeason, nextEpisode: 1)
+            addToWatchlist(film)
         }
         viewModel.start(film)
         // Demain, à la première ouverture de l'app, on demande comment
