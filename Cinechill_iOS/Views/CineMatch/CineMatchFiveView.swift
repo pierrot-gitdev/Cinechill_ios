@@ -56,11 +56,11 @@ struct CineMatchFiveView: View {
     /// Le titre, l'heure de fin et les boutons sont arrivés.
     @State private var isRevealed = false
     @State private var synopsis: SynopsisContent?
-    /// Le film dont on demande « Tu l'as aimé ? », sur place, sous l'écran.
-    @State private var askingSeenID: Int?
-    /// Le film dont on demande pourquoi on l'écarte, sur place, comme « Je
-    /// l'ai déjà vu ».
-    @State private var askingRefusalID: Int?
+    /// La feuille « Pas celui-là », et le film dont elle parle.
+    @State private var passRequest: PassRequest?
+    /// La réponse donnée dans la feuille, appliquée une fois celle-ci fermée :
+    /// la carte prend alors sa marque sous les yeux, pas derrière la feuille.
+    @State private var passReply: (film: CineMatchFilm, answer: PassAnswer)?
     /// La bande-annonce passe sur l'écran de la salle.
     @State private var isTrailerOpen = false
     /// De l'affiche à l'écran au format cinéma (bande-annonce).
@@ -175,6 +175,18 @@ struct CineMatchFiveView: View {
             CineMatchSynopsisSheet(content: content, onClose: { synopsis = nil })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(item: $passRequest, onDismiss: applyPassReply) { request in
+            CineMatchPassSheet(
+                isSeries: isSeries,
+                options: mode == .five ? refusalOptions(for: request.film) : [],
+                startsAtSeen: request.startsAtSeen,
+                onAnswer: { answer in
+                    passReply = (request.film, answer)
+                    passRequest = nil
+                },
+                onClose: { passRequest = nil }
+            )
         }
         .onAppear {
             PosterImageCache.shared.prefetch(films.map(\.item.posterURL))
@@ -844,78 +856,45 @@ struct CineMatchFiveView: View {
     @ViewBuilder
     private func actions(for film: CineMatchFilm) -> some View {
         Group {
-            if askingSeenID == film.id {
-                seenQuestion(for: film)
-            } else if askingRefusalID == film.id {
-                refusalQuestion(for: film)
-            } else if mode == .five, let mark = viewModel.marks[film.id] {
+            if mode == .five, let mark = viewModel.marks[film.id] {
                 markedActions(for: film, mark: mark)
             } else {
                 regularActions(for: film)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: askingSeenID)
-        .animation(.easeOut(duration: 0.2), value: askingRefusalID)
         .animation(.easeOut(duration: 0.2), value: viewModel.marks)
     }
 
+    /// Trois gestes au plus sur l'écran : lancer, garder pour plus tard, dire
+    /// non. Tout ce qui précise le non vit dans la feuille.
     private func regularActions(for film: CineMatchFilm) -> some View {
         VStack(spacing: 7) {
             if mode == .five, viewModel.markedCount > 0 {
                 replaceBar
             }
 
-            // « Je le regarde » promet d'ouvrir une plateforme : sans plateforme
-            // connue, rien ne s'ouvrait. Le bouton dit alors ce qu'il fait.
-            PlanButton(title: launchTitle(for: film)) {
-                start(film)
+            HStack(spacing: 8) {
+                // « Je le regarde » promet d'ouvrir une plateforme : sans
+                // plateforme connue, rien ne s'ouvrait. Le bouton dit alors ce
+                // qu'il fait.
+                PlanButton(title: launchTitle(for: film)) {
+                    start(film)
+                }
+                laterButton(for: film)
             }
 
             switch mode {
             case .five:
-                // Ce qu'on dit de ce film, puis ce qu'on en fait, ou des cinq.
-                // Chaque rangée se replie pour son compte : au texte agrandi,
-                // la hauteur ne grandit que là où il le faut.
-                sideBySide {
-                    alreadySeenLink(for: film)
-                } trailing: {
-                    refuseLink(for: film)
-                }
-                sideBySide {
-                    laterLink(for: film)
-                } trailing: {
-                    nothingLink
-                }
+                refuseLink(for: film)
+                watchlistNote(for: film)
             case .daily:
-                // Un film du jour déjà vu : on le range, et un autre arrive.
+                // Le film du jour ne se refuse pas : il se range quand on l'a
+                // vu, et un autre arrive.
                 VStack(spacing: 0) {
-                    sideBySide {
-                        alreadySeenLink(for: film)
-                    } trailing: {
-                        laterLink(for: film)
-                    }
+                    alreadySeenLink(for: film)
+                    watchlistNote(for: film)
                     backLink
                 }
-            }
-        }
-    }
-
-    /// Deux liens côte à côte, l'un sous l'autre quand le texte agrandi ne
-    /// tient plus sur une ligne.
-    private func sideBySide<Leading: View, Trailing: View>(
-        @ViewBuilder leading: () -> Leading,
-        @ViewBuilder trailing: () -> Trailing
-    ) -> some View {
-        let first = leading()
-        let second = trailing()
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                first
-                second
-            }
-            VStack(spacing: 0) {
-                first
-                second
             }
         }
     }
@@ -924,7 +903,7 @@ struct CineMatchFiveView: View {
     /// vu sans l'avoir rangé. On le dit ici, sans quitter la proposition.
     private func alreadySeenLink(for film: CineMatchFilm) -> some View {
         Button {
-            askingSeenID = film.id
+            passRequest = PassRequest(film: film, startsAtSeen: true)
         } label: {
             HStack(spacing: 8) {
                 FiveSeenGlyph()
@@ -946,12 +925,11 @@ struct CineMatchFiveView: View {
         .disabled(viewModel.isReplacing)
     }
 
-    /// « Pas celui-là » : le film ne tente pas, sans qu'on l'ait vu. Il se
-    /// marque comme un film vu, la carte suivante arrive, et il part avec les
-    /// autres au remplacement.
+    /// « Pas celui-là » : le film ne tente pas, ou on l'a déjà vu. La feuille
+    /// demande lequel des deux, puis la carte suivante arrive.
     private func refuseLink(for film: CineMatchFilm) -> some View {
         Button {
-            askingRefusalID = film.id
+            passRequest = PassRequest(film: film, startsAtSeen: false)
         } label: {
             HStack(spacing: 8) {
                 Text(isSeries
@@ -974,14 +952,14 @@ struct CineMatchFiveView: View {
         .disabled(viewModel.isReplacing)
     }
 
-    /// « À voir plus tard » : le film plaît, mais pas ce soir. Il entre dans la
-    /// watchlist et reste à l'écran, toujours lançable : ce n'est pas un refus.
+    /// « À voir plus tard », en marque-page à côté de l'action principale : le
+    /// film plaît, mais pas ce soir. Il entre dans la watchlist et reste à
+    /// l'écran, toujours lançable : ce n'est pas un refus.
     ///
-    /// Le libellé ne change qu'une fois l'écriture confirmée, et il revient de
-    /// lui-même si elle échoue (`LibraryStore.writeFailure` l'annonce). Les deux
-    /// libellés occupent toujours leur place, l'un sous l'autre : la rangée ne
-    /// bouge pas, et ne se replie pas, quand on passe de l'un à l'autre.
-    private func laterLink(for film: CineMatchFilm) -> some View {
+    /// Le marque-page ne se remplit qu'une fois l'écriture confirmée, et il
+    /// revient de lui-même si elle échoue (`LibraryStore.writeFailure`
+    /// l'annonce).
+    private func laterButton(for film: CineMatchFilm) -> some View {
         let item = libraryItem(for: film)
         let isKept = libraryStore.isInWatchlist(item)
         let isSeen = libraryStore.isInGallery(item)
@@ -992,28 +970,26 @@ struct CineMatchFiveView: View {
             keepForLater(film)
         } label: {
             ZStack {
-                Text("À voir plus tard", bundle: .app)
-                    .planFont(14, weight: .medium)
-                    .fixedSize()
-                    .opacity(isKept || isSaving ? 0 : 1)
-                HStack(spacing: 8) {
-                    PlanLightOutline()
-                    Text("Dans ta watchlist", bundle: .app)
-                        .planFont(14, weight: .medium)
-                        .foregroundStyle(Ink.ink2)
-                        .fixedSize()
-                }
-                .opacity(isKept ? 1 : 0)
                 if isSaving {
-                    CinechillSpinner(size: 16)
-                        .frame(width: 16, height: 16)
+                    CinechillSpinner(size: 18)
+                        .frame(width: 18, height: 18)
+                        .transition(.opacity)
+                } else {
+                    FiveBookmarkGlyph()
+                        .fill(isKept ? Ink.ink : .clear)
+                        .overlay {
+                            FiveBookmarkGlyph()
+                                .stroke(Ink.ink, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                        }
+                        .frame(width: 20, height: 20)
                         .transition(.opacity)
                 }
             }
-            .foregroundStyle(Ink.ink)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: Metrics.control)
+            .frame(width: Metrics.button, height: Metrics.button)
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                    .strokeBorder(Ink.ruleSet, lineWidth: 1)
+            )
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.15), value: isKept)
             .animation(.easeOut(duration: 0.15), value: isSaving)
@@ -1029,33 +1005,17 @@ struct CineMatchFiveView: View {
         .accessibilityValue(isSaving ? String(localized: "Enregistrement…", bundle: .app) : "")
     }
 
-    /// « Rien ne me tente » : aucun des cinq ne fera la soirée. On le dit au
-    /// journal, et on revient à l'accueil pour repartir autrement.
-    private var nothingLink: some View {
-        Button {
-            viewModel.nothingAppeals()
-        } label: {
-            // L'encre basse la distingue de sa voisine : elle parle des cinq,
-            // pas de ce film.
-            Text("Rien ne me tente", bundle: .app)
-                .planFont(14, weight: .medium)
-                .foregroundStyle(Ink.ink2)
-                .fixedSize()
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: Metrics.control)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableScaleStyle(scale: 0.97))
-        .disabled(viewModel.isReplacing)
-    }
-
-    /// Une raison de refus : son titre, ce qu'elle fait, et ce qu'elle envoie.
-    private struct RefusalOption: Identifiable {
-        let title: String
-        let consequence: String
-        let reason: CineMatchRefusalReason?
-        var id: String { title }
+    /// Ce que le marque-page plein veut dire, en toutes lettres. La ligne garde
+    /// sa place même vide : la salle ne bouge pas quand elle apparaît.
+    private func watchlistNote(for film: CineMatchFilm) -> some View {
+        let isKept = libraryStore.isInWatchlist(libraryItem(for: film))
+        return Text("Dans ta watchlist", bundle: .app)
+            .planFont(13)
+            .foregroundStyle(Ink.ink2)
+            .opacity(isKept ? 1 : 0)
+            .animation(.easeOut(duration: 0.15), value: isKept)
+            // Le bouton l'annonce déjà.
+            .accessibilityHidden(true)
     }
 
     /// Les raisons qui ont un sens pour ce film : « Trop long » sans durée
@@ -1113,111 +1073,21 @@ struct CineMatchFiveView: View {
         return options
     }
 
-    /// « Pourquoi pas ? », posée sur place comme « Tu l'as aimé ? » : une
-    /// réponse d'un toucher, deux par ligne tant que ça tient.
-    private func refusalQuestion(for film: CineMatchFilm) -> some View {
-        let options = refusalOptions(for: film)
-        let pairs = stride(from: 0, to: options.count, by: 2).map { Array(options[$0 ..< min($0 + 2, options.count)]) }
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Pourquoi pas ?", bundle: .app)
-                    .planTitle(18)
-                    .foregroundStyle(Ink.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Text(isSeries
-                     ? String(localized: "Pas celle-là", bundle: .app)
-                     : String(localized: "Pas celui-là", bundle: .app))
-                    .planLabel()
-                    .foregroundStyle(Ink.ink2)
-            }
-
-            ViewThatFits(in: .horizontal) {
-                VStack(spacing: 10) {
-                    ForEach(pairs.indices, id: \.self) { row in
-                        HStack(spacing: 10) {
-                            ForEach(pairs[row]) { option in
-                                refusalButton(option, film: film)
-                            }
-                        }
-                    }
-                }
-                VStack(spacing: 8) {
-                    ForEach(options) { option in
-                        refusalButton(option, film: film)
-                    }
-                }
-            }
-
-            Button {
-                askingRefusalID = nil
-            } label: {
-                Text("Annuler", bundle: .app)
-                    .planFont(13.5, weight: .medium)
-                    .foregroundStyle(Ink.ink2)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: Metrics.control)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableScaleStyle(scale: 0.97))
-        }
-        .transition(.opacity)
-    }
-
-    private func refusalButton(_ option: RefusalOption, film: CineMatchFilm) -> some View {
-        PlanSecondaryButton(title: option.title, height: Metrics.button) {
-            askingRefusalID = nil
-            viewModel.markRefused(film, reason: option.reason)
+    /// Ce que la feuille a répondu. « Rien ne me tente » parle des cinq : aucun
+    /// ne fera la soirée, on le note et on revient à l'accueil.
+    private func applyPassReply() {
+        guard let reply = passReply else { return }
+        let film = reply.film
+        passReply = nil
+        switch reply.answer {
+        case .seen(let loved):
+            markSeen(film, loved: loved)
+        case .refused(let reason):
+            viewModel.markRefused(film, reason: reason)
             advanceAfterMark()
+        case .nothing:
+            viewModel.nothingAppeals()
         }
-        .accessibilityHint(option.consequence)
-    }
-
-    /// La question posée sur place, à la place des boutons : on reste sur le
-    /// film dont on parle.
-    private func seenQuestion(for film: CineMatchFilm) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(isSeries
-                     ? String(localized: "Tu l'as aimée ?", bundle: .app)
-                     : String(localized: "Tu l'as aimé ?", bundle: .app))
-                    .planTitle(18)
-                    .foregroundStyle(Ink.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                Text("Déjà vu", bundle: .app)
-                    .planLabel()
-                    .foregroundStyle(Ink.ink2)
-            }
-
-            HStack(spacing: 10) {
-                PlanSecondaryButton(
-                    title: String(localized: "Coup de cœur", bundle: .app),
-                    height: Metrics.button
-                ) {
-                    markSeen(film, loved: true)
-                }
-                PlanSecondaryButton(
-                    title: String(localized: "Vu, sans plus", bundle: .app),
-                    height: Metrics.button
-                ) {
-                    markSeen(film, loved: false)
-                }
-            }
-
-            Button {
-                askingSeenID = nil
-            } label: {
-                Text("Annuler", bundle: .app)
-                    .planFont(13.5, weight: .medium)
-                    .foregroundStyle(Ink.ink2)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: Metrics.control)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableScaleStyle(scale: 0.97))
-        }
-        .transition(.opacity)
     }
 
     /// Un film marqué : il ne se lance plus, il se remplace, avec tous les
@@ -1368,7 +1238,6 @@ struct CineMatchFiveView: View {
     /// non. Parmi les cinq, il se marque et sera remplacé avec les autres ;
     /// proposé comme film du jour, un autre film du jour le remplace aussitôt.
     private func markSeen(_ film: CineMatchFilm, loved: Bool) {
-        askingSeenID = nil
         let item = libraryItem(for: film)
         switch mode {
         case .five:
@@ -1653,6 +1522,186 @@ struct CineMatchFiveView: View {
     }
 }
 
+// MARK: - La feuille « Pas celui-là »
+
+private struct PassRequest: Identifiable {
+    let film: CineMatchFilm
+    /// Le film du jour n'a pas de refus : la feuille s'ouvre sur « Tu l'as
+    /// aimé ? ».
+    let startsAtSeen: Bool
+    var id: Int { film.id }
+}
+
+private enum PassAnswer {
+    case seen(loved: Bool)
+    case refused(CineMatchRefusalReason?)
+    case nothing
+}
+
+/// Une raison de refus : son titre, ce qu'elle fait, et ce qu'elle envoie.
+private struct RefusalOption: Identifiable {
+    let title: String
+    let consequence: String
+    let reason: CineMatchRefusalReason?
+    var id: String { title }
+}
+
+/// Une réponse d'un toucher : « déjà vu », une raison, ou rien ne me tente.
+/// « Déjà vu » demande ensuite « Tu l'as aimé ? », dans la même feuille.
+private struct CineMatchPassSheet: View {
+    let isSeries: Bool
+    let options: [RefusalOption]
+    let startsAtSeen: Bool
+    let onAnswer: (PassAnswer) -> Void
+    let onClose: () -> Void
+
+    @State private var asksLoved = false
+    /// La feuille prend la hauteur de ses lignes ; au grand texte, le système
+    /// la plafonne et elle défile.
+    @State private var height: CGFloat = 420
+
+    private var showsLoved: Bool { startsAtSeen || asksLoved }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                header
+                if showsLoved {
+                    lovedRows
+                } else {
+                    reasonRows
+                }
+            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 18)
+            .padding(.bottom, 8)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { newHeight in
+                height = newHeight
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(CineMatchInk.ground2)
+    }
+
+    private var title: String {
+        switch (showsLoved, isSeries) {
+        case (false, _): String(localized: "Pourquoi pas ?", bundle: .app)
+        case (true, false): String(localized: "Tu l'as aimé ?", bundle: .app)
+        case (true, true): String(localized: "Tu l'as aimée ?", bundle: .app)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .planTitle(18)
+                .foregroundStyle(Ink.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+
+            Button(action: onClose) {
+                FiveCloseGlyph()
+                    .stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .foregroundStyle(Ink.ink2)
+                    .frame(width: 18, height: 18)
+                    .frame(width: 44, height: Metrics.control, alignment: .trailing)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableScaleStyle(scale: 0.92))
+            .accessibilityLabel(String(localized: "Fermer", bundle: .app))
+        }
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder
+    private var reasonRows: some View {
+        row(isSeries
+            ? String(localized: "Je l'ai déjà vue", bundle: .app)
+            : String(localized: "Je l'ai déjà vu", bundle: .app)
+        ) {
+            asksLoved = true
+        } icon: {
+            seenIcon
+        }
+
+        ForEach(options) { option in
+            row(option.title) {
+                onAnswer(.refused(option.reason))
+            }
+            .accessibilityHint(option.consequence)
+        }
+
+        // L'encre basse la distingue : elle parle des cinq, pas de ce film.
+        row(String(localized: "Rien ne me tente", bundle: .app), tint: Ink.ink2) {
+            onAnswer(.nothing)
+        }
+    }
+
+    @ViewBuilder
+    private var lovedRows: some View {
+        row(String(localized: "Coup de cœur", bundle: .app)) {
+            onAnswer(.seen(loved: true))
+        } icon: {
+            Image(systemName: "heart")
+                .planFont(16, weight: .regular)
+        }
+
+        row(String(localized: "Vu, sans plus", bundle: .app)) {
+            onAnswer(.seen(loved: false))
+        } icon: {
+            seenIcon
+        }
+
+        if !startsAtSeen {
+            row(String(localized: "Retour", bundle: .app), tint: Ink.ink2) {
+                asksLoved = false
+            } icon: {
+                FiveArrowGlyph(pointsRight: false)
+                    .stroke(style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                    .frame(width: 16, height: 16)
+            }
+        }
+    }
+
+    private var seenIcon: some View {
+        FiveSeenGlyph()
+            .stroke(style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+            .frame(width: 18, height: 12)
+    }
+
+    private func row(
+        _ title: String,
+        tint: Color = Ink.ink,
+        action: @escaping () -> Void,
+        @ViewBuilder icon: () -> some View = { EmptyView() }
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                // La colonne reste, même vide : les libellés s'alignent.
+                ZStack { icon() }
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .planFont(16, weight: .medium)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(tint)
+            .padding(.vertical, 8)
+            .frame(minHeight: Metrics.button)
+            .contentShape(Rectangle())
+            .overlay(alignment: .top) { Rectangle().fill(Ink.rule).frame(height: 1) }
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.98))
+    }
+}
+
 // MARK: - Le synopsis
 
 /// Ce que la feuille montre, résolu par le carrousel : la feuille ne dépend
@@ -1874,6 +1923,23 @@ private struct FiveCloseGlyph: Shape {
         path.addLine(to: CGPoint(x: rect.minX + 17.6 * s, y: rect.minY + 17.6 * s))
         path.move(to: CGPoint(x: rect.minX + 17.6 * s, y: rect.minY + 6.4 * s))
         path.addLine(to: CGPoint(x: rect.minX + 6.4 * s, y: rect.minY + 17.6 * s))
+        return path
+    }
+}
+
+private struct FiveBookmarkGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) / 24
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * s, y: rect.minY + y * s)
+        }
+        var path = Path()
+        path.move(to: p(6, 3))
+        path.addLine(to: p(18, 3))
+        path.addLine(to: p(18, 21))
+        path.addLine(to: p(12, 16.5))
+        path.addLine(to: p(6, 21))
+        path.closeSubpath()
         return path
     }
 }
