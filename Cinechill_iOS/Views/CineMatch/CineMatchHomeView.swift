@@ -10,7 +10,7 @@ import SwiftUI
 /// On ne choisit pas un film devant un formulaire : on est chez soi, assis
 /// devant l'écran. La télé porte les seuls chemins de l'accueil, comme le
 /// menu d'une box ; la ligne en surbrillance prend le papier, l'aplat de
-/// l'action principale, et les autres restent à l'écran. Au-dessus, le scénario de
+/// l'action principale, et l'autre reste à l'écran. Au-dessus, le scénario de
 /// la soirée dit ce qui filtrera la recherche.
 ///
 /// **La géométrie est celle du prototype** (`measure()` en mode salon et
@@ -27,18 +27,19 @@ struct CineMatchHomeView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(MediaCatalog.self) private var catalog
 
-    /// Les entrées de la télé, dans l'ordre des lignes : trois pour les films,
-    /// deux pour les séries. Visibles du
-    /// fichier : la porte en peint l'image fixe (`SalonPainter.paintMenuStill`).
+    /// Les entrées de la télé, dans l'ordre des lignes : deux par format.
+    /// Visibles du fichier : la porte en peint l'image fixe
+    /// (`SalonPainter.paintMenuStill`).
     /// En ajouter une change `SalonMenuMetrics.rowCount`.
     fileprivate enum Entry: CaseIterable {
         case guided, reference, daily
 
-        /// Les lignes du format. « Une série comme… » attend : sans fiches de
-        /// séries, les cinq ressemblent trop peu à celle qu'on choisit (mesuré
-        /// le 13 décembre 2026). Pour l'ouvrir, rendre `allCases` partout.
+        /// Les lignes du format. Les films n'ont plus de proposition du jour
+        /// (retirée le 13 décembre 2026). Les séries la gardent : « Une série
+        /// comme… » attend, sans fiches de séries les cinq ressemblent trop peu
+        /// à celle qu'on choisit. Pour l'ouvrir, rendre `.reference` partout.
         static func entries(series: Bool) -> [Entry] {
-            series ? [.guided, .daily] : allCases
+            series ? [.guided, .daily] : [.guided, .reference]
         }
 
         /// Le verbe dit l'enjeu : une série, on la commence.
@@ -524,7 +525,7 @@ private struct ScenarioPlatformLogo: View {
 /// Du haut vers le bas : la télé, son pied, le meuble, puis le canapé posé
 /// juste devant le meuble. Le canapé garde de l'air au-dessus de la barre du
 /// bas (20 pt au moins) ; ce qui reste va sous lui, et un peu au mur au-dessus
-/// de la télé. L'écran garde 170 pt de haut au moins pour ses trois lignes.
+/// de la télé. L'écran garde 146 pt de haut au moins pour ses deux lignes.
 ///
 /// L'origine est le haut de l'écran physique, barre d'état comprise ; le bas
 /// est le haut de la barre d'onglets, qui dans l'app est une sœur du contenu et
@@ -566,7 +567,7 @@ nonisolated struct SalonGeometry: Equatable {
         func pxs(_ v: CGFloat) -> CGFloat { max(1, (v * sc).rounded()) }
 
         let iw = (300 * sc).rounded()
-        let ih = max(170, iw * 9 / 16).rounded()
+        let ih = max(146, iw * 9 / 16).rounded()
         let bez = max(4, (5 * sc).rounded())
         let chinH = max(7, (9 * sc).rounded())
         let tw = iw + 2 * bez
@@ -627,10 +628,8 @@ nonisolated struct SalonGeometry: Equatable {
 /// conteneur du prototype) : 80 % de la largeur utile, jamais moins de 200 pt
 /// ni plus de 300.
 ///
-/// Trois lignes depuis le 13 décembre 2026. La télé n'a pas grandi : les
-/// marges et les intervalles ont été resserrés, et les lignes se partagent ce
-/// qui reste. Une ligne et son intervalle font 44 pt au moins, et la zone
-/// qu'on touche prend la moitié de l'intervalle de chaque côté.
+/// Deux lignes par format. Une ligne et son intervalle font 44 pt au moins, et
+/// la zone qu'on touche prend la moitié de l'intervalle de chaque côté.
 nonisolated struct SalonMenuMetrics: Equatable {
     let paddingV: CGFloat
     let paddingH: CGFloat
@@ -646,10 +645,9 @@ nonisolated struct SalonMenuMetrics: Equatable {
     /// tombe ainsi au point près sur le vrai menu.
     let eyebrowLine: CGFloat
 
-    /// Les lignes du menu des films (`CineMatchHomeView.Entry`). Celui des
-    /// séries en a une de moins et garde les mêmes hauteurs : changer de format
-    /// ne redimensionne rien.
-    static var rowCount: Int { 3 }
+    /// Les lignes du menu, les mêmes pour les films et les séries
+    /// (`CineMatchHomeView.Entry`) : changer de format ne redimensionne rien.
+    static var rowCount: Int { 2 }
 
     /// Ce qui reste au titre d'une ligne, chevron et intervalles retirés.
     var titleWidth: CGFloat { max(0, width - 2 * rowPaddingH - 2 * Self.rowSpacing - chevronSize) }
@@ -662,21 +660,21 @@ nonisolated struct SalonMenuMetrics: Equatable {
             max(low, min(value, high))
         }
         let k = room.screenWidth / 234
-        paddingV = clamp(9 * k, 10, 16).rounded()
+        paddingV = clamp(11 * k, 12, 20).rounded()
         paddingH = clamp(13 * k, 14, 24)
         let innerW = max(0, room.screenWidth - 2 * paddingH)
         let innerH = max(0, room.screenHeight - 2 * paddingV)
         width = min(innerW, max(200, innerW * 0.8), 300)
         eyebrowSize = clamp(7.5 * k, 8, 11)
         eyebrowLine = (eyebrowSize * 1.2).rounded()
-        headGap = clamp(innerH * 0.07, 8, 14).rounded()
-        rowGap = clamp(innerH * 0.04, 6, 8).rounded()
+        headGap = clamp(room.height * 0.09, 10, 18).rounded()
+        rowGap = clamp(innerH * 0.06, 8, 10).rounded()
         let rows = CGFloat(Self.rowCount)
         let left = innerH - eyebrowLine - headGap - (rows - 1) * rowGap
-        rowHeight = clamp((left / rows).rounded(.down), 32, 46)
+        rowHeight = clamp(min(innerH * 0.28, left / rows).rounded(.down), 36, 46)
         rowPaddingH = clamp(innerW * 0.05, 12, 16)
-        fontSize = clamp(room.screenHeight * 0.083, 13, 16)
-        chevronSize = clamp(room.screenHeight * 0.075, 13, 16)
+        fontSize = clamp(innerH * 0.10, 13, 16)
+        chevronSize = clamp(innerH * 0.09, 13, 16)
     }
 }
 
