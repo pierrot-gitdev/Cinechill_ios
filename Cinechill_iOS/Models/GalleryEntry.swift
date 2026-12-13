@@ -20,6 +20,10 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
     /// La saison, si l'entrée en est une. Une série ne se range que saison par
     /// saison : `nil` veut toujours dire « un film ».
     let seasonFacts: SeasonFacts?
+    /// La durée d'un film, en minutes, écrite par le serveur. `0` : TMDB ne la
+    /// connaît pas. `nil` : pas encore demandée. Sur une saison, seule sa
+    /// présence compte, les épisodes disent la durée.
+    let runtime: Int?
 
     var isLoved: Bool { lovedAt != nil }
 
@@ -40,7 +44,8 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         addedAt: Date,
         lovedAt: Date? = nil,
         dislikedAt: Date? = nil,
-        seasonFacts: SeasonFacts? = nil
+        seasonFacts: SeasonFacts? = nil,
+        runtime: Int? = nil
     ) {
         self.id = id
         self.tmdbId = tmdbId
@@ -55,6 +60,7 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         self.lovedAt = lovedAt
         self.dislikedAt = dislikedAt
         self.seasonFacts = seasonFacts
+        self.runtime = runtime
     }
 
     init(item: MediaItem, addedAt: Date = .now) {
@@ -71,6 +77,7 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         self.lovedAt = nil
         self.dislikedAt = nil
         self.seasonFacts = item.season.map { SeasonFacts(season: $0) }
+        self.runtime = nil
     }
 
     var mediaItem: MediaItem {

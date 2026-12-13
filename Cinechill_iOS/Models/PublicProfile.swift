@@ -71,6 +71,8 @@ nonisolated struct PublicProfileDetail: Hashable, Sendable {
     let profile: PublicProfile
     let genres: [GenreShare]
     let posters: [PublicPoster]
+    /// `nil` tant que le serveur n'a pas toutes les durées.
+    var watchTime: WatchTime?
 }
 
 extension PublicProfile {

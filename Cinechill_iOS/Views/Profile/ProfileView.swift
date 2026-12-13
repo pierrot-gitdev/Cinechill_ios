@@ -23,6 +23,7 @@ struct ProfileView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var showHandleSheet = false
+    @State private var showWatchTimeShare = false
 
     /// Le même total que la galerie, films et saisons : « Vus » ne prétend pas
     /// compter des films. Seule la distinction, juste au-dessus, compte des
@@ -34,6 +35,7 @@ struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 30) {
                     signatureCard
+                    watchTimeBlock
                     hallRow
                     badgesSection
                     dnaSection
@@ -65,6 +67,13 @@ struct ProfileView: View {
         .sheet(isPresented: $showHandleSheet) {
             ClaimHandleSheet()
                 .environmentObject(socialStore)
+        }
+        .sheet(isPresented: $showWatchTimeShare) {
+            WatchTimeShareSheet(watch: libraryStore.watchTime)
+        }
+        // Relancé quand un titre sans durée arrive en galerie.
+        .task(id: libraryStore.watchTime.pendingCount > 0) {
+            await libraryStore.fillWatchTime()
         }
         .task {
             profileStore.refresh()
@@ -124,6 +133,21 @@ struct ProfileView: View {
 
     private var signatureCard: some View {
         ProfileSignatureCard()
+    }
+
+    // MARK: - Temps passé devant l'écran
+
+    private var watchTimeBlock: some View {
+        let watch = libraryStore.watchTime
+        return WatchTimeBlock(
+            watch: watch,
+            isLoading: !libraryStore.hasLoadedGalleryOnce,
+            fillFailed: libraryStore.watchTimeFillFailed,
+            // Un total encore incomplet ne se partage pas.
+            onShare: watch.totalMinutes > 0 && watch.pendingCount == 0
+                ? { showWatchTimeShare = true }
+                : nil
+        )
     }
 
     // MARK: - Le Hall

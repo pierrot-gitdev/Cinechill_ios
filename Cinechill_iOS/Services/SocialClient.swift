@@ -345,6 +345,11 @@ private nonisolated struct PublicGalleryDTO: Decodable {
     }
 }
 
+private nonisolated struct WatchTimeDTO: Decodable {
+    let movieMinutes: Int
+    let seriesMinutes: Int
+}
+
 private nonisolated struct PublicProfileDetailDTO: Decodable {
     let uid: String
     let handle: String?
@@ -353,6 +358,8 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
     let badgeSignature: String?
     let followerCount: Int
     let followingCount: Int
+    /// Absent d'un serveur antérieur.
+    let watchTime: WatchTimeDTO?
     let galleryCount: Int
     let genres: [GenreShareDTO]
     let posters: [PosterDTO]
@@ -409,6 +416,9 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
             },
             posters: posters.map {
                 PublicPoster(posterPath: $0.posterPath, title: $0.title ?? "", item: $0.item)
+            },
+            watchTime: watchTime.map {
+                WatchTime(movieMinutes: $0.movieMinutes, seriesMinutes: $0.seriesMinutes)
             }
         )
     }

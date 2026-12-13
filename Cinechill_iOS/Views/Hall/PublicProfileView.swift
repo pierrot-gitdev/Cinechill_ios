@@ -70,6 +70,11 @@ struct PublicProfileView: View {
                 } else if loadFailed {
                     loadFailedRow
                 } else {
+                    // Sous les actions : arrivé après le chargement, le bloc
+                    // ne déplace pas « Suivre » sous le doigt.
+                    if let watch = detail?.watchTime, watch.totalMinutes > 0 {
+                        WatchTimeBlock(watch: watch)
+                    }
                     dnaSection
                     postersSection
                     emptyGalleryNote

@@ -28,6 +28,15 @@ nonisolated enum DebugFixtures {
         UserDefaults.standard.string(forKey: "debugData").flatMap(Mode.init(rawValue:))
     }
 
+    /// Pire cas : plus de 200 jours et des durées manquantes.
+    static var watchTime: WatchTime? {
+        switch mode {
+        case nil: nil
+        case .empty: WatchTime()
+        case .worst: WatchTime(movieMinutes: 181_440, seriesMinutes: 124_500, unknownCount: 3)
+        }
+    }
+
     static var followSuggestions: FollowSuggestionsPage? {
         switch mode {
         case nil: nil

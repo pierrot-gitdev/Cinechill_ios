@@ -203,6 +203,12 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "getsuggestiontargets", queryItems: [])
     }
 
+    /// Complète les durées de ma galerie.
+    static func fillWatchTime() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "fillwatchtime", queryItems: [])
+    }
+
     static func publicProfile() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
         return buildURL(baseURL: baseURL, functionName: "getpublicprofile", queryItems: [])
