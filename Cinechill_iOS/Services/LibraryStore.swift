@@ -40,8 +40,6 @@ final class LibraryStore: ObservableObject {
     /// lui, la transition 0 → N du premier chargement se ferait passer pour
     /// un ajout massif aux yeux de tout ce qui célèbre la progression.
     @Published private(set) var hasLoadedGalleryOnce = false
-    @Published private(set) var watchTimeFillFailed = false
-    private var isFillingWatchTime = false
     /// Le premier instantané de la watchlist est arrivé. Avant, une liste
     /// vide ne dit pas « rien en attente » mais « pas encore chargé ».
     @Published private(set) var hasLoadedWatchlistOnce = false
@@ -599,27 +597,7 @@ final class LibraryStore: ObservableObject {
         return WatchTime(entries: galleryItems)
     }
 
-    /// Demande au serveur les durées qui manquent, par paquets. Les nouvelles
-    /// valeurs arrivent par l'écoute de la galerie.
-    func fillWatchTime() async {
-        guard !isFillingWatchTime, watchTime.pendingCount > 0 else { return }
-        isFillingWatchTime = true
-        watchTimeFillFailed = false
-        defer { isFillingWatchTime = false }
-        let client = WatchTimeClient()
-        do {
-            // Borné : un serveur qui n'avance pas ne fait pas tourner l'app.
-            for _ in 0 ..< 40 {
-                let progress = try await client.fill()
-                guard progress.remaining > 0 else { return }
-                guard progress.filled > 0 else { break }
-            }
-            watchTimeFillFailed = true
-        } catch {
-            // Quitter l'écran annule la requête : ce n'est pas un échec.
-            if !Task.isCancelled { watchTimeFillFailed = true }
-        }
-    }
+
 }
 
 private extension LibraryStore {
@@ -842,7 +820,6 @@ private extension LibraryStore {
                 self.bannedGenreIDs = []
                 self.displayedBadgeID = nil
                 self.hasLoadedGalleryOnce = false
-                self.watchTimeFillFailed = false
                 self.hasLoadedWatchlistOnce = false
                 self.hasLoadedPreferencesOnce = false
                 self.pendingStatusByItemID = [:]

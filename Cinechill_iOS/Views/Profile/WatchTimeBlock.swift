@@ -17,7 +17,6 @@ enum WatchInk {
 struct WatchTimeBlock: View {
     let watch: WatchTime
     var isLoading = false
-    var fillFailed = false
     /// `nil` : rien à partager, le lien n'existe pas.
     var onShare: (() -> Void)?
 
@@ -151,12 +150,9 @@ struct WatchTimeBlock: View {
     }
 
     private var note: String? {
-        if isLoading { return String(localized: "On additionne les durées de ta galerie.", bundle: .app) }
-        if watch.pendingCount > 0 {
-            return fillFailed
-                ? String(localized: "Des durées manquent encore. On réessaiera à ta prochaine visite.", bundle: .app)
-                : String(localized: "On additionne les durées de ta galerie.", bundle: .app)
-        }
+        // Un titre tout juste ajouté attend sa durée une seconde : le total
+        // reste affiché, sans un mot qui apparaîtrait pour repartir aussitôt.
+        if isComputing { return String(localized: "On additionne les durées de ta galerie.", bundle: .app) }
         if watch.totalMinutes == 0, watch.unknownCount == 0 {
             return String(localized: "Range ton premier film pour lancer le compteur.", bundle: .app)
         }

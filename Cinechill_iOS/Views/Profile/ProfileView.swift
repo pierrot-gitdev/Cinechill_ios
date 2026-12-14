@@ -71,10 +71,6 @@ struct ProfileView: View {
         .sheet(isPresented: $showWatchTimeShare) {
             WatchTimeShareSheet(watch: libraryStore.watchTime)
         }
-        // Relancé quand un titre sans durée arrive en galerie.
-        .task(id: libraryStore.watchTime.pendingCount > 0) {
-            await libraryStore.fillWatchTime()
-        }
         .task {
             profileStore.refresh()
             await catalog.loadIfNeeded()
@@ -142,11 +138,7 @@ struct ProfileView: View {
         return WatchTimeBlock(
             watch: watch,
             isLoading: !libraryStore.hasLoadedGalleryOnce,
-            fillFailed: libraryStore.watchTimeFillFailed,
-            // Un total encore incomplet ne se partage pas.
-            onShare: watch.totalMinutes > 0 && watch.pendingCount == 0
-                ? { showWatchTimeShare = true }
-                : nil
+            onShare: watch.totalMinutes > 0 ? { showWatchTimeShare = true } : nil
         )
     }
 

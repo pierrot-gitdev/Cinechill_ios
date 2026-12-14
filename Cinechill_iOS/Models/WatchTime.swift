@@ -7,6 +7,9 @@ import Foundation
 
 /// Le temps passé devant l'écran : la somme des durées de la Galerie.
 ///
+/// La durée de chaque titre est écrite par le serveur à l'ajout
+/// (`recordRuntime`) : ici on ne fait que sommer.
+///
 /// Le serveur refait la même addition pour le profil public
 /// (`watch-time.ts`) : toute règle changée ici change aussi là-bas.
 nonisolated struct WatchTime: Hashable, Sendable {

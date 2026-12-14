@@ -2218,22 +2218,6 @@
         }
       }
     },
-    "Des durées manquent encore. On réessaiera à ta prochaine visite." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some runtimes are still missing. We'll try again next time you're here."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des durées manquent encore. On réessaiera à ta prochaine visite."
-          }
-        }
-      }
-    },
     "devant l'écran" : {
       "localizations" : {
         "en" : {
