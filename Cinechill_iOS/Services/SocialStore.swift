@@ -385,7 +385,7 @@ final class SocialStore: ObservableObject {
     /// qui interdit un `OR` entre champs. Le `\u{f8ff}` est la borne haute
     /// d'un préfixe. Un profil trouvé par deux voies ne compte qu'une fois.
     /// Un caractère suffit : le `@` de la recherche y mène.
-    func searchProfiles(matching query: String, limit: Int = 25) async throws -> [PublicProfile] {
+    func searchProfiles(matching query: String, limit: Int = 100) async throws -> [PublicProfile] {
         let needle = Self.normalize(query)
         let words = Self.searchWords(needle)
         // Le premier mot tel que tapé, normalisé comme le serveur : pas depuis
@@ -511,6 +511,17 @@ final class SocialStore: ObservableObject {
             // rangée qui marchait.
             followSuggestionsPhase = .failed(Self.message(for: error))
         }
+    }
+
+    // MARK: - Tous les profils
+
+    /// Une page de la liste complète. Le serveur écarte les blocages dans les
+    /// deux sens ; l'app ne connaît que les siens.
+    func profiles(after cursor: ProfileCursor?) async throws -> ProfilePage {
+        #if DEBUG
+        if let fixture = DebugFixtures.profilePage(after: cursor) { return fixture }
+        #endif
+        return try await client.profiles(after: cursor)
     }
 
     /// Retire un profil des propositions, une fois le serveur d'accord.

@@ -115,6 +115,9 @@ protocol SocialServicing: Sendable {
     /// Écrit le nom public et ses préfixes de recherche. Exige un pseudo.
     func setPublicName(_ name: String) async throws
     func followSuggestions() async throws -> FollowSuggestionsPage
+    /// Tous les profils, les plus fournis en films d'abord, vingt par vingt.
+    /// Sans moi ni ceux avec qui un blocage existe, dans un sens ou l'autre.
+    func profiles(after cursor: ProfileCursor?) async throws -> ProfilePage
     /// Retire un profil des propositions, pour de bon.
     func dismissFollowSuggestion(uid: String) async throws
     /// Bloque un profil. Le serveur défait les abonnements dans les deux sens
@@ -219,6 +222,13 @@ nonisolated struct SocialClient: SocialServicing, Sendable {
     func followSuggestions() async throws -> FollowSuggestionsPage {
         let data = try await post(to: APIEndpoints.followSuggestions(), body: [:])
         return try JSONDecoder().decode(FollowSuggestionsDTO.self, from: data).page
+    }
+
+    func profiles(after cursor: ProfileCursor?) async throws -> ProfilePage {
+        var body: [String: Any] = [:]
+        if let cursor { body["cursor"] = ["count": cursor.count, "uid": cursor.uid] }
+        let data = try await post(to: APIEndpoints.listProfiles(), body: body)
+        return try JSONDecoder().decode(ProfilePageDTO.self, from: data).page
     }
 
     func dismissFollowSuggestion(uid: String) async throws {
@@ -466,6 +476,40 @@ private nonisolated struct FollowSuggestionsDTO: Decodable {
                     commonCount: row.commonCount ?? 0
                 )
             }
+        )
+    }
+}
+
+private nonisolated struct ProfilePageDTO: Decodable {
+    let profiles: [Row]
+    let cursor: ProfileCursor?
+
+    nonisolated struct Row: Decodable {
+        let uid: String
+        let handle: String?
+        let displayName: String?
+        let avatarURL: String?
+        let galleryCount: Int?
+        let followerCount: Int?
+        let followingCount: Int?
+    }
+
+    var page: ProfilePage {
+        ProfilePage(
+            profiles: profiles.compactMap { row in
+                guard let handle = row.handle, !handle.isEmpty else { return nil }
+                return PublicProfile(
+                    id: row.uid,
+                    handle: handle,
+                    displayName: PublicProfile.nameOrHandle(row.displayName, handle),
+                    avatarURL: PublicProfile.trustedAvatarURL(row.avatarURL),
+                    badgeSignature: nil,
+                    followerCount: row.followerCount ?? 0,
+                    followingCount: row.followingCount ?? 0,
+                    galleryCount: row.galleryCount ?? 0
+                )
+            },
+            next: cursor
         )
     }
 }

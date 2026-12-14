@@ -226,66 +226,6 @@
         }
       }
     },
-    "%@ · %lld vus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %#@n@"
-          },
-          "substitutions" : {
-            "n" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg watched"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg watched"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %#@n@"
-          },
-          "substitutions" : {
-            "n" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg vu"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg vus"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%@ %@ de ta galerie." : {
       "localizations" : {
         "en" : {
@@ -502,6 +442,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ film de ce genre et de cette décennie dans ta galerie."
+          }
+        }
+      }
+    },
+    "%@ films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ films"
           }
         }
       }
@@ -750,6 +706,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@. Badge en vitrine : %@"
+          }
+        }
+      }
+    },
+    "%@ séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ séries"
           }
         }
       }
@@ -1287,46 +1259,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld plateformes"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld profils" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld profile"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld profiles"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld profil"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld profils"
                 }
               }
             }
@@ -2090,6 +2022,22 @@
         }
       }
     },
+    "à" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à"
+          }
+        }
+      }
+    },
     "Aperçu du sticker : %@ devant l'écran" : {
       "localizations" : {
         "en" : {
@@ -2843,7 +2791,6 @@
       }
     },
     "Action" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3323,6 +3270,22 @@
         }
       }
     },
+    "Années %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@s"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Années %@"
+          }
+        }
+      }
+    },
     "Annulée avant la fin : l'histoire reste en suspens." : {
       "localizations" : {
         "en" : {
@@ -3579,6 +3542,38 @@
         }
       }
     },
+    "Aucune série avec ce choix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No series match"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune série avec ce choix"
+          }
+        }
+      }
+    },
+    "Aucune série avec ces filtres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No series with these filters"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune série avec ces filtres"
+          }
+        }
+      }
+    },
     "Aucun film à ce nom." : {
       "localizations" : {
         "en" : {
@@ -3591,6 +3586,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun film à ce nom."
+          }
+        }
+      }
+    },
+    "Aucun film avec ce choix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No movies match"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun film avec ce choix"
+          }
+        }
+      }
+    },
+    "Aucun film avec ces filtres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No movies with these filters"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun film avec ces filtres"
           }
         }
       }
@@ -3915,6 +3942,54 @@
         }
       }
     },
+    "Aucun film vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No movies watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun film vu"
+          }
+        }
+      }
+    },
+    "Aucun pays à ce nom." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No country by that name."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun pays à ce nom."
+          }
+        }
+      }
+    },
+    "Aucun résultat pour « %@ » avec ces filtres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results for “%@” with these filters"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun résultat pour « %@ » avec ces filtres"
+          }
+        }
+      }
+    },
     "Aussi dans la vidéo" : {
       "localizations" : {
         "en" : {
@@ -3991,6 +4066,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres"
+          }
+        }
+      }
+    },
+    "Avant 1950" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before 1950"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant 1950"
           }
         }
       }
@@ -5003,6 +5094,22 @@
         }
       }
     },
+    "Chercher un pays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for a country"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher un pays"
+          }
+        }
+      }
+    },
     "Chercher un profil" : {
       "localizations" : {
         "en" : {
@@ -5564,7 +5671,6 @@
       }
     },
     "Comédie" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6212,6 +6318,38 @@
         }
       }
     },
+    "Date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
+    "De" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De"
+          }
+        }
+      }
+    },
     "Déblocage…" : {
       "localizations" : {
         "en" : {
@@ -6484,6 +6622,22 @@
         }
       }
     },
+    "Dernière année" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last year"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière année"
+          }
+        }
+      }
+    },
     "Dernier jour" : {
       "localizations" : {
         "en" : {
@@ -6656,6 +6810,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disponible sur %@"
+          }
+        }
+      }
+    },
+    "Documentaire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentary"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentaire"
           }
         }
       }
@@ -6916,6 +7086,22 @@
         }
       }
     },
+    "Elle est sortie quand ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When did it first air?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle est sortie quand ?"
+          }
+        }
+      }
+    },
     "Elle m'a plu" : {
       "localizations" : {
         "en" : {
@@ -6976,6 +7162,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elles sont toutes dans ta galerie."
+          }
+        }
+      }
+    },
+    "Elle vient de quel pays ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which country is the series from?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle vient de quel pays ?"
           }
         }
       }
@@ -7556,6 +7758,22 @@
         }
       }
     },
+    "Essaie avec moins de filtres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try fewer filters."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essaie avec moins de filtres."
+          }
+        }
+      }
+    },
     "Essaie un autre genre." : {
       "localizations" : {
         "en" : {
@@ -7696,6 +7914,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faire le tri"
+          }
+        }
+      }
+    },
+    "Familial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Familial"
+          }
+        }
+      }
+    },
+    "Fantastique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fantasy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fantastique"
           }
         }
       }
@@ -8180,6 +8430,22 @@
         }
       }
     },
+    "Guerre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "War"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guerre"
+          }
+        }
+      }
+    },
     "Guerre et histoire" : {
       "localizations" : {
         "en" : {
@@ -8192,6 +8458,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guerre et histoire"
+          }
+        }
+      }
+    },
+    "Guerre et politique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "War and politics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guerre et politique"
+          }
+        }
+      }
+    },
+    "Histoire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histoire"
           }
         }
       }
@@ -8272,6 +8570,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il est déjà dans ta galerie."
+          }
+        }
+      }
+    },
+    "Il est sorti quand ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When did it come out?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est sorti quand ?"
           }
         }
       }
@@ -8448,6 +8762,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ils sont tous dans ta galerie."
+          }
+        }
+      }
+    },
+    "Il vient de quel pays ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which country is the movie from?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il vient de quel pays ?"
           }
         }
       }
@@ -9412,6 +9742,22 @@
         }
       }
     },
+    "La suite ne s'est pas chargée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest didn't load."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suite ne s'est pas chargée."
+          }
+        }
+      }
+    },
     "Le %@" : {
       "localizations" : {
         "en" : {
@@ -9888,6 +10234,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les films que tu as vus s'affichent ici. Plus il y en a, mieux on connaît tes goûts."
+          }
+        }
+      }
+    },
+    "Les plus courants" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most common"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les plus courants"
           }
         }
       }
@@ -10416,6 +10778,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe modifié."
+          }
+        }
+      }
+    },
+    "Musique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musique"
+          }
+        }
+      }
+    },
+    "Mystère" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mystery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mystère"
           }
         }
       }
@@ -12388,6 +12782,22 @@
         }
       }
     },
+    "Pays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Country"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pays"
+          }
+        }
+      }
+    },
     "Personne" : {
       "localizations" : {
         "en" : {
@@ -13236,6 +13646,22 @@
         }
       }
     },
+    "Première année" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First year"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Première année"
+          }
+        }
+      }
+    },
     "Première Bobine" : {
       "localizations" : {
         "en" : {
@@ -13473,6 +13899,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulp Fiction"
+          }
+        }
+      }
+    },
+    "Quel genre de film ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What kind of movie?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel genre de film ?"
+          }
+        }
+      }
+    },
+    "Quel genre de série ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What kind of series?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel genre de série ?"
           }
         }
       }
@@ -14157,6 +14615,22 @@
         }
       }
     },
+    "Retirer %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer %@"
+          }
+        }
+      }
+    },
     "Retirer %@ de la watchlist" : {
       "localizations" : {
         "en" : {
@@ -14233,6 +14707,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer le coup de cœur"
+          }
+        }
+      }
+    },
+    "Retirer les filtres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove filters"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les filtres"
+          }
+        }
+      }
+    },
+    "Retire un filtre pour élargir la recherche." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove a filter to widen the search."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retire un filtre pour élargir la recherche."
           }
         }
       }
@@ -15385,6 +15891,70 @@
         }
       }
     },
+    "Si tu en choisis plusieurs, la série doit les avoir tous." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you pick several, the series must have them all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu en choisis plusieurs, la série doit les avoir tous."
+          }
+        }
+      }
+    },
+    "Si tu en choisis plusieurs, le film doit les avoir tous." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you pick several, the movie must have them all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu en choisis plusieurs, le film doit les avoir tous."
+          }
+        }
+      }
+    },
+    "Si tu n'as plus le titre de la série, choisis une date, un genre ou un pays." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you can't remember the series' title, pick a date, a genre or a country."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu n'as plus le titre de la série, choisis une date, un genre ou un pays."
+          }
+        }
+      }
+    },
+    "Si tu n'as plus le titre du film, choisis une date, un genre ou un pays." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you can't remember the movie's title, pick a date, a genre or a country."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu n'as plus le titre du film, choisis une date, un genre ou un pays."
+          }
+        }
+      }
+    },
     "son genre le plus vu" : {
       "localizations" : {
         "en" : {
@@ -15893,22 +16463,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tape un pseudo ou un nom pour retrouver quelqu'un que tu connais."
-          }
-        }
-      }
-    },
-    "Tape un titre, en français ou en version originale." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type a title, in French or in its original language."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tape un titre, en français ou en version originale."
           }
         }
       }
@@ -16521,6 +17075,38 @@
         }
       }
     },
+    "Tous les pays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All countries"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les pays"
+          }
+        }
+      }
+    },
+    "Tous les profils" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All profiles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les profils"
+          }
+        }
+      }
+    },
     "Tout décocher" : {
       "localizations" : {
         "en" : {
@@ -16985,6 +17571,22 @@
         }
       }
     },
+    "Tu as vu tous les profils." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've seen all the profiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu tous les profils."
+          }
+        }
+      }
+    },
     "Tu as vu toutes ses saisons." : {
       "localizations" : {
         "en" : {
@@ -17430,6 +18032,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu perdras ta galerie, ta watchlist et ton profil."
+          }
+        }
+      }
+    },
+    "Tu peux en cocher plusieurs si tu hésites." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can pick several if you're not sure."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux en cocher plusieurs si tu hésites."
           }
         }
       }
@@ -18186,6 +18804,38 @@
         }
       }
     },
+    "Voir les %@ films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all %@ movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les %@ films"
+          }
+        }
+      }
+    },
+    "Voir les %@ séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all %@ series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les %@ séries"
+          }
+        }
+      }
+    },
     "Voir les %lld films" : {
       "localizations" : {
         "en" : {
@@ -18302,6 +18952,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Voir les films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les films"
+          }
+        }
+      }
+    },
+    "Voir les séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les séries"
           }
         }
       }
@@ -18526,6 +19208,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Watchlist"
+          }
+        }
+      }
+    },
+    "Western" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Western"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Western"
           }
         }
       }

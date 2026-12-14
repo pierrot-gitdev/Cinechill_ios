@@ -107,6 +107,9 @@ struct PosterCell: View {
     let title: String
     var inGallery: Bool = false
     var inWatchlist: Bool = false
+    /// L'année, juste sous le titre, quand elle aide à reconnaître le film.
+    /// Le titre ne réserve alors plus ses deux lignes : elle le suit de près.
+    var year: String?
 
     /// Hauteur réservée au titre — deux lignes à 11 pt.
     static let titleHeight: CGFloat = 29
@@ -121,12 +124,20 @@ struct PosterCell: View {
                         .padding(6)
                 }
 
-            Text(title)
-                .planFont(11)
-                .foregroundStyle(Ink.ink)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: titleHeight, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .planFont(11)
+                    .foregroundStyle(Ink.ink)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                if let year {
+                    Text(verbatim: year)
+                        .planFont(11)
+                        .monospacedDigit()
+                        .foregroundStyle(Ink.ink2)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: titleHeight, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
@@ -134,6 +145,7 @@ struct PosterCell: View {
 
     private var accessibilityText: String {
         title
+            + (year.map { ", \($0)" } ?? "")
             + (inGallery ? String(localized: ", déjà vu", bundle: .app) : "")
             + (inWatchlist ? String(localized: ", dans ta watchlist", bundle: .app) : "")
     }

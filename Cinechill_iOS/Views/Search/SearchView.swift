@@ -12,6 +12,10 @@ import SwiftUI
 /// un résultat s'empile par-dessus ; au retour, la requête et la position dans
 /// la liste sont intactes. « Annuler » ramène à l'onglet.
 ///
+/// Sans titre, trois filtres (date, genre, pays) mènent à une grille
+/// d'affiches : on reconnaît une affiche quand le nom échappe. Dès qu'un titre
+/// est tapé, la liste revient, filtrée elle aussi.
+///
 /// Pas d'animation propre : on ouvre cet écran plusieurs fois par jour, la
 /// poussée du système suffit, et les résultats changent à chaque frappe sans
 /// transition.
@@ -27,6 +31,13 @@ struct SearchView: View {
     @State private var followFailure: String?
     /// Le profil qu'on voulait suivre sans avoir encore de pseudo.
     @State private var handleGate: PublicProfile?
+    /// Le filtre dont la feuille est ouverte.
+    @State private var openedFilter: SearchFilterKind?
+    @ScaledMetric(relativeTo: .caption) private var recentWidth: CGFloat = 68
+
+    private let columns = Array(
+        repeating: GridItem(.flexible(), spacing: Metrics.gutter, alignment: .top), count: 3
+    )
 
     init(scope: SearchScope = .films) {
         _model = State(initialValue: SearchViewModel(scope: scope))
@@ -36,6 +47,16 @@ struct SearchView: View {
         VStack(spacing: 0) {
             topBar
             scopeBar
+            if model.scope.mediaType != nil {
+                SearchFilterBar(filters: model.filters) { kind in
+                    // Le champ rend le clavier : au retour de la feuille, c'est
+                    // la grille qu'on veut voir.
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+                    )
+                    openedFilter = kind
+                }
+            }
             if let message = visibleFailure {
                 failureLine(message)
             }
@@ -47,6 +68,9 @@ struct SearchView: View {
                 .padding(.bottom, 30)
             }
             .scrollDismissesKeyboard(.immediately)
+            // Une autre liste repart du haut. Au retour d'une fiche, rien n'a
+            // changé et la position reste.
+            .id("\(model.scope)-\(model.isBrowsing ? model.browser.generation : 0)")
         }
         .background(PlanGround())
         .toolbar(.hidden, for: .navigationBar)
@@ -60,15 +84,26 @@ struct SearchView: View {
             ClaimHandleSheet(onClaimed: { performFollow(profile) })
                 .environmentObject(socialStore)
         }
+        .sheet(item: $openedFilter) { kind in
+            SearchFilterSheet(kind: kind, model: model)
+        }
         .onChange(of: model.query) { _, _ in
             // Un `@` en tête ne cherche que des pseudos : la portée suit.
             if model.isProfileQuery, model.scope != .profiles {
                 model.scope = .profiles
             }
             model.search(store: socialStore)
+            model.refreshBrowser()
+        }
+        .onChange(of: model.scope) { _, _ in
+            model.refreshBrowser()
         }
         .task {
             await socialStore.loadFollowSuggestions()
+        }
+        .task(id: model.scope) {
+            guard model.scope == .profiles else { return }
+            await model.directory.loadIfNeeded(store: socialStore)
         }
         // Bloqué depuis sa fiche, un profil quitte les résultats déjà affichés
         // au retour, sans relancer la recherche.
@@ -84,7 +119,7 @@ struct SearchView: View {
             HallSearchField(
                 placeholder: String(localized: "Films, séries, profils", bundle: .app),
                 text: $model.query,
-                isBusy: model.isSearching,
+                isBusy: model.isSearching || (model.isBrowsing && model.browser.isLoading),
                 focusesOnAppear: true
             )
 
@@ -122,7 +157,9 @@ struct SearchView: View {
 
     @ViewBuilder
     private var content: some View {
-        if model.isQueryTooShort {
+        if model.isBrowsing, let type = model.scope.mediaType {
+            browsed(type)
+        } else if model.isQueryTooShort {
             idle
         } else if model.count(for: model.scope) == 0, let error = model.currentError {
             unavailable(error)
@@ -133,8 +170,8 @@ struct SearchView: View {
         }
     }
 
-    /// Avant de taper : ce qu'on a ouvert récemment, et pour Profils, les
-    /// profils à suivre.
+    /// Avant de taper : ce qu'on a ouvert récemment, et pour Profils, tout le
+    /// monde.
     @ViewBuilder
     private var idle: some View {
         // Un profil bloqué ne revient pas par les recherches récentes.
@@ -142,71 +179,294 @@ struct SearchView: View {
             if case .profile(let profile) = recent { return !socialStore.isBlocked(profile.profile.id) }
             return true
         }
-        if !recents.isEmpty {
-            sectionHeader(String(localized: "Récents", bundle: .app)) {
-                Button {
-                    model.clearRecents()
-                } label: {
-                    Text("Effacer", bundle: .app)
-                        .planFont(12.5)
-                        .foregroundStyle(Ink.ink2)
-                        .underline(color: Ink.ruleSet)
-                        .frame(minHeight: Metrics.control)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableScaleStyle())
-            }
-            ForEach(recents) { recent in
-                switch recent {
-                case .title(let title):
-                    titleRow(title.item)
-                case .profile(let profile):
-                    profileRow(profile.profile, note: nil)
-                }
-            }
-        }
 
         switch model.scope {
+        case .films:
+            hint(String(localized: "Si tu n'as plus le titre du film, choisis une date, un genre ou un pays.", bundle: .app))
+        case .series:
+            hint(String(localized: "Si tu n'as plus le titre de la série, choisis une date, un genre ou un pays.", bundle: .app))
         case .profiles:
-            suggestions(showsHint: recents.isEmpty)
-        case .films, .series:
-            if recents.isEmpty {
-                hint(String(localized: "Tape un titre, en français ou en version originale.", bundle: .app))
+            EmptyView()
+        }
+
+        if !recents.isEmpty {
+            sectionHeader(String(localized: "Récents", bundle: .app)) {
+                SearchTextLink(title: String(localized: "Effacer", bundle: .app)) { model.clearRecents() }
+            }
+            if model.scope == .profiles {
+                recentProfiles(recents)
+            } else {
+                ForEach(recents) { recent in
+                    if case .title(let title) = recent { titleRow(title.item) }
+                }
             }
         }
+
+        if model.scope == .profiles { everyone(hasRecents: !recents.isEmpty) }
     }
 
-    @ViewBuilder
-    private func suggestions(showsHint: Bool) -> some View {
-        let list = socialStore.followSuggestions
-        if !list.isEmpty {
-            sectionHeader(String(localized: "Profils à suivre", bundle: .app))
-            ForEach(list) { suggestion in
-                profileRow(suggestion.profile, note: suggestion.reason)
-            }
-        } else {
-            switch socialStore.followSuggestionsPhase {
-            case .loading, .idle:
-                HStack {
-                    Spacer()
-                    CinechillSpinner(size: 22)
-                    Spacer()
+    /// Les profils récents tiennent sur une rangée : en lignes, ils
+    /// repousseraient la liste complète sous le premier écran.
+    private func recentProfiles(_ recents: [SearchRecent]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 6) {
+                ForEach(recents) { recent in
+                    if case .profile(let stored) = recent {
+                        let profile = stored.profile
+                        Button {
+                            open(profile)
+                        } label: {
+                            VStack(spacing: 6) {
+                                HallAvatar(
+                                    seed: profile.id,
+                                    initial: profile.initials,
+                                    url: profile.avatarURL,
+                                    size: 48
+                                )
+                                Text(profile.displayName.split(separator: " ").first.map(String.init) ?? profile.displayName)
+                                    .planFont(12)
+                                    .foregroundStyle(Ink.ink2)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: min(recentWidth, 120))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressableScaleStyle())
+                        .accessibilityLabel(profile.displayName)
+                    }
                 }
-                .padding(.top, 40)
-            case .failed(let message):
+            }
+            .padding(.horizontal, 12)
+        }
+        .padding(.bottom, 6)
+    }
+
+    /// Les profils à suivre, puis tous les autres, sans fin de page.
+    ///
+    /// Rien ne se dessine avant que les deux aient répondu : les profils à
+    /// suivre, arrivés en second, pousseraient la liste sous le doigt.
+    @ViewBuilder
+    private func everyone(hasRecents: Bool) -> some View {
+        let directory = model.directory
+        let suggested = socialStore.followSuggestions
+        let suggestedIDs = Set(suggested.map(\.id))
+        let others = directory.profiles.filter {
+            !suggestedIDs.contains($0.id) && !socialStore.isBlocked($0.id)
+        }
+
+        if !isEveryoneReady {
+            HStack {
+                Spacer()
+                CinechillSpinner(size: 22)
+                Spacer()
+            }
+            .padding(.top, 40)
+        } else {
+            if !suggested.isEmpty {
+                sectionHeader(String(localized: "Profils à suivre", bundle: .app))
+                ForEach(suggested) { suggestion in
+                    profileRow(suggestion.profile, note: suggestion.reason)
+                }
+            }
+
+            if let message = directory.errorMessage {
                 HallEmptyState(
                     icon: .hall,
                     title: String(localized: "Liste indisponible", bundle: .app),
                     message: message,
                     actionTitle: String(localized: "Réessayer", bundle: .app),
-                    action: { Task { await socialStore.loadFollowSuggestions(force: true) } }
+                    action: { Task { await directory.loadIfNeeded(store: socialStore) } }
                 )
                 .padding(.top, 40)
-            case .loaded:
-                if showsHint {
+            } else {
+                if !others.isEmpty {
+                    sectionHeader(String(localized: "Tous les profils", bundle: .app))
+                    ForEach(others) { profileRow($0, note: nil) }
+                }
+                if directory.hasMore {
+                    listEnd(page: directory.page, failed: directory.moreFailed) {
+                        await directory.loadMore(store: socialStore)
+                    }
+                } else if !others.isEmpty || !suggested.isEmpty {
+                    Text("Tu as vu tous les profils.", bundle: .app)
+                        .planFont(13)
+                        .foregroundStyle(Ink.ink2)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 26)
+                } else if !hasRecents {
                     hint(String(localized: "Tape un pseudo ou un nom pour retrouver quelqu'un que tu connais.", bundle: .app))
                 }
             }
+        }
+    }
+
+    private var isEveryoneReady: Bool {
+        guard model.directory.hasLoaded || model.directory.errorMessage != nil else { return false }
+        switch socialStore.followSuggestionsPhase {
+        case .loaded, .failed: return true
+        // Un rechargement ne doit pas effacer ce qui est déjà à l'écran.
+        case .idle, .loading: return !socialStore.followSuggestions.isEmpty
+        }
+    }
+
+    // MARK: - Les titres filtrés
+
+    @ViewBuilder
+    private func browsed(_ type: MediaType) -> some View {
+        let browser = model.browser
+        if let message = browser.errorMessage {
+            HallEmptyState(
+                icon: .chercher,
+                title: String(localized: "Recherche indisponible", bundle: .app),
+                message: message,
+                actionTitle: String(localized: "Réessayer", bundle: .app),
+                action: { browser.reload() }
+            )
+            .padding(.top, 40)
+        } else if browser.total == 0 {
+            nothingPasses(type)
+        } else if browser.items.isEmpty {
+            posterGrid { ForEach(0 ..< 9, id: \.self) { _ in SearchPosterPlaceholder() } }
+                .padding(.top, 10)
+                .accessibilityElement()
+                .accessibilityLabel(String(localized: "Chargement…", bundle: .app))
+        } else {
+            HStack {
+                Text(browser.total.map { TitleCount.text($0, type) } ?? "")
+                    .planFont(13, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(Ink.ink2)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                SearchTextLink(title: String(localized: "Retirer les filtres", bundle: .app)) { clearFilters() }
+            }
+            .frame(minHeight: Metrics.control)
+            .padding(.horizontal, 18)
+
+            if model.isQueryTooShort {
+                posterGrid {
+                    ForEach(browser.items) { posterButton($0) }
+                }
+            } else {
+                ForEach(browser.items) { titleRow($0) }
+            }
+
+            if browser.hasMore {
+                listEnd(page: browser.page, failed: browser.moreFailed) { browser.loadMore() }
+            }
+        }
+    }
+
+    private func posterGrid<Cells: View>(@ViewBuilder cells: () -> Cells) -> some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) { cells() }
+            .padding(.horizontal, 18)
+    }
+
+    private func posterButton(_ item: MediaItem) -> some View {
+        Button {
+            open(item)
+        } label: {
+            PosterCell(
+                posterPath: item.posterPath,
+                title: item.title,
+                inGallery: libraryStore.isInGallery(item),
+                inWatchlist: libraryStore.isInWatchlist(item),
+                year: item.releaseDate.flatMap { $0.count >= 4 ? String($0.prefix(4)) : nil }
+            )
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.95))
+    }
+
+    /// Rien ne passe : chaque filtre dont le retrait rendrait quelque chose,
+    /// avec ce qu'il rendrait.
+    private func nothingPasses(_ type: MediaType) -> some View {
+        let relaxed = model.browser.relaxed
+        let query = model.trimmedQuery
+        let title = if !model.isQueryTooShort {
+            String(localized: "Aucun résultat pour « \(query) » avec ces filtres", bundle: .app)
+        } else if type == .movie {
+            String(localized: "Aucun film avec ces filtres", bundle: .app)
+        } else {
+            String(localized: "Aucune série avec ces filtres", bundle: .app)
+        }
+        return VStack(spacing: 0) {
+            Text(title)
+                .planTitle(21)
+                .foregroundStyle(Ink.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(relaxed.isEmpty
+                 ? String(localized: "Essaie avec moins de filtres.", bundle: .app)
+                 : String(localized: "Retire un filtre pour élargir la recherche.", bundle: .app))
+                .planFont(13.5)
+                .foregroundStyle(Ink.ink2)
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
+
+            if relaxed.isEmpty {
+                PlanSecondaryButton(title: String(localized: "Retirer les filtres", bundle: .app)) { clearFilters() }
+            } else {
+                PlanEdge()
+                ForEach(relaxed) { relaxedRow($0, type) }
+            }
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 46)
+    }
+
+    private func relaxedRow(_ entry: RelaxedFilter, _ type: MediaType) -> some View {
+        Button {
+            model.updateFilters { $0.clear(entry.kind) }
+        } label: {
+            HStack(spacing: 12) {
+                Text("Retirer \(model.filters.label(for: entry.kind) ?? entry.kind.title)", bundle: .app)
+                    .planFont(14)
+                    .foregroundStyle(Ink.ink)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(TitleCount.text(entry.total, type))
+                    .planFont(13)
+                    .monospacedDigit()
+                    .foregroundStyle(Ink.ink2)
+            }
+            .frame(minHeight: 50)
+            .overlay(alignment: .bottom) { PlanEdge() }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func clearFilters() {
+        model.updateFilters { $0 = TitleFilters() }
+    }
+
+    // MARK: - La fin de liste
+
+    /// Atteinte, elle demande la suite. L'identité de la tâche est le numéro de
+    /// page : si la page reçue ne remplit pas l'écran, la fin reste visible et
+    /// redemande, là où `onAppear` ne se serait déclenché qu'une fois.
+    @ViewBuilder
+    private func listEnd(page: Int, failed: Bool, load: @escaping () async -> Void) -> some View {
+        if failed {
+            VStack(spacing: 0) {
+                Text("La suite ne s'est pas chargée.", bundle: .app)
+                    .planFont(13)
+                    .foregroundStyle(Ink.ink2)
+                    .multilineTextAlignment(.center)
+                SearchTextLink(title: String(localized: "Réessayer", bundle: .app)) {
+                    Task { await load() }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 20)
+        } else {
+            CinechillSpinner(size: 22)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+                .task(id: page) { await load() }
         }
     }
 
@@ -218,9 +478,6 @@ struct SearchView: View {
         case .series:
             ForEach(model.series) { titleRow($0) }
         case .profiles:
-            if !model.profiles.isEmpty {
-                sectionHeader(String(localized: "\(model.profiles.count) profils", bundle: .app))
-            }
             ForEach(model.profiles) { profileRow($0, note: nil) }
         }
     }
@@ -266,6 +523,7 @@ struct SearchView: View {
     /// L'échec qui s'affiche sous le champ : celui de la portée en cours, quand
     /// il reste des résultats plus anciens à montrer, ou celui d'un suivi.
     private var visibleFailure: String? {
+        if model.isBrowsing { return nil }
         if !model.isQueryTooShort, let error = model.currentError, model.count(for: model.scope) > 0 {
             return error
         }
@@ -304,8 +562,7 @@ struct SearchView: View {
 
     private func titleRow(_ item: MediaItem) -> some View {
         Button {
-            model.recordOpened(item)
-            openedItem = item
+            open(item)
         } label: {
             SearchTitleRow(
                 item: item,
@@ -319,8 +576,7 @@ struct SearchView: View {
 
     private func profileRow(_ profile: PublicProfile, note: String?) -> some View {
         Button {
-            model.recordOpened(profile)
-            openedProfile = profile
+            open(profile)
         } label: {
             HallProfileRow(
                 profile: profile,
@@ -333,6 +589,16 @@ struct SearchView: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 18)
         .padding(.vertical, 3)
+    }
+
+    private func open(_ item: MediaItem) {
+        model.recordOpened(item)
+        openedItem = item
+    }
+
+    private func open(_ profile: PublicProfile) {
+        model.recordOpened(profile)
+        openedProfile = profile
     }
 
     /// Sans pseudo, le serveur refuse tout suivi : la feuille du pseudo
@@ -445,5 +711,26 @@ struct SearchTitleRow: View {
             parts.append(String(localized: "Dans ta watchlist", bundle: .app))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Une case de la grille pendant le premier chargement.
+private struct SearchPosterPlaceholder: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDim = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                .fill(Ink.ground3)
+                .aspectRatio(2 / 3, contentMode: .fit)
+            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                .fill(Ink.ground3)
+                .frame(height: 10)
+                .padding(.trailing, 28)
+        }
+        .opacity(isDim ? 0.45 : 1)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: isDim)
+        .onAppear { isDim = !reduceMotion }
     }
 }

@@ -179,10 +179,10 @@ struct HallProfileRow: View {
                     .planFont(11.5)
                     .foregroundStyle(Ink.ink2)
                     .lineLimit(isLargeType ? 2 : 1)
-                if let note {
+                if let note, note != seen {
                     Text(note)
                         .planFont(11.5)
-                        .foregroundStyle(Ink.ink2)
+                        .foregroundStyle(Ink.ink)
                         .lineLimit(2)
                 }
 
@@ -204,11 +204,19 @@ struct HallProfileRow: View {
         .contentShape(Rectangle())
     }
 
+    /// « 214 films vus · @lea ». Le compte passe devant : un pseudo long se
+    /// coupe à la fin de la ligne, et c'est lui qui peut y perdre.
     private var subtitle: String {
-        guard showsGalleryCount, profile.galleryCount > 0 else {
-            return profile.handleDisplay
-        }
-        return String(localized: "\(profile.handleDisplay) · \(profile.galleryCount) vus", bundle: .app)
+        // Un profil sans nom porte déjà son pseudo en titre.
+        let handle = profile.displayName == profile.handle ? nil : profile.handleDisplay
+        guard showsGalleryCount else { return handle ?? profile.handleDisplay }
+        return [seen, handle].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var seen: String {
+        profile.galleryCount > 0
+            ? FollowSuggestion.seenCount(profile.galleryCount)
+            : String(localized: "Aucun film vu", bundle: .app)
     }
 }
 

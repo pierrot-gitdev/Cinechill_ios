@@ -22,6 +22,15 @@ enum SearchScope: Hashable, CaseIterable {
         case .profiles: String(localized: "Profils", bundle: .app)
         }
     }
+
+    /// Le format cherché, ou rien pour les profils.
+    var mediaType: MediaType? {
+        switch self {
+        case .films: .movie
+        case .series: .tv
+        case .profiles: nil
+        }
+    }
 }
 
 /// La recherche de l'app : films, séries et profils.
@@ -38,6 +47,12 @@ final class SearchViewModel {
 
     var query: String = ""
     var scope: SearchScope
+    /// Ce qu'on sait du titre cherché. Gardé d'une portée à l'autre.
+    private(set) var filters = TitleFilters()
+
+    /// Les titres filtrés, et la liste de tous les profils.
+    let browser: TitleBrowser
+    let directory = ProfileDirectory()
 
     private(set) var titles: [MediaItem] = []
     private(set) var profiles: [PublicProfile] = []
@@ -60,6 +75,7 @@ final class SearchViewModel {
     init(scope: SearchScope, titleClient: any TitleSearching = BackendTitleSearchClient()) {
         self.scope = scope
         self.titleClient = titleClient
+        self.browser = TitleBrowser(client: titleClient)
         self.recentsStore = SearchRecentsStore(uid: Auth.auth().currentUser?.uid)
         self.recents = recentsStore.load()
     }
@@ -83,6 +99,30 @@ final class SearchViewModel {
     /// profils l'est aussi.
     var isQueryTooShort: Bool {
         needle.count < (isProfileQuery ? 1 : 2)
+    }
+
+    // MARK: - Les filtres
+
+    /// Les filtres commandent la liste : films ou séries, avec un filtre au
+    /// moins. Les profils n'en ont pas.
+    var isBrowsing: Bool { scope.mediaType != nil && !filters.isEmpty }
+
+    /// Change les filtres et relance la liste.
+    func updateFilters(_ change: (inout TitleFilters) -> Void) {
+        change(&filters)
+        refreshBrowser()
+    }
+
+    /// À appeler quand la requête ou la portée change. Un genre que le format
+    /// n'a pas s'en va : il donnerait une liste vide sans qu'on voie pourquoi.
+    func refreshBrowser() {
+        guard let type = scope.mediaType else { return }
+        filters.keepGenres(of: type)
+        guard !filters.isEmpty else {
+            browser.load(nil)
+            return
+        }
+        browser.load(.init(type: type, query: isQueryTooShort ? "" : needle, filters: filters))
     }
 
     // MARK: - Les résultats

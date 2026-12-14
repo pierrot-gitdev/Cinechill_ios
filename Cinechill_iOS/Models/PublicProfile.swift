@@ -36,6 +36,19 @@ nonisolated struct PublicProfile: Identifiable, Hashable, Sendable {
     var handleDisplay: String { "@\(handle)" }
 }
 
+/// Une page de la liste de tous les profils.
+nonisolated struct ProfilePage: Sendable {
+    let profiles: [PublicProfile]
+    /// D'où reprendre, ou rien quand on les a tous.
+    let next: ProfileCursor?
+}
+
+/// Le dernier profil lu par le serveur, rendu tel quel pour avoir la suite.
+nonisolated struct ProfileCursor: Codable, Hashable, Sendable {
+    let count: Int
+    let uid: String
+}
+
 /// Une affiche de la galerie d'autrui — chemin et titre, rien d'autre. Ce
 /// n'est pas une entrée de galerie : le serveur n'en renvoie qu'un aperçu.
 nonisolated struct PublicPoster: Identifiable, Hashable, Sendable {

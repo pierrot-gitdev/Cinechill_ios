@@ -232,6 +232,12 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "dismissfollowsuggestion", queryItems: [])
     }
 
+    /// Tous les profils, par pages.
+    static func listProfiles() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "listprofiles", queryItems: [])
+    }
+
     // MARK: - Blocage et signalement
 
     static func blockUser() -> URL? {
@@ -259,6 +265,12 @@ enum APIEndpoints {
     static func searchTitles() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
         return buildURL(baseURL: baseURL, functionName: "searchtitles", queryItems: [])
+    }
+
+    /// Films ou séries filtrés par date, genre et pays.
+    static func browseTitles() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "browsetitles", queryItems: [])
     }
 
     // MARK: - Les chiffres de l'app

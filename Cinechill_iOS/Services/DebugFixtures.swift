@@ -69,6 +69,51 @@ nonisolated enum DebugFixtures {
         }
     }
 
+    /// La recherche filtrée. Le pire cas : un total à cinq chiffres, des
+    /// titres très longs ou d'une lettre, sans année ni affiche, trois pages,
+    /// et le western de Corée qui ne rend rien mais s'élargit. Le vide : rien,
+    /// et aucun filtre à retirer.
+    static func browse(_ type: MediaType, filters: TitleFilters, page: Int) -> TitleBrowsePage? {
+        switch mode {
+        case nil:
+            return nil
+        case .empty:
+            return TitleBrowsePage(items: [], total: 0, hasMore: false)
+        case .worst:
+            if filters.genres.contains(.western) {
+                return TitleBrowsePage(items: [], total: 0, hasMore: false, relaxed: [
+                    RelaxedFilter(kind: .genre, total: 12_430), RelaxedFilter(kind: .country, total: 1),
+                ])
+            }
+            let items = worstStarters.enumerated().map { index, film in
+                title(film.id + page * 10_000_000, film.title, type,
+                      year: index == 2 ? nil : String(1950 + index * 5), poster: film.posterPath)
+            }
+            return TitleBrowsePage(items: items, total: 12_430, hasMore: page < 3)
+        }
+    }
+
+    /// Tous les profils : cinquante, dont les pires noms. Le vide : personne.
+    static func profilePage(after cursor: ProfileCursor?) -> ProfilePage? {
+        switch mode {
+        case nil:
+            return nil
+        case .empty:
+            return ProfilePage(profiles: [], next: nil)
+        case .worst:
+            let start = cursor?.count ?? 0
+            let names = worstSuggestions.map(\.profile)
+            let profiles = (start ..< min(start + 20, 50)).map { index in
+                let source = names[index % names.count]
+                return profile("debug-all-\(index)", source.handle, source.displayName, seen: 50 - index - 1)
+            }
+            return ProfilePage(
+                profiles: profiles,
+                next: start + 20 < 50 ? ProfileCursor(count: start + 20, uid: "debug") : nil
+            )
+        }
+    }
+
     /// Les styles de CinéMatch. Le pire cas mêle un style à un seul film, un
     /// style à deux (une case reste vide), des affiches absentes, et quatre
     /// styles sans aucun film de la galerie sous « Un autre style ». Le vide
