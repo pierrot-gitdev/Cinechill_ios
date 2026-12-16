@@ -118,7 +118,7 @@ nonisolated struct DoorState: Codable, Equatable, Sendable {
     )
 
     /// La Porte des séries d'un compte que le serveur n'a pas encore racontée.
-    /// Les seuils sont ceux du serveur : 15 séries, 4 genres, 4 saisons
+    /// Les seuils sont ceux du serveur : 10 séries, 4 genres, 4 saisons
     /// adorées.
     static let initialSeries = DoorState(
         unlocked: false,
@@ -130,7 +130,7 @@ nonisolated struct DoorState: Codable, Equatable, Sendable {
 
     private static func initialSeriesTarget(_ key: DoorArtifactKey) -> Int {
         switch key {
-        case .memoire: 15
+        case .memoire: 10
         case .eventail: 4
         case .coeur: 4
         case .deceptions: 0

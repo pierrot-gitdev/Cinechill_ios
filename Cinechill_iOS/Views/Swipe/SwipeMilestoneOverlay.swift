@@ -159,7 +159,7 @@ struct SwipeGoalMilestoneOverlay: View {
     }
 
     /// Les paliers d'une cible : le quart, la moitié, les trois quarts et le
-    /// dernier dixième. Proportionnels, pour que la Porte des séries (15) en
+    /// dernier dixième. Proportionnels, pour que la Porte des séries (10) en
     /// ait autant que celle des films (100).
     static func steps(for target: Int) -> [Int] {
         let raw = [0.25, 0.5, 0.75, 0.9].map { Int((Double(target) * $0).rounded()) }
