@@ -6,7 +6,7 @@
 #if DEBUG
 import Foundation
 
-/// Des données de test pour la recherche, les profils à suivre et le départ
+/// Des données de test pour la recherche, les artistes, les profils à suivre et le départ
 /// de CinéMatch, en Debug seulement.
 ///
 /// Pas d'interrupteur à l'écran : on le pose dans le schéma Xcode, en argument
@@ -306,6 +306,99 @@ nonisolated enum DebugFixtures {
             profile: profile("debug-6", "soren.k", "Søren Lindqvist", seen: 1203),
             followsYou: false, mutualCount: 1, mutualName: "Léa", commonCount: 0
         ),
+    ]
+
+    // MARK: - Les artistes
+
+    /// Le hall. Le pire cas : un nom interminable, un mot de quatorze lettres,
+    /// personne en photo, une filmographie de 173 films, une autre d'un seul,
+    /// et quelqu'un dont rien ne compte.
+    static var hall: [HallEntry]? {
+        switch mode {
+        case nil: nil
+        case .empty: []
+        case .worst: worstArtists.enumerated().map { index, artist in
+            HallEntry(
+                artist: artist,
+                hasGoldFrame: index == 1,
+                titles: (0 ..< [173, 1, 12, 0, 26, 7, 3][index % 7]).map {
+                    CountedTitle(mediaType: $0 % 5 == 4 ? .tv : .movie, tmdbId: 900_000 + index * 1000 + $0, seasons: $0 % 5 == 4 ? 4 : 0)
+                },
+                releases: index < 2 ? [
+                    ArtistRelease(item: upcoming(index), inTheaters: index == 0, isOut: false),
+                ] : []
+            )
+        }
+        }
+    }
+
+    static var artistSuggestions: [ArtistSuggestion]? {
+        switch mode {
+        case nil: nil
+        case .empty: []
+        case .worst: worstArtists.suffix(2).map { artist in
+            ArtistSuggestion(
+                artist: HallArtist(
+                    id: artist.id + 100, name: artist.name, profilePath: nil, role: artist.role, isWoman: artist.isWoman
+                ),
+                titles: [CountedTitle(mediaType: .movie, tmdbId: 27_022, seasons: 0)]
+            )
+        }
+        }
+    }
+
+    static func artists(matching query: String) -> [ArtistResult]? {
+        switch mode {
+        case nil: return nil
+        case .empty: return []
+        case .worst:
+            let needle = SocialStore.normalize(query)
+            return worstArtists.filter { SocialStore.normalize($0.name).contains(needle) }.map {
+                ArtistResult(artist: $0, popularity: 1, knownFor: Array(worstTitles.prefix(3)))
+            }
+        }
+    }
+
+    /// Le vide : quelqu'un dont TMDB ne sait rien.
+    static func artistPage(_ person: CastPerson) -> ArtistPage? {
+        let artist = worstArtists.first { $0.id == person.id }
+            ?? HallArtist(id: person.id, name: person.name, profilePath: person.profilePath, role: .actor, isWoman: true)
+        switch mode {
+        case nil: return nil
+        case .empty: return ArtistPage(artist: artist, credits: [])
+        case .worst:
+            let role = "Le professeur Maximilian von Hohenstaufen (jeune)"
+            let credits = worstTitles.enumerated().map { index, item in
+                ArtistCredit(
+                    item: item, character: index % 2 == 0 ? role : nil,
+                    standing: index == 4 ? .other : .counted,
+                    hasFrenchDate: true, inTheaters: true, seasons: item.seasonCount ?? 0
+                )
+            }
+            return ArtistPage(artist: artist, credits: [
+                ArtistCredit(item: upcoming(0), character: nil, standing: .upcoming,
+                             hasFrenchDate: false, inTheaters: true, seasons: 0),
+            ] + credits)
+        }
+    }
+
+    private static func upcoming(_ index: Int) -> MediaItem {
+        MediaItem(
+            tmdbId: 999_100 + index, mediaType: .movie,
+            title: "Le Très Long Voyage de retour des enfants de la montagne, deuxième partie",
+            posterPath: nil, overview: nil, voteAverage: nil, voteCount: nil, genreIds: [],
+            releaseDate: index == 0 ? "2027-12-15" : "2028-01-05"
+        )
+    }
+
+    private static let worstArtists: [HallArtist] = [
+        HallArtist(id: 990_001, name: "Marie-Élisabeth de La Rochefoucauld-Montbéliard", profilePath: nil, role: .actor, isWoman: true),
+        HallArtist(id: 990_002, name: "Arnold Schwarzenegger", profilePath: nil, role: .actor, isWoman: false),
+        HallArtist(id: 990_003, name: "Nguyễn Trãi", profilePath: nil, role: .director, isWoman: false),
+        HallArtist(id: 990_004, name: "M", profilePath: nil, role: .director, isWoman: true),
+        HallArtist(id: 990_005, name: "Apichatpong Weerasethakul", profilePath: nil, role: .director, isWoman: false),
+        HallArtist(id: 990_006, name: "Ari Aster", profilePath: nil, role: .director, isWoman: false),
+        HallArtist(id: 990_007, name: "Léa Seydoux", profilePath: nil, role: .actor, isWoman: true),
     ]
 
     private static func title(

@@ -63,8 +63,6 @@ final class CineMatchViewModel {
     /// les styles de l'autre.
     private var styleCache: [MediaFormat: StyleCacheEntry] = [:]
     private(set) var isLoadingStyles = false
-    /// L'accueil prépare les styles en silence (`prepareStyles`).
-    private var isPreparingStyles = false
     /// Le style touché, le temps que ses films arrivent : sa tuile le dit.
     private(set) var pendingStyle: CineMatchStyle?
     /// Le style des films de départ affichés. `nil` après « Peu importe ».
@@ -262,18 +260,6 @@ final class CineMatchViewModel {
         pendingFiveExposure = []
         referenceSearch.reset()
         step = .home
-    }
-
-    /// L'accueil prépare l'écran des styles pendant qu'on le regarde :
-    /// « Trouver mon film » s'ouvre alors sans attente. Un échec ici ne se
-    /// montre pas ; l'écran des styles réessaiera, et lui le dira.
-    func prepareStyles() async {
-        guard step == .home, !stylesAreFresh, !isPreparingStyles else { return }
-        let format = format
-        isPreparingStyles = true
-        defer { isPreparingStyles = false }
-        guard let tiles = try? await client.styles(format: format, evening: nil) else { return }
-        styleCache[format] = StyleCacheEntry(tiles: tiles, loadedAt: .now)
     }
 
     /// Accueil → l'écran des styles. Repart d'une séance vierge.

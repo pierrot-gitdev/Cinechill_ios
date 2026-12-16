@@ -29,11 +29,17 @@ nonisolated struct SeededRow: Sendable, Equatable {
 }
 
 protocol HomeRowsFetching: Sendable {
-    func fetchHomeRows() async throws -> HomeRows
+    /// - Parameter force: ignore les rangées gardées (tirer pour rafraîchir).
+    func fetchHomeRows(force: Bool) async throws -> HomeRows
 }
 
 nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
-    func fetchHomeRows() async throws -> HomeRows {
+    /// Les rangées se gardent trois heures d'une ouverture à l'autre : elles
+    /// suivent la journée, et le serveur relit toute la galerie pour les
+    /// composer. Une app rouverte dans l'heure redemandait la même réponse.
+    private static let cache = DiskCache(name: "home_rows", defaultTTL: 3 * 3600)
+
+    func fetchHomeRows(force: Bool) async throws -> HomeRows {
         guard BackendConfiguration.baseURL != nil else {
             throw HomeRowsClientError.missingBaseURL
         }
@@ -42,6 +48,12 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
         }
         guard let user = Auth.auth().currentUser else {
             throw HomeRowsClientError.notAuthenticated
+        }
+        let language = AppLanguage.current.tmdbTag
+        let key = "\(user.uid)|\(language)"
+        if !force, let kept = await Self.cache.read(for: key), !kept.isExpired,
+           let rows = try? Self.rows(from: kept.data) {
+            return rows
         }
         let token = try await user.getIDToken()
 
@@ -71,6 +83,12 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
             throw HomeRowsClientError.httpStatus(code: code)
         }
 
+        let rows = try Self.rows(from: data)
+        await Self.cache.store(data, for: key)
+        return rows
+    }
+
+    @MainActor private static func rows(from data: Data) throws -> HomeRows {
         let decoded = try JSONDecoder().decode(HomeRowsResponseDTO.self, from: data)
         return HomeRows(
             inTheaters: decoded.inTheaters.map(\.mediaItem),

@@ -30,7 +30,7 @@ struct BadgeGalleryView: View {
                             title: String(localized: "On n'a pas pu charger tes badges", bundle: .app),
                             message: String(localized: "Vérifie ta connexion, puis réessaie.", bundle: .app),
                             actionTitle: String(localized: "Réessayer", bundle: .app),
-                            action: { Task { await model.refresh() } }
+                            action: { Task { await model.refreshIfNeeded(libraryStore.badgeFacts) } }
                         )
                         .padding(.top, 56)
                         .padding(.horizontal, Metrics.margin)
@@ -69,7 +69,7 @@ struct BadgeGalleryView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task { await model.refresh() }
+        .task { await model.refreshIfNeeded(libraryStore.badgeFacts) }
         .sheet(item: $selected) { badge in
             BadgeDetailView(
                 badge: badge,

@@ -304,9 +304,11 @@ struct DetailSynopsis: View {
 }
 
 /// Le casting, dans le dessin de la fiche film. Un portrait s'ouvre sur la
-/// filmographie de l'acteur, dans une feuille par-dessus la fiche.
+/// page de l'artiste, par-dessus la fiche.
 struct DetailCast: View {
     let cast: [TMDBDetailCastMember]
+    /// En tête de la rangée : sa page s'ouvre comme celle d'un acteur.
+    var directors: [TMDBDetailCastMember] = []
 
     @EnvironmentObject private var libraryStore: LibraryStore
     @EnvironmentObject private var socialStore: SocialStore
@@ -314,23 +316,26 @@ struct DetailCast: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailSectionHeader(title: String(localized: "Casting", bundle: .app))
+            DetailSectionHeader(title: title)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 14) {
                     // Par position : un même acteur peut tenir plusieurs rôles.
-                    ForEach(Array(cast.enumerated()), id: \.offset) { _, member in
+                    ForEach(Array((directors + cast).enumerated()), id: \.offset) { index, member in
+                        let role = index < directors.count
+                            ? String(localized: "Réalisation", bundle: .app)
+                            : member.character
                         if let id = member.id {
                             Button {
                                 openedPerson = CastPerson(id: id, name: member.name, profilePath: member.profilePath)
                             } label: {
-                                portrait(member)
+                                portrait(member, role: role)
                             }
                             .buttonStyle(PressableScaleStyle(scale: 0.96))
                             .accessibilityElement(children: .combine)
                             .accessibilityHint(String(localized: "Affiche ses films et ses séries", bundle: .app))
                         } else {
-                            portrait(member)
+                            portrait(member, role: role)
                         }
                     }
                 }
@@ -346,7 +351,14 @@ struct DetailCast: View {
         }
     }
 
-    private func portrait(_ member: TMDBDetailCastMember) -> some View {
+    private var title: String {
+        if directors.isEmpty { return String(localized: "Casting", bundle: .app) }
+        return cast.isEmpty
+            ? String(localized: "Réalisation", bundle: .app)
+            : String(localized: "Réalisation et casting", bundle: .app)
+    }
+
+    private func portrait(_ member: TMDBDetailCastMember, role: String?) -> some View {
         VStack(spacing: 8) {
             Group {
                 if let url = member.profileURL {
@@ -366,8 +378,8 @@ struct DetailCast: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
 
-                if let character = member.character, !character.isEmpty {
-                    Text(character)
+                if let role, !role.isEmpty {
+                    Text(verbatim: role)
                         .planFont(9.5)
                         .foregroundStyle(Ink.ink2)
                         .multilineTextAlignment(.center)

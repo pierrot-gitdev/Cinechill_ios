@@ -399,6 +399,7 @@ final class SwipeDeckViewModel {
             sentSeen = Array((sentSeen + [held]).suffix(30))
             if held.isJudged { sentJudgedIDs.insert(held.card.mediaItem.id) }
         }
+        BadgesViewModel.noteDecision()
         Task { await queue.enqueue(held) }
     }
 

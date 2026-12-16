@@ -86,6 +86,8 @@ nonisolated struct PublicProfileDetail: Hashable, Sendable {
     let posters: [PublicPoster]
     /// `nil` tant que le serveur n'a pas toutes les durées.
     var watchTime: WatchTime?
+    /// Les acteurs et les réalisateurs de son hall of fame, sans chiffres.
+    var hallOfFame: [CastPerson] = []
 }
 
 extension PublicProfile {

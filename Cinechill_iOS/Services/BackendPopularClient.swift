@@ -32,10 +32,37 @@ enum BackendPopularClientError: LocalizedError {
 protocol HomeMetadataFetching: Sendable {
     func movieGenres() async throws -> [TMDBGenre]
     func movieProviders() async throws -> [TMDBWatchProvider]
+    /// L'affiche qui illustre chaque genre, par identifiant de genre.
+    func genreCovers() async throws -> [Int: String]
+}
+
+/// Les lectures en route, partagées par toutes les instances du client.
+///
+/// L'accueil et `MediaCatalog` demandent les genres et les plateformes au même
+/// instant, chacun avec son client : le cache du disque n'avait pas encore la
+/// réponse, et la requête partait deux fois à chaque ouverture.
+private actor InFlightReads {
+    static let shared = InFlightReads()
+
+    private var tasks: [String: Task<Data, any Error>] = [:]
+
+    func data(for key: String, load: @escaping @Sendable () async throws -> Data) async throws -> Data {
+        if let running = tasks[key] { return try await running.value }
+        // Une tâche à part : un écran qui se ferme n'annule pas la lecture
+        // qu'un autre attend.
+        let task = Task { try await load() }
+        tasks[key] = task
+        defer { tasks[key] = nil }
+        return try await task.value
+    }
 }
 
 struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable {
     private let cache: DiskCache
+
+    /// Les genres, les plateformes et les couvertures bougent quelques fois par
+    /// an : les redemander toutes les six heures n'apprenait rien.
+    private static let referenceTTL: TimeInterval = 7 * 24 * 3600
 
     // Le suffixe de version isole ce cache de celui d'avant le correctif du
     // filtre plateformes (location/achat exclus) : sans lui, les réponses déjà
@@ -67,7 +94,7 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         guard let url = APIEndpoints.movieGenres() else {
             throw BackendPopularClientError.invalidURL
         }
-        let response = try await fetch(TMDBGenresResponse.self, from: url)
+        let response = try await fetch(TMDBGenresResponse.self, from: url, ttl: Self.referenceTTL)
         return response.genres.sorted(by: { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
     }
 
@@ -75,7 +102,7 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         guard let url = APIEndpoints.movieProviders() else {
             throw BackendPopularClientError.invalidURL
         }
-        let response = try await fetch(TMDBWatchProvidersResponse.self, from: url)
+        let response = try await fetch(TMDBWatchProvidersResponse.self, from: url, ttl: Self.referenceTTL)
         return response.results.sorted { lhs, rhs in
             let leftPriority = lhs.displayPriority ?? Int.max
             let rightPriority = rhs.displayPriority ?? Int.max
@@ -86,7 +113,18 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         }
     }
 
-    private func fetch<T: Decodable>(_ type: T.Type, from url: URL) async throws -> T {
+    func genreCovers() async throws -> [Int: String] {
+        guard let url = APIEndpoints.genreCovers() else {
+            throw BackendPopularClientError.invalidURL
+        }
+        let response = try await fetch(GenreCoversResponse.self, from: url, ttl: Self.referenceTTL)
+        return Dictionary(
+            response.covers.compactMap { key, path in Int(key).map { ($0, path) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    private func fetch<T: Decodable>(_ type: T.Type, from url: URL, ttl: TimeInterval? = nil) async throws -> T {
         // La langue voyage dans un en-tête, pas dans l'URL : sans elle dans
         // la clé, le cache resservirait les genres français à qui vient de
         // passer l'app en anglais.
@@ -98,8 +136,11 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         }
 
         do {
-            let data = try await networkFetch(from: url)
-            await cache.store(data, for: key)
+            let data = try await InFlightReads.shared.data(for: key) {
+                let data = try await networkFetch(from: url)
+                await cache.store(data, for: key, ttl: ttl)
+                return data
+            }
             return try decode(T.self, from: data, url: url)
         } catch {
             if let stale = await cache.read(for: key),

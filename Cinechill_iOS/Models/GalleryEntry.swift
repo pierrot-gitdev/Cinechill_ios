@@ -24,6 +24,11 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
     /// connaît pas. `nil` : pas encore demandée. Sur une saison, seule sa
     /// présence compte, les épisodes disent la durée.
     let runtime: Int?
+    /// Le réalisateur et la saga d'un film, quand le serveur les a écrits. Ils
+    /// ne servent qu'à savoir si un badge a pu tomber (voir `BadgeTally`).
+    let director: String?
+    let collectionId: Int?
+    let collectionTotal: Int?
 
     var isLoved: Bool { lovedAt != nil }
 
@@ -45,7 +50,10 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         lovedAt: Date? = nil,
         dislikedAt: Date? = nil,
         seasonFacts: SeasonFacts? = nil,
-        runtime: Int? = nil
+        runtime: Int? = nil,
+        director: String? = nil,
+        collectionId: Int? = nil,
+        collectionTotal: Int? = nil
     ) {
         self.id = id
         self.tmdbId = tmdbId
@@ -61,6 +69,9 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         self.dislikedAt = dislikedAt
         self.seasonFacts = seasonFacts
         self.runtime = runtime
+        self.director = director
+        self.collectionId = collectionId
+        self.collectionTotal = collectionTotal
     }
 
     init(item: MediaItem, addedAt: Date = .now) {
@@ -78,6 +89,9 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         self.dislikedAt = nil
         self.seasonFacts = item.season.map { SeasonFacts(season: $0) }
         self.runtime = nil
+        self.director = nil
+        self.collectionId = nil
+        self.collectionTotal = nil
     }
 
     var mediaItem: MediaItem {

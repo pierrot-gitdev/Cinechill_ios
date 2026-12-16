@@ -31,6 +31,8 @@ struct FilmDetailView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
 
+    /// L'artiste du hall dont on ouvre la page depuis la fiche.
+    @State private var openedArtist: CastPerson?
     @State private var detail: TMDBDetailResponse?
     @State private var loading = true
     @State private var errorMessage: String?
@@ -130,9 +132,6 @@ struct FilmDetailView: View {
                 .environmentObject(libraryStore)
         }
         .task { await loadDetail() }
-        // Ouvrir une fiche est le meilleur signe qu'un « Vu » approche. Le réveil de
-        // l'ouverture a pu expirer depuis, et le magasin sait s'il est encore valable.
-        .task { await libraryStore.warmUpStatusEndpoint() }
         .task(id: outcome) {
             guard outcome != nil else { return }
             try? await Task.sleep(for: .seconds(3))
@@ -182,6 +181,10 @@ struct FilmDetailView: View {
                     remark(connection)
                 }
 
+                if let hallEntry = HallOfFameStore.shared.entry(for: displayItem) {
+                    hallLine(hallEntry)
+                }
+
                 if let entry = libraryStore.watchlistEntry(for: displayItem) {
                     DetailSocialSourceLink(entry: entry)
                 }
@@ -189,8 +192,10 @@ struct FilmDetailView: View {
                 watchSection
                 synopsisSection
 
-                if let cast = detail?.credits?.cast, !cast.isEmpty {
-                    DetailCast(cast: cast)
+                let cast = detail?.credits?.cast ?? []
+                let directors = detail?.credits?.directors ?? []
+                if !cast.isEmpty || !directors.isEmpty {
+                    DetailCast(cast: cast, directors: directors)
                 }
             }
             .padding(.bottom, 32)
@@ -314,7 +319,10 @@ struct FilmDetailView: View {
         if let genres = detail?.genreNames, !genres.isEmpty {
             parts.append(genres.prefix(2).joined(separator: ", "))
         }
-        if let director = detail?.director, !director.isEmpty { parts.append(director) }
+        // Avec son portrait dans la rangée du bas, il n'est pas écrit deux fois.
+        if detail?.credits?.directors?.isEmpty ?? true, let director = detail?.director, !director.isEmpty {
+            parts.append(director)
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -323,6 +331,40 @@ struct FilmDetailView: View {
         // Le nombre passe en `%@`, formaté : le catalogue ne peut pas en tirer le pluriel.
         if count == 1 { return String(localized: "/ 10 · 1 vote", bundle: .app) }
         return String(localized: "/ 10 · \(count.formatted(.number.grouping(.automatic))) votes", bundle: .app)
+    }
+
+    // MARK: - Le hall of fame
+
+    /// Le film est de quelqu'un du hall : qui, et où l'on en est.
+    private func hallLine(_ entry: HallEntry) -> some View {
+        Button { openedArtist = CastPerson(entry.artist) } label: {
+            HStack(spacing: 12) {
+                HallPortrait(entry.artist, hasGoldFrame: entry.hasGoldFrame)
+                    .frame(width: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.artist.credit)
+                        .planFont(14, weight: .medium)
+                        .foregroundStyle(Ink.ink)
+                    Text(verbatim: ArtistProgress(entry.titles, in: libraryStore.galleryIDs).text)
+                        .planFont(12)
+                        .monospacedDigit()
+                        .foregroundStyle(Ink.ink2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.98))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(String(localized: "Affiche ses films et ses séries", bundle: .app))
+        .padding(.horizontal, Metrics.margin)
+        .padding(.top, 20)
+        .fullScreenCover(item: $openedArtist) { person in
+            PersonSheet(person: person)
+                .environmentObject(libraryStore)
+                .environmentObject(socialStore)
+        }
     }
 
     // MARK: - La remarque

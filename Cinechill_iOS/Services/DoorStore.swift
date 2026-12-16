@@ -79,34 +79,95 @@ final class DoorStore {
     }
 
     private var isRefreshing = false
-    private var isBootstrapping = false
-    private var didBootstrap = false
+
+    /// Ce que la bibliothèque dit des deux Portes en ce moment. `nil` tant que
+    /// la galerie n'est pas arrivée.
+    private var facts: DoorFacts?
+    /// Les étapes que la galerie remplissait à la dernière mesure. `nil` : le
+    /// serveur n'a encore jamais raconté cette Porte sur ce téléphone.
+    private var measuredSteps: [Bool]?
+    private var measuredDislikes: Int?
+    private var lastMeasuredAt: Date?
+    /// La dernière mesure a échoué : la suivante part sans condition.
+    private var needsRetry = false
+
+    /// Au-delà, une Porte qu'on a sous les yeux se remesure : une planche a pu
+    /// être remplie sur un autre appareil.
+    private static let freshness: TimeInterval = 3600
 
     init(client: any RecommendationFetching = BackendRecommendationClient()) {
         self.client = client
-        self.door = DoorState.cached ?? .initial
-        self.seriesDoor = DoorState.cachedSeries ?? .initialSeries
+        let cached = DoorState.cached
+        let cachedSeries = DoorState.cachedSeries
+        self.door = cached ?? .initial
+        self.seriesDoor = cachedSeries ?? .initialSeries
+        if let cached, let cachedSeries {
+            measuredSteps = DoorFacts.countedKeys.map { cached.artifact($0)?.done == true }
+                + DoorFacts.countedKeys.map { cachedSeries.artifact($0)?.done == true }
+        }
     }
 
-    /// La première mesure, une fois par ouverture de l'app, posée en silence :
-    /// ce qui s'est gagné pendant que l'app était fermée (sur un autre
-    /// appareil, ou avant une mise à jour) est un dû, pas un exploit. Tant
-    /// qu'elle n'a pas répondu, `refresh()` n'annonce rien.
-    func bootstrap() async {
-        guard !didBootstrap else { return }
-        didBootstrap = true
-        isBootstrapping = true
-        defer { isBootstrapping = false }
-
-        await measure(announcing: false)
+    /// La bibliothèque est arrivée, ou vient de bouger.
+    ///
+    /// Les films, les genres et les cœurs se comptent sur le téléphone, qui
+    /// tient la même galerie que le serveur. Celui-ci n'est appelé que
+    /// lorsqu'une étape change d'état : il relit toute la galerie pour répondre,
+    /// et le faisait à chaque film rangé, Porte ouverte depuis longtemps ou non.
+    ///
+    /// Le premier passage de la session se fait en silence : ce qui s'est gagné
+    /// pendant que l'app était fermée est un dû, pas un exploit.
+    func libraryChanged(_ gallery: [GalleryEntry]) async {
+        let fresh = DoorFacts(gallery)
+        let isFirst = facts == nil
+        facts = fresh
+        show(fresh)
+        guard needsMeasure(fresh) else {
+            if measuredDislikes == nil { measuredDislikes = fresh.dislikes }
+            return
+        }
+        await measure(announcing: !isFirst)
     }
 
     /// Remesure la porte. Ne lève jamais : une porte qu'on n'a pas pu remesurer
     /// reste celle qu'on connaissait, ce qui vaut mieux qu'un écran vide.
+    ///
+    /// À appeler quand le serveur vient d'apprendre ce que la galerie ne dit
+    /// pas : une page de déceptions.
     func refresh() async {
-        // Rien ne s'annonce tant que l'existant n'a pas fini de remonter.
-        guard !isBootstrapping else { return }
+        // Rien ne s'annonce tant que la bibliothèque n'est pas là.
+        guard facts != nil else { return }
         await measure(announcing: true)
+    }
+
+    /// La Porte est à l'écran : une mesure par heure au plus.
+    func refreshIfStale() async {
+        if let lastMeasuredAt, !needsRetry, Date.now.timeIntervalSince(lastMeasuredAt) < Self.freshness { return }
+        await refresh()
+    }
+
+    private func needsMeasure(_ facts: DoorFacts) -> Bool {
+        guard let measuredSteps, !needsRetry else { return true }
+        if steps(facts) != measuredSteps { return true }
+        // Un « Pas aimé » compte comme un film passé en revue, et seul le
+        // serveur tient ce compte-là.
+        guard door.artifact(.deceptions)?.done != true, let measuredDislikes else { return false }
+        return facts.dislikes != measuredDislikes
+    }
+
+    private func steps(_ facts: DoorFacts) -> [Bool] {
+        func reached(_ counts: [DoorArtifactKey: Int], _ state: DoorState) -> [Bool] {
+            DoorFacts.countedKeys.map { key in
+                (counts[key] ?? 0) >= (state.artifact(key)?.target ?? .max)
+            }
+        }
+        return reached(facts.films, door) + reached(facts.series, seriesDoor)
+    }
+
+    private func show(_ facts: DoorFacts) {
+        let films = door.counting(facts.films)
+        if films != door { door = films }
+        let series = seriesDoor.counting(facts.series)
+        if series != seriesDoor { seriesDoor = series }
     }
 
     /// Une mesure demandée pendant qu'une autre tourne : elle repart à la fin,
@@ -128,8 +189,16 @@ final class DoorStore {
             }
         }
 
+        // Ce que la galerie disait au départ de la demande : si elle bouge
+        // pendant l'attente, la comparaison suivante le verra.
+        let asked = facts
         guard let reading = try? await client.fetchDoors(),
-              let fresh = reading.door else { return }
+              let fresh = reading.door else {
+            needsRetry = true
+            return
+        }
+        needsRetry = false
+        lastMeasuredAt = .now
         door = fresh
         DoorState.cache(fresh)
         if let freshSeries = reading.seriesDoor {
@@ -137,6 +206,11 @@ final class DoorStore {
             DoorState.cache(freshSeries)
         }
         hasMeasured = true
+        if let asked {
+            // Sur les seuils que le serveur vient de donner.
+            measuredSteps = steps(asked)
+            measuredDislikes = asked.dislikes
+        }
 
         guard announcing else {
             sealBaseline()
@@ -196,5 +270,32 @@ final class DoorStore {
         seen.insert(fresh.rawValue)
         defaults.set(seen.sorted().joined(separator: ","), forKey: storageKey)
         return fresh
+    }
+}
+
+/// Ce que la galerie dit des étapes qu'elle suffit à compter. Les mêmes comptes
+/// que `doorStateFrom` et `seriesDoorStateFrom`, côté serveur.
+private struct DoorFacts {
+    static let countedKeys: [DoorArtifactKey] = [.memoire, .eventail, .coeur]
+
+    let films: [DoorArtifactKey: Int]
+    let series: [DoorArtifactKey: Int]
+    let dislikes: Int
+
+    init(_ gallery: [GalleryEntry]) {
+        let movies = gallery.filter { $0.mediaType == .movie }
+        let seasons = gallery.filter { $0.mediaType == .tv }
+        films = [
+            .memoire: movies.count,
+            .eventail: Set(movies.flatMap(\.genreIds)).count,
+            .coeur: movies.count(where: \.isLoved),
+        ]
+        series = [
+            // Des séries, pas des saisons.
+            .memoire: Set(seasons.map(\.tmdbId)).count,
+            .eventail: Set(seasons.flatMap(\.genreIds)).count,
+            .coeur: seasons.count(where: \.isLoved),
+        ]
+        dislikes = movies.count(where: \.isDisliked)
     }
 }

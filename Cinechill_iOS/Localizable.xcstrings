@@ -1654,6 +1654,22 @@
         }
       }
     },
+    "1 film vu sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of %lld movies watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 film vu sur %lld"
+          }
+        }
+      }
+    },
     "1 h 30" : {
       "localizations" : {
         "en" : {
@@ -1714,6 +1730,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 série remplacée."
+          }
+        }
+      }
+    },
+    "1 titre vu sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of %lld titles watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 titre vu sur %lld"
           }
         }
       }
@@ -2018,6 +2050,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "500 films triés dans Découvrir."
+          }
+        }
+      }
+    },
+    "%@, dans ton hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in your hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, dans ton hall of fame"
+          }
+        }
+      }
+    },
+    "%@ entre dans ton hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ joins your hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ entre dans ton hall of fame"
+          }
+        }
+      }
+    },
+    "%@ pour %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pour %2$@"
           }
         }
       }
@@ -2790,6 +2870,38 @@
         }
       }
     },
+    "Acteur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acteur"
+          }
+        }
+      }
+    },
+    "Acteurs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actors"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acteurs"
+          }
+        }
+      }
+    },
     "Action" : {
       "localizations" : {
         "en" : {
@@ -2850,6 +2962,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer les notifications"
+          }
+        }
+      }
+    },
+    "Actrice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actress"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actrice"
           }
         }
       }
@@ -3046,6 +3174,22 @@
         }
       }
     },
+    "Ajoute les acteurs et les réalisateurs que tu préfères. On te dira quand leur prochain film sort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your favorite actors and directors. We'll tell you when their next movie comes out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute les acteurs et les réalisateurs que tu préfères. On te dira quand leur prochain film sort."
+          }
+        }
+      }
+    },
     "Ajoute les films que tu as vus pour pouvoir les recommander." : {
       "localizations" : {
         "en" : {
@@ -3142,6 +3286,22 @@
         }
       }
     },
+    "Ajouter %@ à ton hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add %@ to your hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter %@ à ton hall of fame"
+          }
+        }
+      }
+    },
     "Ajouter à À voir" : {
       "localizations" : {
         "en" : {
@@ -3154,6 +3314,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à À voir"
+          }
+        }
+      }
+    },
+    "Ajouter à mon hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to my hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à mon hall of fame"
           }
         }
       }
@@ -3202,6 +3378,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter des films 60 jours d'affilée."
+          }
+        }
+      }
+    },
+    "Ajouter un acteur ou un réalisateur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an actor or director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un acteur ou un réalisateur"
           }
         }
       }
@@ -3350,6 +3542,38 @@
         }
       }
     },
+    "Artistes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artists"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artistes"
+          }
+        }
+      }
+    },
+    "Au cinéma aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In theaters today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au cinéma aujourd'hui"
+          }
+        }
+      }
+    },
     "Au cinéma en ce moment" : {
       "localizations" : {
         "en" : {
@@ -3362,6 +3586,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Au cinéma en ce moment"
+          }
+        }
+      }
+    },
+    "Au cinéma le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In theaters %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au cinéma le %@"
           }
         }
       }
@@ -3426,6 +3666,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun"
+          }
+        }
+      }
+    },
+    "Aucun acteur pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No actors yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun acteur pour l'instant."
           }
         }
       }
@@ -3782,22 +4038,6 @@
         }
       }
     },
-    "Aucun rôle trouvé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No roles found"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun rôle trouvé"
-          }
-        }
-      }
-    },
     "Aucun style à proposer" : {
       "localizations" : {
         "en" : {
@@ -3958,6 +4198,22 @@
         }
       }
     },
+    "Aucun film vu sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of %lld movies watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun film vu sur %lld"
+          }
+        }
+      }
+    },
     "Aucun pays à ce nom." : {
       "localizations" : {
         "en" : {
@@ -3974,6 +4230,22 @@
         }
       }
     },
+    "Aucun réalisateur pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No directors yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun réalisateur pour l'instant."
+          }
+        }
+      }
+    },
     "Aucun résultat pour « %@ » avec ces filtres" : {
       "localizations" : {
         "en" : {
@@ -3986,6 +4258,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun résultat pour « %@ » avec ces filtres"
+          }
+        }
+      }
+    },
+    "Aucun titre vu sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of %lld titles watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun titre vu sur %lld"
           }
         }
       }
@@ -4070,6 +4358,22 @@
         }
       }
     },
+    "Autres titres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other titles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres titres"
+          }
+        }
+      }
+    },
     "Avant 1950" : {
       "localizations" : {
         "en" : {
@@ -4098,6 +4402,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avant ton premier CinéMatch"
+          }
+        }
+      }
+    },
+    "Avec %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec %@"
           }
         }
       }
@@ -4982,6 +5302,22 @@
         }
       }
     },
+    "Cherche un acteur ou un réalisateur. On te dira quand son prochain film sort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for an actor or director. We'll tell you when their next movie comes out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cherche un acteur ou un réalisateur. On te dira quand son prochain film sort."
+          }
+        }
+      }
+    },
     "Cherche un film, on t'en trouve cinq qui lui ressemblent." : {
       "localizations" : {
         "en" : {
@@ -5074,6 +5410,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chercher le film"
+          }
+        }
+      }
+    },
+    "Chercher quelqu'un" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find someone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher quelqu'un"
+          }
+        }
+      }
+    },
+    "Chercher un acteur ou un réalisateur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for an actor or director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher un acteur ou un réalisateur"
           }
         }
       }
@@ -6166,6 +6534,22 @@
         }
       }
     },
+    "D'%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'%@"
+          }
+        }
+      }
+    },
     "D'abord, on doit connaître tes goûts." : {
       "localizations" : {
         "en" : {
@@ -6214,6 +6598,22 @@
         }
       }
     },
+    "Dans le hall" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the hall"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le hall"
+          }
+        }
+      }
+    },
     "Dans le même style" : {
       "localizations" : {
         "en" : {
@@ -6226,6 +6626,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans le même style"
+          }
+        }
+      }
+    },
+    "Dans mon hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In my hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans mon hall of fame"
           }
         }
       }
@@ -6334,6 +6750,22 @@
         }
       }
     },
+    "Date inconnue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date unknown"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date inconnue"
+          }
+        }
+      }
+    },
     "De" : {
       "localizations" : {
         "en" : {
@@ -6346,6 +6778,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De"
+          }
+        }
+      }
+    },
+    "De %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %@"
           }
         }
       }
@@ -6846,6 +7294,22 @@
         }
       }
     },
+    "Documentaires, courts métrages et petits rôles. Ils ne comptent pas dans le total." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentaries, shorts and small parts. They don't count toward the total."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentaires, courts métrages et petits rôles. Ils ne comptent pas dans le total."
+          }
+        }
+      }
+    },
     "Données de films fournies par TMDB" : {
       "localizations" : {
         "en" : {
@@ -7310,6 +7774,38 @@
         }
       }
     },
+    "En streaming aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming today"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En streaming aujourd'hui"
+          }
+        }
+      }
+    },
+    "En streaming le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En streaming le %@"
+          }
+        }
+      }
+    },
     "Encore %lld films et CinéMatch s'ouvre. Il te proposera le film de ce soir, d'après tes goûts." : {
       "localizations" : {
         "en" : {
@@ -7406,6 +7902,22 @@
         }
       }
     },
+    "Encore 1 film pour tous les voir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more movie and you've seen them all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 film pour tous les voir."
+          }
+        }
+      }
+    },
     "Encore 1 série et CinéMatch des séries s'ouvre." : {
       "localizations" : {
         "en" : {
@@ -7418,6 +7930,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encore 1 série et CinéMatch des séries s'ouvre."
+          }
+        }
+      }
+    },
+    "Encore 1 titre pour tous les voir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more title and you've seen them all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 titre pour tous les voir."
+          }
+        }
+      }
+    },
+    "Encore %lld films pour tous les voir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more movies and you've seen them all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld films pour tous les voir."
+          }
+        }
+      }
+    },
+    "Encore %lld titres pour tous les voir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more titles and you've seen them all."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld titres pour tous les voir."
           }
         }
       }
@@ -7726,22 +8286,6 @@
         }
       }
     },
-    "Erreur réseau TMDB (HTTP %lld)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB network error (HTTP %lld)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erreur réseau TMDB (HTTP %lld)."
-          }
-        }
-      }
-    },
     "Erreur serveur (HTTP %lld)." : {
       "localizations" : {
         "en" : {
@@ -8046,6 +8590,22 @@
         }
       }
     },
+    "Film, série, acteur, réalisateur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movie, series, actor, director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film, série, acteur, réalisateur"
+          }
+        }
+      }
+    },
     "Film suivant" : {
       "localizations" : {
         "en" : {
@@ -8154,22 +8714,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films vus"
-          }
-        }
-      }
-    },
-    "Films, séries, profils" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movies, series, profiles"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Films, séries, profils"
           }
         }
       }
@@ -8954,22 +9498,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de lire la réponse CinéMatch. %@"
-          }
-        }
-      }
-    },
-    "Impossible de lire la réponse TMDB." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't read the TMDB response."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de lire la réponse TMDB."
           }
         }
       }
@@ -10398,6 +10926,54 @@
         }
       }
     },
+    "%lld films vus sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld movies watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld films vus sur %2$lld"
+          }
+        }
+      }
+    },
+    "%lld saisons vues sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld seasons watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld saisons vues sur %2$lld"
+          }
+        }
+      }
+    },
+    "%lld titres vus sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld titles watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld titres vus sur %2$lld"
+          }
+        }
+      }
+    },
     "Longueur" : {
       "localizations" : {
         "en" : {
@@ -10698,6 +11274,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moins de 6"
+          }
+        }
+      }
+    },
+    "Mon hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon hall of fame"
           }
         }
       }
@@ -11050,6 +11642,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau badge débloqué : %@, %@. %@"
+          }
+        }
+      }
+    },
+    "Nouveau film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New movie"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau film"
           }
         }
       }
@@ -11678,6 +12286,22 @@
         }
       }
     },
+    "On n'a pas pu charger ton hall of fame." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load your hall of fame."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu charger ton hall of fame."
+          }
+        }
+      }
+    },
     "On n'a pas pu enregistrer ta réponse. Réessaie." : {
       "localizations" : {
         "en" : {
@@ -11806,22 +12430,6 @@
         }
       }
     },
-    "On n'a pas réussi à charger ses films." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We couldn't load their movies."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On n'a pas réussi à charger ses films."
-          }
-        }
-      }
-    },
     "On n'a pas trouvé de film dans la vidéo. Tape son titre." : {
       "localizations" : {
         "en" : {
@@ -11918,6 +12526,22 @@
         }
       }
     },
+    "On ne te préviendra plus de ses sorties. Tes films vus ne bougent pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll stop telling you about their releases. Your watched movies stay put."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne te préviendra plus de ses sorties. Tes films vus ne bougent pas."
+          }
+        }
+      }
+    },
     "On ne te propose que ce que tu peux regarder." : {
       "localizations" : {
         "en" : {
@@ -11998,18 +12622,18 @@
         }
       }
     },
-    "On ne trouve aucun film ni aucune série où %@ a joué." : {
+    "On ne trouve aucun film ni aucune série de cette personne." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We can't find any movie or series with %@ in it."
+            "value" : "We can't find any movies or series for this person."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On ne trouve aucun film ni aucune série où %@ a joué."
+            "value" : "On ne trouve aucun film ni aucune série de cette personne."
           }
         }
       }
@@ -12138,6 +12762,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On te prévient quand quelqu'un l'ajoute à sa watchlist ou la regarde, et quand on te recommande un film."
+          }
+        }
+      }
+    },
+    "On te prévient quand son prochain film sort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll tell you when their next movie comes out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On te prévient quand son prochain film sort."
           }
         }
       }
@@ -12298,22 +12938,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre son profil"
-          }
-        }
-      }
-    },
-    "Ouvre une série pour ranger ses saisons." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open a series to add its seasons."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre une série pour ranger ses saisons."
           }
         }
       }
@@ -12702,6 +13326,22 @@
         }
       }
     },
+    "Pas encore vus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not watched yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore vus"
+          }
+        }
+      }
+    },
     "Pas enregistré" : {
       "localizations" : {
         "en" : {
@@ -12826,6 +13466,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Personne ne peut le recevoir"
+          }
+        }
+      }
+    },
+    "Personne ne s'appelle « %@ »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No one is called “%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne ne s'appelle « %@ »"
           }
         }
       }
@@ -13550,6 +14206,22 @@
         }
       }
     },
+    "Pour le retirer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To remove them"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour le retirer"
+          }
+        }
+      }
+    },
     "Pour l'instant, on ne lit que les vidéos TikTok." : {
       "localizations" : {
         "en" : {
@@ -13694,6 +14366,22 @@
         }
       }
     },
+    "Prévu le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu le %@"
+          }
+        }
+      }
+    },
     "Prochaine étape : %@" : {
       "localizations" : {
         "en" : {
@@ -13706,6 +14394,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prochaine étape : %@"
+          }
+        }
+      }
+    },
+    "Prochaine sortie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next release"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prochaine sortie"
+          }
+        }
+      }
+    },
+    "Prochaines sorties" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next releases"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prochaines sorties"
           }
         }
       }
@@ -14075,6 +14795,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rare"
+          }
+        }
+      }
+    },
+    "Réalisateur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisateur"
+          }
+        }
+      }
+    },
+    "Réalisateurs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Directors"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisateurs"
+          }
+        }
+      }
+    },
+    "Réalisation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisation"
+          }
+        }
+      }
+    },
+    "Réalisation et casting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Director and cast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisation et casting"
+          }
+        }
+      }
+    },
+    "Réalisatrice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisatrice"
           }
         }
       }
@@ -14739,6 +15539,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retire un filtre pour élargir la recherche."
+          }
+        }
+      }
+    },
+    "Retirer %@ ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer %@ ?"
+          }
+        }
+      }
+    },
+    "Retirer de mon hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from my hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de mon hall of fame"
           }
         }
       }
@@ -15971,6 +16803,22 @@
         }
       }
     },
+    "Son hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Their hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son hall of fame"
+          }
+        }
+      }
+    },
     "son meilleur mois" : {
       "localizations" : {
         "en" : {
@@ -15983,6 +16831,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "son meilleur mois"
+          }
+        }
+      }
+    },
+    "Sorti le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Released %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorti le %@"
           }
         }
       }
@@ -16451,6 +17315,22 @@
         }
       }
     },
+    "Tape le nom d'un acteur ou d'un réalisateur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the name of an actor or director."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tape le nom d'un acteur ou d'un réalisateur."
+          }
+        }
+      }
+    },
     "Tape un pseudo ou un nom pour retrouver quelqu'un que tu connais." : {
       "localizations" : {
         "en" : {
@@ -16559,6 +17439,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminée : elle a une vraie fin."
+          }
+        }
+      }
+    },
+    "Tes artistes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your artists"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes artistes"
           }
         }
       }
@@ -16707,22 +17603,6 @@
         }
       }
     },
-    "TMDB (HTTP %lld) : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB (HTTP %1$lld): %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB (HTTP %lld) : %@"
-          }
-        }
-      }
-    },
     "Ton avis sur un film" : {
       "localizations" : {
         "en" : {
@@ -16783,6 +17663,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ton genre le plus vu"
+          }
+        }
+      }
+    },
+    "Ton hall of fame est plein : il compte déjà 100 artistes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your hall of fame is full: it already has 100 artists."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton hall of fame est plein : il compte déjà 100 artistes."
+          }
+        }
+      }
+    },
+    "Ton hall of fame est vide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your hall of fame is empty"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton hall of fame est vide"
           }
         }
       }
@@ -17571,6 +18483,70 @@
         }
       }
     },
+    "Tu as vu sa seule série." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched their only series."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu sa seule série."
+          }
+        }
+      }
+    },
+    "Tu as vu ses %lld films." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched all %lld of their movies."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu ses %lld films."
+          }
+        }
+      }
+    },
+    "Tu as vu ses %lld titres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched all %lld of their titles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu ses %lld titres."
+          }
+        }
+      }
+    },
+    "Tu as vu son seul film." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched their only movie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu son seul film."
+          }
+        }
+      }
+    },
     "Tu as vu tous les profils." : {
       "localizations" : {
         "en" : {
@@ -17583,6 +18559,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as vu tous les profils."
+          }
+        }
+      }
+    },
+    "Tu as vu tous ses films." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched all their movies."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu tous ses films."
+          }
+        }
+      }
+    },
+    "Tu as vu tous ses titres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched all their titles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as vu tous ses titres."
           }
         }
       }
@@ -18084,6 +19092,22 @@
         }
       }
     },
+    "Tu regardes souvent leurs films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You often watch their movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu regardes souvent leurs films"
+          }
+        }
+      }
+    },
     "Tu regardes sur quelles plateformes ?" : {
       "localizations" : {
         "en" : {
@@ -18372,6 +19396,22 @@
         }
       }
     },
+    "Un nouveau film est sorti." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new movie is out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nouveau film est sorti."
+          }
+        }
+      }
+    },
     "Un peu de tout" : {
       "localizations" : {
         "en" : {
@@ -18628,22 +19668,6 @@
         }
       }
     },
-    "URL TMDB invalide." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invalid TMDB URL."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "URL TMDB invalide."
-          }
-        }
-      }
-    },
     "Utilisateur" : {
       "localizations" : {
         "en" : {
@@ -18688,6 +19712,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérifie l'orthographe ou essaie le titre original."
+          }
+        }
+      }
+    },
+    "Vérifie l'orthographe, ou essaie seulement son nom de famille." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the spelling, or try just their last name."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifie l'orthographe, ou essaie seulement son nom de famille."
           }
         }
       }
@@ -18784,6 +19824,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vider une watchlist d'au moins 15 films."
+          }
+        }
+      }
+    },
+    "Vient de sortir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just released"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vient de sortir"
           }
         }
       }
@@ -18972,6 +20028,22 @@
         }
       }
     },
+    "Voir les %lld artistes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the %lld artists"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les %lld artistes"
+          }
+        }
+      }
+    },
     "Voir les séries" : {
       "localizations" : {
         "en" : {
@@ -19004,6 +20076,22 @@
         }
       }
     },
+    "Voir mon hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See my hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir mon hall of fame"
+          }
+        }
+      }
+    },
     "Voir sans filtre" : {
       "localizations" : {
         "en" : {
@@ -19016,6 +20104,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir sans filtre"
+          }
+        }
+      }
+    },
+    "Voir tout son hall of fame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See their whole hall of fame"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir tout son hall of fame"
           }
         }
       }

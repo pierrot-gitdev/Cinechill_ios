@@ -40,10 +40,15 @@ struct MainTabView: View {
     /// mais ne sont construits qu'à la première visite, pour qu'ouvrir l'app ne
     /// déclenche pas les chargements des quatre autres onglets.
     @State private var mountedTabs: Set<Int> = [0]
+    /// De quoi refermer les écrans empilés dans un onglet.
+    @State private var tabRoots = TabRoots()
     /// Ce qu'une notification a ouvert par-dessus les onglets.
     @State private var notificationSheet: NotificationSheet?
     /// La feuille qui précède la demande d'autorisation d'iOS.
     @State private var notificationPermission = NotificationPermission.shared
+    /// Le hall of fame, partagé. Ici pour fêter l'artiste dont tous les films
+    /// viennent d'être vus, d'où qu'on ait rangé le dernier.
+    @State private var hall = HallOfFameStore.shared
     /// La décision d'onboarding est prise. Avant, un toucher de notification
     /// attend : il ouvrirait une fiche que le parcours recouvrirait aussitôt.
     @State private var tourChecked = false
@@ -77,6 +82,7 @@ struct MainTabView: View {
                         if visibleTabs.contains(tab) {
                             content(for: tab)
                                 .environment(\.isSelectedTab, selectedTab == tab)
+                                .environment(\.tabIndex, tab)
                                 .frame(width: proxy.size.width, height: proxy.size.height)
                                 .opacity(selectedTab == tab ? 1 : 0)
                                 .allowsHitTesting(selectedTab == tab)
@@ -89,7 +95,7 @@ struct MainTabView: View {
             }
             .background(PlanGround())
 
-            AppTabBar(selectedTab: $selectedTab)
+            AppTabBar(selectedTab: selectedTab, onSelect: selectFromBar)
         }
         // Pendant l'onboarding, l'application est là, dessous, mais ni le doigt
         // ni VoiceOver ne l'atteignent.
@@ -98,6 +104,7 @@ struct MainTabView: View {
         .environment(badgesModel)
         .environment(doorStore)
         .environment(popupQueue)
+        .environment(\.tabRoots, tabRoots)
         .overlay(alignment: .top) { writeFailureToast }
         .overlay { celebrationOverlay }
         .overlay { doorOverlay }
@@ -150,6 +157,19 @@ struct MainTabView: View {
             if old != nil { popupQueue.finish(.door) }
             if new != nil { popupQueue.request(.door) }
         }
+        .onChange(of: hall.celebration?.id, initial: true) { old, new in
+            if old != nil { popupQueue.finish(.hallOfFame) }
+            if new != nil { popupQueue.request(.hallOfFame) }
+        }
+        .task(id: popupQueue.current == .hallOfFame ? hall.celebration?.id : nil) {
+            guard popupQueue.current == .hallOfFame, let entry = hall.celebration else { return }
+            await celebrate(entry)
+        }
+        .task(id: libraryStore.hasLoadedGalleryOnce) { await hall.prepare(libraryStore) }
+        .onChange(of: libraryStore.galleryIDs) { _, library in
+            guard libraryStore.hasLoadedGalleryOnce else { return }
+            hall.galleryChanged(library)
+        }
         .onChange(of: notificationPermission.pendingPrompt, initial: true) { _, moment in
             guard moment != nil else {
                 popupQueue.withdraw(.notificationPrompt)
@@ -193,7 +213,7 @@ struct MainTabView: View {
         // 0 → N initial se ferait passer pour une avalanche de déblocages.
         .onChange(of: libraryStore.hasLoadedGalleryOnce) { _, loaded in
             if loaded {
-                Task { await badgesModel.checkForNewAchievements(galleryCount: libraryStore.galleryFilms.count) }
+                Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
                 Task { await startTourIfNeeded() }
             } else {
                 badgesModel.resetAchievementTracking()
@@ -201,9 +221,9 @@ struct MainTabView: View {
         }
         // Les badges comptent des films : une saison rangée ne doit pas faire
         // croire à un palier franchi.
-        .onChange(of: libraryStore.galleryFilms.count) { _, newCount in
+        .onChange(of: libraryStore.galleryFilms.count) { _, _ in
             guard libraryStore.hasLoadedGalleryOnce else { return }
-            Task { await badgesModel.checkForNewAchievements(galleryCount: newCount) }
+            Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
         }
         .task {
             // Filet de sécurité : si la galerie était déjà chargée avant que
@@ -212,25 +232,20 @@ struct MainTabView: View {
             // référence de badges posée : le premier badge de la session
             // aurait alors servi de référence au lieu d'être fêté.
             if libraryStore.hasLoadedGalleryOnce {
-                Task { await badgesModel.checkForNewAchievements(galleryCount: libraryStore.galleryFilms.count) }
+                Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
                 await startTourIfNeeded()
             }
         }
-        // La mise à niveau de l'existant, dès que la bibliothèque est là et
-        // avant toute annonce : ce que le rattrapage remonte est un dû.
-        .task(id: libraryStore.hasLoadedGalleryOnce) {
-            guard libraryStore.hasLoadedGalleryOnce else { return }
-            await doorStore.bootstrap()
-        }
-        // La porte se remesure dès que la bibliothèque bouge — un film vu, un
-        // cœur posé, une envie rangée. Le `task(id:)` annule la mesure
-        // précédente à chaque changement : balayer vingt cartes d'affilée ne
-        // déclenche qu'un seul appel, celui qui suit la dernière.
+        // La porte se recompte dès que la bibliothèque bouge : un film vu, un
+        // cœur posé. Le compte se fait sur le téléphone, et le serveur n'est
+        // appelé que si une étape change d'état (voir `DoorStore`). Le
+        // `task(id:)` annule le compte précédent à chaque changement : balayer
+        // vingt cartes d'affilée n'en fait qu'un, après la dernière.
         .task(id: doorSignature) {
             guard libraryStore.hasLoadedGalleryOnce else { return }
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }
-            await doorStore.refresh()
+            await doorStore.libraryChanged(libraryStore.galleryItems)
         }
     }
 
@@ -366,6 +381,21 @@ struct MainTabView: View {
         return true
     }
 
+    /// Un appui sur la barre mène toujours à l'écran principal de l'onglet,
+    /// qu'on y soit déjà ou qu'on vienne d'un autre.
+    ///
+    /// CinéMatch fait une différence : ses étapes sont une soirée en cours, pas
+    /// des écrans empilés. Passer voir sa galerie et revenir la garde ; seul un
+    /// appui quand on y est déjà la quitte.
+    private func selectFromBar(_ tab: Int) {
+        let isAlreadyThere = tab == selectedTab
+        tabRoots.returnToRoot(of: tab, animated: isAlreadyThere && !reduceMotion)
+        if isAlreadyThere, tab == 1, cineMatchModel.step != .home {
+            cineMatchModel.backToHome()
+        }
+        selectedTab = tab
+    }
+
     private func showTab(_ tab: Int) {
         notificationSheet = nil
         mountedTabs.insert(tab)
@@ -470,6 +500,34 @@ struct MainTabView: View {
             .transition(.opacity)
             .zIndex(11)
         }
+    }
+
+    /// Tous les films d'un artiste vus, par-dessus l'écran où l'on est.
+    private func celebrate(_ entry: HallEntry) async {
+        let wasShown = await TopPresenter.present(
+            HallCelebrationView(
+                entry: entry,
+                library: libraryStore.galleryItems,
+                onShowHall: {
+                    Task {
+                        await TopPresenter.dismissTop()
+                        hall.dismissCelebration(library: libraryStore.galleryIDs)
+                        // Le hall prend la place de ce qui était ouvert.
+                        if dismissForeignPresentation() { try? await Task.sleep(for: .milliseconds(450)) }
+                        presentNotificationSheet(.hallOfFame)
+                    }
+                },
+                onLater: {
+                    Task {
+                        await TopPresenter.dismissTop()
+                        hall.dismissCelebration(library: libraryStore.galleryIDs)
+                    }
+                }
+            )
+            .environment(\.locale, AppLanguage.current.locale)
+        )
+        // Rien n'a pu s'afficher : le cadre est acquis, le guichet se libère.
+        if !wasShown { hall.dismissCelebration(library: libraryStore.galleryIDs) }
     }
 
     private func dismissDoorCelebration() {

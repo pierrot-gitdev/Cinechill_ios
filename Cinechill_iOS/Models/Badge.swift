@@ -74,7 +74,7 @@ nonisolated struct Badge: Identifiable, Sendable, Hashable {
 
 /// L'état d'un badge pour un utilisateur donné, tel que renvoyé par
 /// `evaluateBadges`.
-nonisolated struct BadgeProgress: Identifiable, Sendable, Hashable {
+nonisolated struct BadgeProgress: Identifiable, Sendable, Hashable, Codable {
     let id: String
     let unlocked: Bool
     let unlockedAt: Date?
@@ -98,7 +98,7 @@ nonisolated struct BadgeProgress: Identifiable, Sendable, Hashable {
 /// Le film qui a fait tomber un badge. La félicitation arrive une fois
 /// l'écriture confirmée par le serveur, souvent quelques cartes plus loin :
 /// sans ce nom, on ne sait plus ce qui l'a méritée.
-nonisolated struct BadgeTrigger: Sendable, Hashable {
+nonisolated struct BadgeTrigger: Sendable, Hashable, Codable {
     let tmdbID: Int
     let title: String
     let posterPath: String?

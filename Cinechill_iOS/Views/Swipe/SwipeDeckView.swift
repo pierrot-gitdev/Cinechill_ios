@@ -161,6 +161,7 @@ struct SwipeDeckView: View {
                 AppHeaderView(title: String(localized: "Découvrir", bundle: .app), onProfileTap: { showProfile = true })
             }
             .navigationBarHidden(true)
+            .tabRoot()
             .overlay { milestoneOverlay }
             .overlay { goalMilestoneOverlay }
             .overlay { guideOverlay }
@@ -1002,10 +1003,21 @@ struct SwipeDeckView: View {
         if let confirmation = direction.confirmation(answer: answer, isSeries: card.isSeries), !popupQueue.isBusy {
             toast = ToastMark(
                 title: card.title,
-                destination: confirmation,
+                destination: hallNote(for: card, direction: direction) ?? confirmation,
                 isAcquired: direction.verdict.isFilled
             )
         }
+    }
+
+    /// « 9 films vus sur 11 pour Denis Villeneuve », quand le film vu avance une
+    /// filmographie du hall. Rien pour le dernier : l'écran de fin le dira.
+    private func hallNote(for card: SwipeCard, direction: SwipeDirection) -> String? {
+        guard case .right = direction, !card.isSeries,
+              let entry = HallOfFameStore.shared.entry(for: card.mediaItem) else { return nil }
+        let before = ArtistProgress(entry.titles, in: libraryStore.galleryIDs)
+        let after = ArtistProgress(entry.titles, in: libraryStore.galleryIDs.union([card.mediaItem.id]))
+        guard after.seen > before.seen, !after.isComplete else { return nil }
+        return String(localized: "\(after.text) pour \(entry.artist.name)", bundle: .app)
     }
 
     /// La saga, proposée **après un « vu » seulement**.

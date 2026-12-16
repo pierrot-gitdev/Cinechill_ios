@@ -140,9 +140,6 @@ struct CineMatchHomeView: View {
                 .environment(catalog)
         }
         .task { await catalog.loadIfNeeded() }
-        // Les styles se chargent pendant qu'on regarde l'accueil : l'écran
-        // des styles s'ouvre ensuite sans attente. Un format, des styles.
-        .task(id: viewModel.format) { await viewModel.prepareStyles() }
     }
 
     // MARK: - Le scénario de la soirée

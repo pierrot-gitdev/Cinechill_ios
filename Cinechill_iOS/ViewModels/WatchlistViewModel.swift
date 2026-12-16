@@ -83,12 +83,18 @@ final class WatchlistViewModel {
 
     // MARK: - Entrées
 
+    /// La liste a bougé depuis le dernier enrichissement. L'onglet caché range
+    /// ce qu'il reçoit et attend d'être à l'écran pour demander la suite.
+    private var needsEnrichment = false
+
     func update(
         entries: [WatchlistEntry],
         preferredPlatformIDs: Set<String>,
         platforms: [StreamingPlatform]
     ) async {
-        guard prepare(entries: entries, preferredPlatformIDs: preferredPlatformIDs, platforms: platforms) else { return }
+        prepare(entries: entries, preferredPlatformIDs: preferredPlatformIDs, platforms: platforms)
+        guard needsEnrichment else { return }
+        needsEnrichment = false
         await enrichMissing()
     }
 
@@ -120,6 +126,7 @@ final class WatchlistViewModel {
         self.preferredProviderIDs = preferred
         self.platformNames = names
         rebuild()
+        needsEnrichment = true
         return true
     }
 

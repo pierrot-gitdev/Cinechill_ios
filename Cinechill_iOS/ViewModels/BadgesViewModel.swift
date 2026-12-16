@@ -4,6 +4,23 @@
 //
 
 import Foundation
+import FirebaseAuth
+
+/// La dernière réponse du serveur, et l'état de la bibliothèque à ce moment-là.
+/// Gardée d'un lancement à l'autre : c'est la référence qui dit si un badge a
+/// pu tomber depuis.
+private struct BadgeSnapshot: Codable {
+    let uid: String
+    let progress: [BadgeProgress]
+    let galleryCount: Int
+    let watchlistCount: Int?
+    /// La plus longue watchlist jamais signalée au serveur, qui n'en tient le
+    /// record que pendant ses évaluations.
+    let watchlistPeak: Int
+    let decisions: Int
+    let language: String
+    let date: Date
+}
 
 @Observable
 @MainActor
@@ -56,7 +73,7 @@ final class BadgesViewModel {
     /// pendant l'aller-retour attendait le film suivant pour être compté, et
     /// sa félicitation arrivait une carte plus tard encore.
     private var isChecking = false
-    private var recheckGalleryCount: Int?
+    private var recheckFacts: BadgeFacts?
 
     /// Dernière taille de galerie connue, pour détecter le passage d'une
     /// distinction à la suivante. `nil` tant qu'aucune référence n'a été posée.
@@ -66,6 +83,28 @@ final class BadgesViewModel {
     /// chargement ferait passer chaque badge déjà obtenu pour un déblocage
     /// à l'instant, et la distinction de départ pour une promotion.
     private var hasEstablishedBaseline = false
+
+    private var snapshot: BadgeSnapshot?
+
+    private static let snapshotKey = "badges.snapshot"
+    private static let decisionsKey = "badges.decisions"
+    static var accountScopedKeys: [String] { [snapshotKey, decisionsKey] }
+
+    /// Le nombre de films publié sur le profil ne se met à jour que pendant une
+    /// évaluation : au-delà de vingt-cinq films, on évalue quoi qu'il arrive.
+    private static let maxFilmsBetweenChecks = 25
+    /// La longueur que la watchlist doit avoir atteinte pour que la vider
+    /// compte, fixée par le serveur.
+    private static let watchlistPeakTarget = 15
+    private static let profileFreshness: TimeInterval = 3600
+
+    /// Les cartes tranchées dans Découvrir depuis toujours, sur ce téléphone.
+    /// Seul l'écart entre deux évaluations sert.
+    private static var decisions: Int { UserDefaults.standard.integer(forKey: decisionsKey) }
+
+    static func noteDecision() {
+        UserDefaults.standard.set(decisions + 1, forKey: decisionsKey)
+    }
 
     init(client: any BadgesFetching = BackendBadgesClient()) {
         self.client = client
@@ -112,17 +151,30 @@ final class BadgesViewModel {
 
     /// Vrai si l'état des badges vient d'être relu sur le serveur.
     @discardableResult
-    func refresh() async -> Bool {
-        guard !isLoading else { return false }
+    private func refresh(_ facts: BadgeFacts) async -> Bool {
+        guard !isLoading, let uid = Auth.auth().currentUser?.uid else { return false }
+        let decisions = Self.decisions
+        let language = AppLanguage.current.tmdbTag
         isLoading = true
         defer { isLoading = false }
         do {
             let states = try await client.evaluate()
+            guard Auth.auth().currentUser?.uid == uid else { return false }
             progressByID = Dictionary(
                 states.map { ($0.id, $0) },
                 uniquingKeysWith: { first, _ in first }
             )
             errorMessage = nil
+            keep(BadgeSnapshot(
+                uid: uid,
+                progress: states,
+                galleryCount: facts.films.count,
+                watchlistCount: facts.watchlistCount,
+                watchlistPeak: max(snapshot?.watchlistPeak ?? 0, facts.watchlistCount ?? 0),
+                decisions: decisions,
+                language: language,
+                date: .now
+            ))
             return true
         } catch {
             errorMessage = String(localized: "Impossible de mettre à jour tes badges.", bundle: .app)
@@ -130,30 +182,105 @@ final class BadgesViewModel {
         }
     }
 
+    /// À l'ouverture du profil : ne redemande que si quelque chose a bougé
+    /// depuis la dernière réponse.
+    func refreshIfNeeded(_ facts: BadgeFacts) async {
+        restoreSnapshot()
+        if let snapshot, errorMessage == nil,
+           snapshot.galleryCount == facts.films.count,
+           snapshot.watchlistCount == facts.watchlistCount,
+           snapshot.decisions == Self.decisions,
+           snapshot.language == AppLanguage.current.tmdbTag,
+           Date.now.timeIntervalSince(snapshot.date) < Self.profileFreshness {
+            return
+        }
+        await refresh(facts)
+    }
+
+    // MARK: - Faut-il appeler le serveur ?
+
+    private func keep(_ fresh: BadgeSnapshot) {
+        snapshot = fresh
+        if let data = try? JSONEncoder().encode(fresh) {
+            UserDefaults.standard.set(data, forKey: Self.snapshotKey)
+        }
+    }
+
+    private func restoreSnapshot() {
+        guard snapshot == nil,
+              let data = UserDefaults.standard.data(forKey: Self.snapshotKey),
+              let stored = try? JSONDecoder().decode(BadgeSnapshot.self, from: data),
+              stored.uid == Auth.auth().currentUser?.uid else { return }
+        snapshot = stored
+        if progressByID.isEmpty {
+            progressByID = Dictionary(stored.progress.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+
+    /// Au premier passage de la session, on n'appelle que si la galerie a bougé
+    /// depuis la dernière réponse. Ensuite, seulement si un badge encore fermé
+    /// a pu tomber.
+    private func needsEvaluation(_ facts: BadgeFacts, isFirstCheck: Bool) -> Bool {
+        guard let snapshot else { return true }
+        if isFirstCheck { return snapshot.galleryCount != facts.films.count }
+
+        let added = max(0, facts.films.count - snapshot.galleryCount)
+        if added >= Self.maxFilmsBetweenChecks { return true }
+
+        let tally = BadgeTally(films: facts.films)
+        return snapshot.progress.contains { badge in
+            guard !badge.unlocked else { return false }
+            switch badge.id {
+            case "sorter":
+                return badge.current + Self.decisions - snapshot.decisions >= badge.target
+            case "clean_list":
+                guard let count = facts.watchlistCount else { return false }
+                // Le record d'abord : le serveur ne le retient qu'en évaluant.
+                return snapshot.watchlistPeak >= Self.watchlistPeakTarget
+                    ? count == 0
+                    : count >= Self.watchlistPeakTarget
+            default:
+                // Un badge que l'app ne sait pas compter : au pire, un cran par
+                // film ajouté.
+                return (tally[badge.id] ?? badge.current + added) >= badge.target
+            }
+        }
+    }
+
     /// À appeler chaque fois que la taille de la galerie change, quelle que
     /// soit la cause (swipe, fiche film, CinéMatch…) — la galerie est le seul
     /// signal commun à tous les chemins qui peuvent décrocher un badge ou
     /// faire monter d'une distinction.
-    func checkForNewAchievements(galleryCount: Int) async {
+    func checkForNewAchievements(_ facts: BadgeFacts) async {
         guard !isChecking else {
-            recheckGalleryCount = galleryCount
+            recheckFacts = facts
             return
         }
         isChecking = true
-        await runCheck(galleryCount: galleryCount)
-        while let next = recheckGalleryCount {
-            recheckGalleryCount = nil
-            await runCheck(galleryCount: next)
+        await runCheck(facts)
+        while let next = recheckFacts {
+            recheckFacts = nil
+            await runCheck(next)
         }
         isChecking = false
     }
 
-    private func runCheck(galleryCount: Int) async {
+    private func runCheck(_ facts: BadgeFacts) async {
+        restoreSnapshot()
+        let galleryCount = facts.films.count
         let isFirstCheck = !hasEstablishedBaseline
         let previousDistinction = lastKnownGalleryCount.map(Distinction.distinction(for:))
         let previousProgress = progressByID
 
-        let refreshed = await refresh()
+        let refreshed: Bool
+        if needsEvaluation(facts, isFirstCheck: isFirstCheck) {
+            refreshed = await refresh(facts)
+        } else {
+            // Rien n'a pu tomber : la dernière réponse vaut toujours, et sert
+            // de référence à la session.
+            refreshed = false
+            hasEstablishedBaseline = true
+        }
         lastKnownGalleryCount = galleryCount
 
         // La distinction se lit sur la galerie, qui est sur le téléphone : elle
@@ -194,7 +321,8 @@ final class BadgesViewModel {
     /// active pour le suivant qui se connecterait dans la même session.
     func resetAchievementTracking() {
         lastKnownGalleryCount = nil
-        recheckGalleryCount = nil
+        recheckFacts = nil
+        snapshot = nil
         hasEstablishedBaseline = false
         pendingCelebrations = []
         progressByID = [:]

@@ -21,7 +21,10 @@ import SwiftUI
 ///   Au repos la barre est aussi nue qu'une barre sans texte, et il n'y a jamais de décalage de
 ///   mise en page au changement d'onglet.
 struct AppTabBar: View {
-    @Binding var selectedTab: Int
+    let selectedTab: Int
+    /// Appelé à chaque appui, y compris sur l'onglet déjà ouvert : il ramène
+    /// alors à son écran principal.
+    let onSelect: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 49 pt, la hauteur de la barre d'iOS. À 58, le contenu (35 pt) flottait
@@ -144,7 +147,7 @@ struct AppTabBar: View {
         let isSelected = selectedTab == index
 
         return Button {
-            select(index)
+            onSelect(index)
         } label: {
             VStack(spacing: 3) {
                 CinechillNavIcon(item.icon)
@@ -174,11 +177,6 @@ struct AppTabBar: View {
         }
     }
 
-    private func select(_ index: Int) {
-        guard selectedTab != index else { return }
-        selectedTab = index
-    }
-
     // MARK: Palette
 
     // L'app est verrouillée en sombre (voir `Cinechill_iOSApp`) : l'identité étain/cyan n'est
@@ -193,7 +191,7 @@ struct AppTabBar: View {
 #Preview("Le Seuil") {
     VStack(spacing: 0) {
         Spacer()
-        AppTabBar(selectedTab: .constant(0))
+        AppTabBar(selectedTab: 0, onSelect: { _ in })
     }
     .background(
         LinearGradient(

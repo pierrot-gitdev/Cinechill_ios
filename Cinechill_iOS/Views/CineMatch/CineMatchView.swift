@@ -62,6 +62,7 @@ struct CineMatchView: View {
                 content
             }
             .navigationBarHidden(true)
+            .tabRoot()
             .fullScreenCover(isPresented: $showProfile) {
                 ProfileView(badgesModel: badgesModel)
                     .environmentObject(profileStore)
@@ -71,19 +72,19 @@ struct CineMatchView: View {
             }
             // Les deux étapes de goût, sur la même planche que Découvrir :
             // elle enchaîne ici les pages jusqu'à l'étape faite.
-            .fullScreenCover(item: $tasteGrid, onDismiss: {
-                Task { await doorStore.refresh() }
-            }) { kind in
+            // Elle remesure la Porte elle-même après une page de déceptions, et
+            // les cœurs se comptent sur la galerie.
+            .fullScreenCover(item: $tasteGrid) { kind in
                 TasteGridSheet(kind: kind, format: format, onClose: { _ in tasteGrid = nil })
                     .environmentObject(libraryStore)
                     .environment(doorStore)
             }
         }
-        // Chaque retour sur l'onglet remesure la porte : la galerie a pu se
-        // remplir depuis Découvrir, et la jauge doit le raconter sans attendre.
+        // Porte encore fermée : elle a pu avancer sur un autre appareil, ou sa
+        // dernière mesure échouer. Une fois par heure au plus.
         .onChange(of: selectedTab) { _, tab in
-            guard tab == 1 else { return }
-            Task { await doorStore.refresh() }
+            guard tab == 1, !door.unlocked else { return }
+            Task { await doorStore.refreshIfStale() }
         }
         // Les plateformes vivent dans la bibliothèque, pas dans la séance : un
         // changement fait depuis les réglages ou depuis la feuille du scénario
@@ -149,7 +150,7 @@ struct CineMatchView: View {
             // Le raccord : le travelling finit dans l'accueil au lieu de le
             // laisser apparaître d'un coup.
             .transition(.opacity)
-            .task { await doorStore.refresh() }
+            .task { await doorStore.refreshIfStale() }
         } else {
             // Les grandes étapes se relaient en fondu. Le `.transition` posé
             // sur le `switch` ne jouait jamais : rien n'animait le changement

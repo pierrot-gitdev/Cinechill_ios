@@ -22,9 +22,11 @@ final class HomeViewModel {
     var browsePosterByGenreID: [Int: URL] = [:]
     var availablePlatforms: [StreamingPlatform] = []
     private(set) var bannedGenreIDs: Set<Int> = []
+    private var isLoadingCovers = false
 
     /// Les trois rangées personnalisées, chargées en un appel.
     private(set) var rows = HomeRows.empty
+    private var rawRows = HomeRows.empty
 
     /// Listes telles que renvoyées par le backend, avant exclusion des genres
     /// bannis — pour que changer ce réglage ne coûte pas un aller-retour réseau.
@@ -37,6 +39,8 @@ final class HomeViewModel {
     /// en apparaissant : sans cette mémoire, chaque lancement payait un aller-retour pour un
     /// résultat déjà en main. Elle sert aussi quand on coche puis décoche une plateforme.
     private var loadedPopularProviderIDs: [Int]?
+    private var hasFullPopular = false
+    private var isLoadingMorePopular = false
 
     init(
         repository: PopularRepository,
@@ -60,6 +64,7 @@ final class HomeViewModel {
         accountID = uid
         guard hadAccount else { return }
         rows = .empty
+        rawRows = .empty
         rawPopularItems = []
         popularItems = []
         loadedPopularProviderIDs = nil
@@ -80,7 +85,9 @@ final class HomeViewModel {
     /// n'arrivent pas à la même vitesse ; les afficher au fil de l'eau donnait
     /// un écran qui se remplissait par morceaux pendant une à deux secondes.
     /// `hasLoadedOnce` ne bascule qu'une fois tout arrivé.
-    func loadAll(preferredPlatformIDs: Set<String>) async {
+    /// - Parameter force: redemande les rangées même si celles du disque sont
+    ///   encore bonnes (tirer pour rafraîchir).
+    func loadAll(preferredPlatformIDs: Set<String>, force: Bool = false) async {
         guard !loading else { return }
         loading = true
         errorMessage = nil
@@ -88,7 +95,7 @@ final class HomeViewModel {
 
         // Les rangées sont indépendantes du socle et partent en parallèle ;
         // « populaire » attend les plateformes, que seul le socle connaît.
-        async let rowsTask: Void = loadRows()
+        async let rowsTask: Void = loadRows(force: force)
         await loadHome()
         await refreshPopular(using: preferredPlatformIDs)
         await rowsTask
@@ -99,6 +106,7 @@ final class HomeViewModel {
         // l'ancien, « parce que tu as vu » compris : on repart pour le nouveau.
         guard accountID == account else {
             rows = .empty
+            rawRows = .empty
             rawPopularItems = []
             popularItems = []
             loadedPopularProviderIDs = nil
@@ -121,7 +129,6 @@ final class HomeViewModel {
             let genres = try await genresTask
             rawBrowseCategories = genres.map { HomeBrowseCategory(id: $0.id, title: $0.name) }
             browseCategories = rawBrowseCategories.filter { !bannedGenreIDs.contains($0.id) }
-            await preloadBrowsePosters()
 
             let providers = try await providersTask
             availablePlatforms = StreamingPlatform.curated(from: providers)
@@ -129,16 +136,16 @@ final class HomeViewModel {
             if error is CancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             browseCategories = []
-            browsePosterByGenreID = [:]
             availablePlatforms = []
         }
     }
 
     /// Les rangées personnalisées échouent sans faire échouer l'écran : le
     /// reste de l'accueil reste utilisable si le backend ne répond pas.
-    private func loadRows() async {
-        guard let fetched = try? await rowsClient.fetchHomeRows() else { return }
-        rows = fetched
+    private func loadRows(force: Bool) async {
+        guard let fetched = try? await rowsClient.fetchHomeRows(force: force) else { return }
+        rawRows = fetched
+        rows = filteringBannedGenres(fetched)
     }
 
     /// Les plateformes passent comme pour « populaire » : la ligne « Mes
@@ -169,12 +176,13 @@ final class HomeViewModel {
         do {
             rawPopularItems = try await repository.loadPopularTop(
                 for: .movie,
-                limit: 50,
+                limit: Self.popularFirstLoad,
                 genreID: nil,
                 providerIDs: providerIDs
             )
             popularItems = filteringBannedGenres(rawPopularItems)
             loadedPopularProviderIDs = providerIDs
+            hasFullPopular = false
         } catch {
             if error is CancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -184,13 +192,54 @@ final class HomeViewModel {
         }
     }
 
+    /// Une page de TMDB : quatre affiches tiennent à l'écran, et la plupart des
+    /// visites s'arrêtent là.
+    private static let popularFirstLoad = 20
+    private static let popularFullLoad = 50
+
+    /// La suite de « Populaire », quand on approche du bout de la rangée. Les
+    /// trois pages partaient d'office à chaque ouverture.
+    ///
+    /// Les premiers films restent les mêmes, dans le même ordre : la page déjà
+    /// lue revient du disque. Un échec se retente au défilement suivant.
+    func loadMorePopularIfNeeded(reaching item: MediaItem) async {
+        guard !hasFullPopular, !isLoadingMorePopular,
+              popularItems.suffix(5).contains(where: { $0.id == item.id }),
+              let providerIDs = loadedPopularProviderIDs else { return }
+        isLoadingMorePopular = true
+        defer { isLoadingMorePopular = false }
+        guard let items = try? await repository.loadPopularTop(
+            for: .movie,
+            limit: Self.popularFullLoad,
+            genreID: nil,
+            providerIDs: providerIDs
+        ), providerIDs == loadedPopularProviderIDs else { return }
+        let known = Set(rawPopularItems.map(\.id))
+        rawPopularItems += items.filter { !known.contains($0.id) }
+        popularItems = filteringBannedGenres(rawPopularItems)
+        hasFullPopular = true
+    }
+
     /// Applique les genres bannis déclarés dans les réglages. Les listes brutes
     /// sont conservées pour pouvoir défaire l'exclusion sans rappeler le réseau.
     func applyBannedGenres(_ ids: Set<Int>) {
         guard ids != bannedGenreIDs else { return }
         bannedGenreIDs = ids
+        rows = filteringBannedGenres(rawRows)
         popularItems = filteringBannedGenres(rawPopularItems)
         browseCategories = rawBrowseCategories.filter { !ids.contains($0.id) }
+    }
+
+    /// Le serveur écarte déjà ces genres ; des rangées gardées d'avant un
+    /// changement de réglage, non.
+    private func filteringBannedGenres(_ rows: HomeRows) -> HomeRows {
+        HomeRows(
+            inTheaters: filteringBannedGenres(rows.inTheaters),
+            trending: filteringBannedGenres(rows.trending),
+            becauseYouWatched: rows.becauseYouWatched.map {
+                SeededRow(seedID: $0.seedID, seedTitle: $0.seedTitle, items: filteringBannedGenres($0.items))
+            }
+        )
     }
 
     func filteringBannedGenres(_ items: [MediaItem]) -> [MediaItem] {
@@ -204,64 +253,19 @@ final class HomeViewModel {
         browsePosterByGenreID[genreID]
     }
 
-    /// Le plancher de votes d'une couverture de genre.
+    /// Les couvertures de « Parcourir », quand la rangée approche de l'écran.
     ///
-    /// La couverture se choisissait sur la seule note, et une note ne veut rien
-    /// dire sans le nombre de gens qui l'ont donnée : un film à 9,2 porté par
-    /// trente votes illustrait un genre entier sans que personne le reconnaisse.
-    /// Même seuil que le mur de l'entrée de CinéMatch, et pour la même raison.
-    private static let minimumCoverVotes = 2_000
-
-    /// Choisit l'affiche qui illustre chaque genre dans « Parcourir ».
-    ///
-    /// Les genres sont interrogés en parallèle : en série, dix-neuf
-    /// allers-retours retardaient à eux seuls l'affichage de tout l'écran.
-    private func preloadBrowsePosters() async {
-        let categories = browseCategories
-        guard !categories.isEmpty else { return }
-
-        var itemsByGenre: [Int: [MediaItem]] = [:]
-        await withTaskGroup(of: (Int, [MediaItem]).self) { group in
-            for category in categories {
-                group.addTask { [repository] in
-                    let items = (try? await repository.loadPopularTop(
-                        for: .movie,
-                        limit: 20,
-                        genreID: category.id,
-                        providerIDs: []
-                    )) ?? []
-                    return (category.id, items)
-                }
-            }
-            for await (genreID, items) in group {
-                itemsByGenre[genreID] = items
-            }
+    /// Elles partaient à chaque ouverture, genre par genre, dix-neuf requêtes
+    /// pour une rangée tout en bas que l'on n'atteint pas toujours, et l'écran
+    /// entier les attendait. Une seule requête désormais, gardée une semaine.
+    /// Un échec laisse les cartes sans image et se retente au passage suivant.
+    func loadBrowseCoversIfNeeded() async {
+        guard browsePosterByGenreID.isEmpty, !isLoadingCovers else { return }
+        isLoadingCovers = true
+        defer { isLoadingCovers = false }
+        guard let covers = try? await metadataClient.genreCovers() else { return }
+        browsePosterByGenreID = covers.compactMapValues {
+            URL(string: "https://image.tmdb.org/t/p/w500\($0)")
         }
-
-        // Un même film appartient souvent à trois ou quatre genres : sans
-        // mémoire des affiches déjà retenues, le même visuel illustrait
-        // plusieurs cartes d'affilée.
-        var usedMovieIDs: Set<Int> = []
-        var collected: [Int: URL] = [:]
-
-        for category in categories {
-            let available = (itemsByGenre[category.id] ?? [])
-                .filter { $0.posterURL != nil && !usedMovieIDs.contains($0.tmdbId) }
-
-            // La mieux notée parmi celles que beaucoup de gens ont vues. Quand
-            // aucune ne franchit le plancher — un genre confidentiel, ou un
-            // vivier déjà épuisé par les cartes précédentes — on prend la plus
-            // vue de ce qui reste : une carte sans image coûte plus cher qu'une
-            // couverture discutable.
-            let known = available.filter { ($0.voteCount ?? 0) >= Self.minimumCoverVotes }
-            let candidate = known.max { ($0.voteAverage ?? 0) < ($1.voteAverage ?? 0) }
-                ?? available.max { ($0.voteCount ?? 0) < ($1.voteCount ?? 0) }
-
-            guard let candidate, let url = candidate.posterURL else { continue }
-            usedMovieIDs.insert(candidate.tmdbId)
-            collected[category.id] = url
-        }
-
-        browsePosterByGenreID = collected
     }
 }

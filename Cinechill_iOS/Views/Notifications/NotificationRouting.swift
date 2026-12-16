@@ -19,6 +19,8 @@ enum NotificationSheet: Identifiable, Equatable {
     case verdict(MediaItem)
     case profile(uid: String)
     case followers
+    /// Mon hall of fame, depuis l'écran qui fête un artiste.
+    case hallOfFame
 
     var id: String {
         switch self {
@@ -26,6 +28,7 @@ enum NotificationSheet: Identifiable, Equatable {
         case .verdict(let item): "verdict-\(item.id)"
         case .profile(let uid): "profile-\(uid)"
         case .followers: "followers"
+        case .hallOfFame: "hall-of-fame"
         }
     }
 
@@ -56,6 +59,8 @@ struct NotificationSheetContent: View {
                 NotificationProfileView(uid: uid)
             case .followers:
                 FollowListView(mode: .followers)
+            case .hallOfFame:
+                HallOfFameView()
             }
         }
         .background(PlanGround().ignoresSafeArea())

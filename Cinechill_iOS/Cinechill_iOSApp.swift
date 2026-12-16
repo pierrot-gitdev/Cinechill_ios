@@ -135,6 +135,10 @@ struct Cinechill_iOSApp: App {
                 CineMatchLiveActivity.endAll()
                 NotificationCategories.register()
                 Task {
+                    // Les titres des prochaines sorties viennent du serveur.
+                    await HallOfFameStore.shared.load(libraryStore)
+                }
+                Task {
                     await PushRegistration.shared.sync()
                     await LocalReminders.relocalizeVerdict()
                 }
@@ -142,6 +146,7 @@ struct Cinechill_iOSApp: App {
             .task {
                 libraryStore.start()
                 socialStore.start()
+                HallOfFameStore.shared.start()
                 profileStore.refresh()
             }
         }

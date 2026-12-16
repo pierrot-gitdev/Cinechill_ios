@@ -373,6 +373,14 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
     let galleryCount: Int
     let genres: [GenreShareDTO]
     let posters: [PosterDTO]
+    /// Absent d'un serveur antérieur.
+    let hallOfFame: [HallPersonDTO]?
+
+    nonisolated struct HallPersonDTO: Decodable {
+        let personId: Int
+        let name: String
+        let profilePath: String?
+    }
 
     nonisolated struct GenreShareDTO: Decodable {
         let id: Int
@@ -429,6 +437,9 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
             },
             watchTime: watchTime.map {
                 WatchTime(movieMinutes: $0.movieMinutes, seriesMinutes: $0.seriesMinutes)
+            },
+            hallOfFame: (hallOfFame ?? []).map {
+                CastPerson(id: $0.personId, name: $0.name, profilePath: $0.profilePath)
             }
         )
     }

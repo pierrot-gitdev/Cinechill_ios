@@ -38,6 +38,8 @@ final class PopupQueue {
         case door
         /// Un badge ou une distinction.
         case badge
+        /// Tous les films d'un artiste du hall of fame sont vus.
+        case hallOfFame
         /// « N films sur 100 » : le palier de la galerie.
         case goal
         /// La feuille de saga, ou « dans la même veine », après un « vu ».

@@ -31,12 +31,35 @@ enum APIEndpoints {
         ])
     }
 
-    /// Les films et séries où un acteur a joué, ouverts depuis le casting.
-    static func personCredits(id: Int) -> URL? {
+    // MARK: - Les artistes
+
+    /// La page d'un acteur ou d'un réalisateur.
+    static func artist(id: Int) -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
-        return buildURL(baseURL: baseURL, functionName: "getpersoncredits", queryItems: [
+        return buildURL(baseURL: baseURL, functionName: "getartist", queryItems: [
             URLQueryItem(name: "id", value: String(id)),
         ])
+    }
+
+    static func searchArtists() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "searchartists", queryItems: [])
+    }
+
+    static func hallOfFame() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "gethalloffame", queryItems: [])
+    }
+
+    static func updateHallOfFame() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "updatehalloffame", queryItems: [])
+    }
+
+    /// Ceux dont on voit souvent les films, d'après la galerie.
+    static func artistSuggestions() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "getartistsuggestions", queryItems: [])
     }
 
     // MARK: - Les séries
@@ -69,6 +92,14 @@ enum APIEndpoints {
     static func movieGenres() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
         return buildURL(baseURL: baseURL, functionName: "getmoviegenres", queryItems: [])
+    }
+
+    /// Les genres et l'affiche qui illustre chacun dans « Parcourir ».
+    static func genreCovers() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "getmoviegenres", queryItems: [
+            URLQueryItem(name: "covers", value: "1"),
+        ])
     }
 
     static func movieProviders() -> URL? {
@@ -329,17 +360,36 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "recordaxisanswer", queryItems: [])
     }
 
+    /// Les fonctions réunies dans un seul service, `api`, sous leur nom : les
+    /// lectures des écrans, et le rangement d'un film.
+    ///
+    /// Chaque fonction du backend est un serveur qui s'éteint quand personne
+    /// ne l'appelle, et met deux à trois secondes à se rallumer. Ensemble,
+    /// l'accueil garde la fiche éveillée. La liste est celle de
+    /// `API_ROUTES`, côté backend : un nom absent là-bas répond 404.
+    private static let apiRoutes: Set<String> = [
+        "gethomerows", "getpopularmovies", "getmoviegenres", "getmovieproviders",
+        "getmoviedetails", "gettvdetails", "gettvseason", "getcollection",
+        "getartist", "searchartists", "gethalloffame",
+        "getartistsuggestions", "searchtitles", "browsetitles",
+        "getswipefeed", "getdecksheet", "getprobegrid", "getdoors",
+        "getpublicprofile", "getpublicgallery", "getfollowsuggestions",
+        "getsuggestiontargets", "listprofiles", "getblockedusers",
+        "setmediastatus",
+    ]
+
     private static func buildURL(baseURL: URL, functionName: String, queryItems: [URLQueryItem]) -> URL? {
         guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             return nil
         }
 
+        let isRouted = apiRoutes.contains(functionName)
         if let host = components.host, let dashIndex = host.firstIndex(of: "-") {
             let suffix = host[dashIndex...]
-            components.host = functionName + suffix
+            components.host = (isRouted ? "api" : functionName) + suffix
         }
 
-        components.path = "/"
+        components.path = isRouted ? "/\(functionName)" : "/"
         components.queryItems = queryItems
         return components.url
     }

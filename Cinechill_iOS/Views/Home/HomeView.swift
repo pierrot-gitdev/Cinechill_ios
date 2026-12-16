@@ -25,6 +25,7 @@ struct HomeView: View {
     @Environment(BadgesViewModel.self) private var badgesModel
     @Environment(MediaCatalog.self) private var catalog
     @EnvironmentObject private var authService: AuthService
+    @Environment(\.isSelectedTab) private var isSelectedTab
 
     @State private var showPlatformSheet = false
     @State private var showProfile = false
@@ -34,7 +35,9 @@ struct HomeView: View {
     @State private var openedProfile: PublicProfile?
 
     private func reload() async {
-        async let rows: Void = homeModel.loadAll(preferredPlatformIDs: libraryStore.preferredPlatformIDs)
+        async let rows: Void = homeModel.loadAll(
+            preferredPlatformIDs: libraryStore.preferredPlatformIDs, force: true
+        )
         async let people: Void = socialStore.loadFollowSuggestions(force: true)
         _ = await (rows, people)
     }
@@ -112,6 +115,7 @@ struct HomeView: View {
                 AppHeaderView(title: String(localized: "Accueil", bundle: .app), onProfileTap: { showProfile = true })
             }
             .navigationBarHidden(true)
+            .tabRoot()
             .navigationDestination(for: MediaItem.self) { item in
                 ItemDetailView(item: item)
             }
@@ -146,8 +150,15 @@ struct HomeView: View {
             // après l'attente de l'ouverture laissaient « Populaire » sans
             // filtre sous la ligne « Mes plateformes ». Une liste déjà filtrée
             // pour ces plateformes ne repart pas.
-            .task(id: PopularFilterKey(loaded: homeModel.hasLoadedOnce, platforms: libraryStore.preferredPlatformIDs)) {
-                guard homeModel.hasLoadedOnce else { return }
+            .task(id: PopularFilterKey(
+                loaded: homeModel.hasLoadedOnce, visible: isSelectedTab, platforms: libraryStore.preferredPlatformIDs
+            )) {
+                // Changées depuis un autre onglet, elles attendent qu'on revienne ici.
+                guard homeModel.hasLoadedOnce, isSelectedTab else { return }
+                // Les plateformes se cochent une à une : on attend la dernière
+                // plutôt que de recharger la liste à chaque coche.
+                try? await Task.sleep(for: .milliseconds(800))
+                guard !Task.isCancelled else { return }
                 await homeModel.refreshPopular(using: libraryStore.preferredPlatformIDs)
             }
             .task(id: libraryStore.bannedGenreIDs) {
@@ -296,7 +307,9 @@ struct HomeView: View {
 
             platformRow
 
-            posterRail(homeModel.popularItems)
+            posterRail(homeModel.popularItems) { item in
+                Task { await homeModel.loadMorePopularIfNeeded(reaching: item) }
+            }
 
             // Sous le bandeau d'erreur, « Rien à afficher » répétait la même
             // nouvelle avec une cause fausse : la liste n'est pas vide, elle
@@ -413,11 +426,21 @@ struct HomeView: View {
             }
             .scrollClipDisabled()
         }
+        // Les couvertures ne se demandent qu'en approchant de la rangée, une
+        // demi-hauteur d'écran avant elle : elles sont là quand on y arrive.
+        .onGeometryChange(for: Bool.self) { section in
+            let viewport = section.bounds(of: .scrollView(axis: .vertical))?.height ?? .infinity
+            return section.frame(in: .scrollView(axis: .vertical)).minY < viewport * 1.5
+        } action: { isNear in
+            guard isNear else { return }
+            Task { await homeModel.loadBrowseCoversIfNeeded() }
+        }
     }
 
     // MARK: - Helpers
 
-    private func posterRail(_ items: [MediaItem]) -> some View {
+    /// - Parameter onReach: une affiche entre dans la rangée.
+    private func posterRail(_ items: [MediaItem], onReach: ((MediaItem) -> Void)? = nil) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             // Paresseuse : « Populaire » compte cinquante affiches, toutes
             // chargées d'un coup alors que quatre tiennent à l'écran.
@@ -454,6 +477,7 @@ struct HomeView: View {
                         .accessibilityLabel(posterAccessibilityLabel(item))
                     }
                     .buttonStyle(PressableScaleStyle(scale: 0.95))
+                    .onAppear { onReach?(item) }
                 }
             }
         }
@@ -651,5 +675,6 @@ struct TheaterCardView: View {
 /// Ce qui relance le filtre de « Populaire ».
 private struct PopularFilterKey: Equatable {
     let loaded: Bool
+    let visible: Bool
     let platforms: Set<String>
 }

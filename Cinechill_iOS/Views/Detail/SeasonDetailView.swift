@@ -85,7 +85,6 @@ struct SeasonDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         .trailerTheater($playingTrailer)
         .task { await load() }
-        .task { await libraryStore.warmUpStatusEndpoint() }
         .onChange(of: libraryStore.pendingStatus(for: seasonItem) == nil) { _, settled in
             if settled { pendingFirstEpisode = nil }
         }

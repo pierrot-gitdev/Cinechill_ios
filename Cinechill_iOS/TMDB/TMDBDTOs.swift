@@ -54,6 +54,14 @@ struct TMDBGenresResponse: Decodable, Sendable {
     let genres: [TMDBGenre]
 }
 
+/// Les couvertures de « Parcourir » : le chemin d'une affiche par genre.
+///
+/// `covers` est exigé : un serveur qui ne le connaît pas encore fait échouer
+/// la lecture, et sa réponse n'est donc jamais resservie du disque.
+struct GenreCoversResponse: Decodable, Sendable {
+    let covers: [String: String]
+}
+
 struct TMDBWatchProvider: Decodable, Sendable {
     let providerID: Int
     let providerName: String
@@ -97,6 +105,8 @@ struct TMDBDetailCastMember: Decodable, Sendable {
 
 struct TMDBDetailCredits: Decodable, Sendable {
     let cast: [TMDBDetailCastMember]?
+    /// Absent d'un serveur antérieur au 16 décembre 2026.
+    let directors: [TMDBDetailCastMember]?
 }
 
 struct TMDBDetailWatchProviderItem: Decodable, Sendable {

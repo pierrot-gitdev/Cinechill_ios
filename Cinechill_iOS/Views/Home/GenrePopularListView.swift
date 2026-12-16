@@ -107,7 +107,10 @@ struct GenrePopularListView: View {
             guard let previous, previous != setting else { return }
             // Un réglage changé reprend la main sur « Voir sans filtre ».
             ignoresPlatforms = false
-            guard let loadedPlatformIDs, loadedPlatformIDs != effectivePlatformIDs else { return }
+            // Les plateformes se cochent une à une : on attend la dernière.
+            try? await Task.sleep(for: .milliseconds(800))
+            guard !Task.isCancelled,
+                  let loadedPlatformIDs, loadedPlatformIDs != effectivePlatformIDs else { return }
             await load()
         }
     }

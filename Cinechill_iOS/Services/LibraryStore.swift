@@ -24,6 +24,9 @@ final class LibraryStore: ObservableObject {
     /// une galerie de mille films pour cent affiches se sentait au défilement.
     private var galleryIndex = LibraryIndex([])
     private var watchlistIndex = LibraryIndex([])
+    /// Les identifiants de la galerie, films et saisons : de quoi compter les
+    /// films vus d'un artiste sans reparcourir la galerie à chaque portrait.
+    var galleryIDs: Set<String> { galleryIndex.ids }
     /// Les plateformes que l'utilisateur a déclaré avoir chez lui.
     ///
     /// Vide ne veut pas dire « toutes » mais « pas encore déclaré » : chaque
@@ -94,11 +97,6 @@ final class LibraryStore: ObservableObject {
     private var profileListener: ListenerRegistration?
     private var hasStarted = false
 
-    /// Date du dernier réveil de la fonction d'écriture. Google garde l'instance éveillée
-    /// quelques minutes : la resolliciter à chaque fiche ouverte ne servirait à rien.
-    private var lastStatusWarmUp: Date?
-    private static let warmUpValidity: TimeInterval = 240
-
     init() {
     }
 
@@ -139,45 +137,6 @@ final class LibraryStore: ObservableObject {
         pendingStatusByItemID[item.id]
     }
 
-    /// Réveille la fonction d'écriture avant qu'on en ait besoin.
-    ///
-    /// Les fonctions du backend dorment quand personne ne s'en sert, et il faut plusieurs
-    /// secondes pour en réveiller une : conteneur, Node, chargement du module, initialisation
-    /// de l'Admin SDK, récupération des clés de signature Google. C'est ce réveil, et non
-    /// l'écriture elle-même, qui rend le premier « Vu » d'une session si lent.
-    ///
-    /// On choisit donc **quand** le payer plutôt que de payer une instance éveillée en
-    /// permanence : à l'ouverture de l'app, pendant les cinq secondes où l'utilisateur regarde
-    /// la salle s'éclairer, et à l'ouverture d'une fiche, qui est le meilleur signe qu'un
-    /// « Vu » approche. Google garde ensuite l'instance éveillée quelques minutes.
-    ///
-    /// La requête est volontairement incomplète. Elle porte un vrai jeton, que la fonction
-    /// vérifie — c'est la partie coûteuse du réveil, celle qu'on veut payer d'avance — mais
-    /// aucun statut, si bien qu'elle est refusée avant d'atteindre la moindre écriture. Rien
-    /// n'est modifié, et le refus n'est pas journalisé côté serveur.
-    ///
-    /// Échouer n'a aucune conséquence : au pire le premier « Vu » sera lent, comme avant.
-    @MainActor
-    func warmUpStatusEndpoint() async {
-        if let last = lastStatusWarmUp, Date().timeIntervalSince(last) < Self.warmUpValidity {
-            return
-        }
-        guard let url = APIEndpoints.setMediaStatus() else { return }
-        guard let user = Auth.auth().currentUser else { return }
-        // Marqué avant l'appel : deux fiches ouvertes coup sur coup ne doivent pas envoyer
-        // deux réveils, et un réveil lent ne doit pas en autoriser un second entre-temps.
-        lastStatusWarmUp = Date()
-
-        guard let token = try? await user.getIDToken() else { return }
-
-        var request = await URLRequest(backend: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.httpBody = Data("{}".utf8)
-        _ = try? await URLSession.shared.data(for: request)
-    }
-
     /// Vrai pour un film ou une saison en galerie — et pour le dossier d'une
     /// série dès qu'une de ses saisons y est. C'est ce qui fait que le point
     /// plein d'une affiche de série dit « tu la connais » sans qu'aucun écran
@@ -199,6 +158,11 @@ final class LibraryStore: ObservableObject {
     /// Les films seuls de la watchlist, pour la même raison.
     var watchlistFilms: [WatchlistEntry] {
         watchlistItems.filter { $0.mediaType == .movie }
+    }
+
+    /// Ce que les badges lisent. Les films seuls, là aussi.
+    var badgeFacts: BadgeFacts {
+        BadgeFacts(films: galleryFilms, watchlistCount: hasLoadedWatchlistOnce ? watchlistFilms.count : nil)
     }
 
     /// Les saisons d'une série déjà rangées, de part et d'autre.
@@ -800,7 +764,8 @@ private extension LibraryStore {
             "cinematch.door.v2", "cinematch.seriesDoor.v2",
             "cinematch.door.v3", "cinematch.seriesDoor.v3",
         ]
-        for key in legacy + DoorStore.accountScopedKeys + SwipeDeckView.accountScopedKeys + [WatchlistView.ruleSeenKey] {
+        for key in legacy + DoorStore.accountScopedKeys + SwipeDeckView.accountScopedKeys
+            + BadgesViewModel.accountScopedKeys + [WatchlistView.ruleSeenKey] {
             defaults.removeObject(forKey: key)
         }
         defaults.set(uid, forKey: lastAccountKey)
@@ -981,7 +946,10 @@ private extension LibraryStore {
             lovedAt: (data["lovedAt"] as? Timestamp)?.dateValue(),
             dislikedAt: (data["dislikedAt"] as? Timestamp)?.dateValue(),
             seasonFacts: mediaType == .tv ? SeasonFacts(document: data) : nil,
-            runtime: data["runtime"] as? Int
+            runtime: data["runtime"] as? Int,
+            director: data["director"] as? String,
+            collectionId: data["collectionId"] as? Int,
+            collectionTotal: data["collectionTotal"] as? Int
         )
     }
 
@@ -1112,7 +1080,7 @@ struct WatchlistRenewal: Identifiable, Equatable {
 /// Ce qui est rangé, consultable sans parcourir la liste. Une série compte dès
 /// qu'une de ses saisons est là.
 private struct LibraryIndex {
-    private let ids: Set<String>
+    let ids: Set<String>
     private let seriesIDs: Set<Int>
 
     init(_ entries: [(id: String, mediaType: MediaType, tmdbId: Int)]) {

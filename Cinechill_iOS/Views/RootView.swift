@@ -108,16 +108,10 @@ struct RootView: View {
         guard authService.isAuthenticated else { return }
 
         async let repertoire: Void = catalog.loadIfNeeded()
-        // Les écrans réveillent les fonctions dont ils ont besoin en les appelant. Celle qui
-        // écrit les statuts n'est appelée que bien plus tard, quand l'utilisateur marque un
-        // film : on la réveille donc ici, pendant que l'ouverture se joue, plutôt que de lui
-        // faire attendre plusieurs secondes au premier « Vu ».
-        async let awake: Void = libraryStore.warmUpStatusEndpoint()
 
         await libraryStore.waitForPreferences(upTo: .seconds(2))
         homeModel.prepare(forAccount: authService.currentUID)
         await homeModel.loadAllIfNeeded(preferredPlatformIDs: libraryStore.preferredPlatformIDs)
         await repertoire
-        await awake
     }
 }

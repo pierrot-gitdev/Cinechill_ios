@@ -76,6 +76,7 @@ struct WatchlistView: View {
                 AppHeaderView(title: String(localized: "Watchlist", bundle: .app), onProfileTap: { showProfile = true })
             }
             .navigationBarHidden(true)
+            .tabRoot()
             .navigationDestination(item: $opened) { item in
                 ItemDetailView(item: item)
             }
@@ -110,7 +111,10 @@ struct WatchlistView: View {
             updateRule()
             Task { await syncModel() }
         }
-        .onChange(of: isSelectedTab, initial: true) { _, _ in updateRule() }
+        .onChange(of: isSelectedTab, initial: true) { _, isSelected in
+            updateRule()
+            if isSelected { Task { await syncModel() } }
+        }
         .onChange(of: model.listRequest) { _, _ in opened = nil }
         // Gardé depuis la fiche : elle le montre elle-même, et le mot passerait
         // derrière elle.
@@ -138,7 +142,18 @@ struct WatchlistView: View {
         }
     }
 
+    /// Cachée, la liste se range sans rien demander au serveur : un film mis de
+    /// côté depuis Découvrir y déclenchait une lecture de sa fiche, qu'on
+    /// vienne la voir ou non.
     private func syncModel() async {
+        guard isSelectedTab else {
+            model.prepare(
+                entries: libraryStore.watchlistItems,
+                preferredPlatformIDs: libraryStore.preferredPlatformIDs,
+                platforms: catalog.platforms
+            )
+            return
+        }
         await model.update(
             entries: libraryStore.watchlistItems,
             preferredPlatformIDs: libraryStore.preferredPlatformIDs,

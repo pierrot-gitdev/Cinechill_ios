@@ -37,6 +37,7 @@ struct ProfileView: View {
                     signatureCard
                     watchTimeBlock
                     hallRow
+                    HallOfFameSection()
                     badgesSection
                     dnaSection
                 }
@@ -74,7 +75,7 @@ struct ProfileView: View {
         .task {
             profileStore.refresh()
             await catalog.loadIfNeeded()
-            await badgesModel.refresh()
+            await badgesModel.refreshIfNeeded(libraryStore.badgeFacts)
             // Rattrape les profils publics créés avant que le nom affiché ne
             // soit synchronisé avec les réglages — sans ça, un profil déjà
             // existant resterait cherchable par pseudo seulement.

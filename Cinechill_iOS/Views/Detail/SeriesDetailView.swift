@@ -47,7 +47,6 @@ struct SeriesDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         .trailerTheater($playingTrailer)
         .task { await load() }
-        .task { await libraryStore.warmUpStatusEndpoint() }
     }
 
     // MARK: - Le contenu

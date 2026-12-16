@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// La recherche : un film, une série, ou quelqu'un.
+/// La recherche : un film, une série, un artiste, ou quelqu'un.
 ///
 /// On y arrive par la loupe de l'en-tête, sur les cinq onglets, et elle
 /// s'empile dans la navigation de l'onglet en cours. Une fiche ouverte depuis
@@ -73,6 +73,7 @@ struct SearchView: View {
             .id("\(model.scope)-\(model.isBrowsing ? model.browser.generation : 0)")
         }
         .background(PlanGround())
+        .hallNotices()
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $openedItem) { item in
             ItemDetailView(item: item)
@@ -89,9 +90,7 @@ struct SearchView: View {
         }
         .onChange(of: model.query) { _, _ in
             // Un `@` en tête ne cherche que des pseudos : la portée suit.
-            if model.isProfileQuery, model.scope != .profiles {
-                model.scope = .profiles
-            }
+            model.followProfileQuery()
             model.search(store: socialStore)
             model.refreshBrowser()
         }
@@ -117,7 +116,7 @@ struct SearchView: View {
     private var topBar: some View {
         HStack(alignment: .center, spacing: 14) {
             HallSearchField(
-                placeholder: String(localized: "Films, séries, profils", bundle: .app),
+                placeholder: String(localized: "Film, série, acteur, réalisateur", bundle: .app),
                 text: $model.query,
                 isBusy: model.isSearching || (model.isBrowsing && model.browser.isLoading),
                 focusesOnAppear: true
@@ -143,7 +142,7 @@ struct SearchView: View {
             HStack(spacing: 8) {
                 ForEach(SearchScope.allCases, id: \.self) { scope in
                     PlanChip(title: scope.title, isOn: model.scope == scope) {
-                        model.scope = scope
+                        model.choose(scope)
                     }
                 }
             }
@@ -185,6 +184,8 @@ struct SearchView: View {
             hint(String(localized: "Si tu n'as plus le titre du film, choisis une date, un genre ou un pays.", bundle: .app))
         case .series:
             hint(String(localized: "Si tu n'as plus le titre de la série, choisis une date, un genre ou un pays.", bundle: .app))
+        case .artists:
+            artistsIdle
         case .profiles:
             EmptyView()
         }
@@ -203,6 +204,74 @@ struct SearchView: View {
         }
 
         if model.scope == .profiles { everyone(hasRecents: !recents.isEmpty) }
+    }
+
+    /// Avant de taper un nom : son hall, puis ceux qu'on pourrait y mettre.
+    @ViewBuilder
+    private var artistsIdle: some View {
+        let hall = HallOfFameStore.shared
+        hint(String(localized: "Tape le nom d'un acteur ou d'un réalisateur.", bundle: .app))
+        if !hall.entries.isEmpty {
+            sectionHeader(String(localized: "Mon hall of fame", bundle: .app))
+            ScrollView(.horizontal, showsIndicators: false) {
+                // Une pile paresseuse prendrait la hauteur des premiers noms et
+                // couperait les suivants ; le hall entier est dans le profil.
+                HStack(alignment: .top, spacing: Metrics.gutter) {
+                    ForEach(hall.ranked(in: libraryStore.galleryIDs).prefix(15)) { entry in
+                        NavigationLink { ArtistPageView(person: CastPerson(entry.artist)) } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HallPortrait(entry.artist, hasGoldFrame: entry.hasGoldFrame)
+                                Text(verbatim: entry.artist.name)
+                                    .planFont(11.5)
+                                    .foregroundStyle(Ink.ink2)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .frame(width: 76)
+                        }
+                        .buttonStyle(PressableScaleStyle(scale: 0.96))
+                    }
+                }
+                .padding(.horizontal, Metrics.margin)
+            }
+        }
+        ArtistSuggestions()
+            .padding(.horizontal, Metrics.margin)
+            .task { await hall.loadIfNeeded(libraryStore) }
+    }
+
+    /// Les personnes trouvées. Sous la première, les films qui la font
+    /// reconnaître, et qu'on cherchait peut-être.
+    private var artistResults: some View {
+        ForEach(Array(model.artists.enumerated()), id: \.element.id) { index, result in
+            ArtistRow(artist: result.artist, detail: artistDetail(result, isFirst: index == 0)) {
+                ArtistPageView(person: CastPerson(result.artist))
+            }
+            .padding(.horizontal, 18)
+
+            if index == 0, !result.knownFor.isEmpty {
+                HStack(alignment: .top, spacing: Metrics.gutter) {
+                    ForEach(result.knownFor.prefix(3)) { item in
+                        posterButton(item).frame(maxWidth: 120)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 4)
+                .padding(.bottom, 16)
+            }
+        }
+    }
+
+    /// « Réalisateur · 8 films vus sur 11 » pour quelqu'un du hall, sinon ce
+    /// pour quoi on le connaît.
+    private func artistDetail(_ result: ArtistResult, isFirst: Bool) -> String {
+        if let entry = HallOfFameStore.shared.entry(result.id) {
+            return "\(result.artist.job) · \(ArtistProgress(entry.titles, in: libraryStore.galleryIDs).text)"
+        }
+        // Les affiches de la première ligne disent déjà ses films.
+        guard !isFirst, !result.knownFor.isEmpty else { return result.artist.job }
+        return "\(result.artist.job) · \(result.knownFor.prefix(2).map(\.title).joined(separator: ", "))"
     }
 
     /// Les profils récents tiennent sur une rangée : en lignes, ils
@@ -477,6 +546,8 @@ struct SearchView: View {
             ForEach(model.films) { titleRow($0) }
         case .series:
             ForEach(model.series) { titleRow($0) }
+        case .artists:
+            artistResults
         case .profiles:
             ForEach(model.profiles) { profileRow($0, note: nil) }
         }
@@ -484,18 +555,24 @@ struct SearchView: View {
 
     private var noResults: some View {
         let query = model.settledQuery
-        let isProfiles = model.scope == .profiles
         let alternative = model.alternativeScope
+        let (title, message) = switch model.scope {
+        case .films, .series:
+            (String(localized: "Aucun résultat pour « \(query) »", bundle: .app),
+             String(localized: "Vérifie l'orthographe ou essaie le titre original.", bundle: .app))
+        case .artists:
+            (String(localized: "Personne ne s'appelle « \(query) »", bundle: .app),
+             String(localized: "Vérifie l'orthographe, ou essaie seulement son nom de famille.", bundle: .app))
+        case .profiles:
+            (String(localized: "Aucun profil pour « \(query) »", bundle: .app),
+             String(localized: "Vérifie l'orthographe, ou invite cette personne à rejoindre Cinechill.", bundle: .app))
+        }
         return HallEmptyState(
             icon: .chercher,
-            title: isProfiles
-                ? String(localized: "Aucun profil pour « \(query) »", bundle: .app)
-                : String(localized: "Aucun résultat pour « \(query) »", bundle: .app),
-            message: isProfiles
-                ? String(localized: "Vérifie l'orthographe, ou invite cette personne à rejoindre Cinechill.", bundle: .app)
-                : String(localized: "Vérifie l'orthographe ou essaie le titre original.", bundle: .app),
+            title: title,
+            message: message,
             actionTitle: alternative.map { alternativeTitle($0, count: model.count(for: $0)) },
-            action: alternative.map { scope in { model.scope = scope } }
+            action: alternative.map { scope in { model.choose(scope) } }
         )
         .padding(.top, 40)
     }
@@ -505,6 +582,7 @@ struct SearchView: View {
         switch scope {
         case .films: String(localized: "Voir les \(count) films", bundle: .app)
         case .series: String(localized: "Voir les \(count) séries", bundle: .app)
+        case .artists: String(localized: "Voir les \(count) artistes", bundle: .app)
         case .profiles: String(localized: "Voir les \(count) profils", bundle: .app)
         }
     }

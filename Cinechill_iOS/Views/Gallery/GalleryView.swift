@@ -50,6 +50,7 @@ struct GalleryView: View {
                 AppHeaderView(title: String(localized: "Galerie", bundle: .app), onProfileTap: { showProfile = true })
             }
             .navigationBarHidden(true)
+            .tabRoot()
             // Des liens par valeur, et non par destination : retirer un film de
             // la frise depuis sa fiche retirait le lien qui l'avait poussée, et
             // la fiche pouvait se refermer seule.

@@ -143,6 +143,7 @@ struct SwipeCardView: View {
         if hasYear { parts.append(card.displayYear) }
         if let seasons = seasonsText { parts.append(seasons) }
         if let genre, !genre.isEmpty { parts.append(genre) }
+        if let artist { parts.append(artist.credit) }
         if card.hasRating {
             parts.append(String(localized: "note \(card.voteAverageText) sur 10", bundle: .app))
         }
@@ -151,6 +152,9 @@ struct SwipeCardView: View {
         }
         return parts.joined(separator: ", ")
     }
+
+    /// L'artiste du hall of fame à qui ce titre appartient.
+    private var artist: HallArtist? { HallOfFameStore.shared.entry(for: card.mediaItem)?.artist }
 
     private var hasYear: Bool { (card.releaseDate?.count ?? 0) >= 4 }
 
@@ -192,6 +196,17 @@ struct SwipeCardView: View {
                 eyebrow
                 titleRow
                     .padding(.top, 9)
+                if let artist {
+                    HStack(spacing: 10) {
+                        HallPortrait(artist).frame(width: 22)
+                        Text(artist.credit)
+                            .planFont(13)
+                            .foregroundStyle(Ink.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .padding(.top, 11)
+                }
 
                 if isSynopsisOpen, let overview = card.overview, !overview.isEmpty {
                     Text(overview)

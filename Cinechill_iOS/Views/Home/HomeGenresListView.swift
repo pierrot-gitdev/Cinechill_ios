@@ -42,5 +42,7 @@ struct HomeGenresListView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // Déjà là d'ordinaire ; se retente si la rangée de l'accueil a échoué.
+        .task { await homeModel.loadBrowseCoversIfNeeded() }
     }
 }

@@ -167,6 +167,14 @@ nonisolated enum TVDate {
         return formatter.string(from: Date())
     }
 
+    /// Le jour d'une sortie, avec l'année si ce n'est pas celle en cours :
+    /// « 14 avr. » ne dit pas qu'il faut attendre seize mois.
+    static func releaseDay(_ iso: String) -> String {
+        guard let day = shortDay(iso) else { return String(iso.prefix(4)) }
+        let year = iso.prefix(4)
+        return year == today.prefix(4) ? day : "\(day) \(year)"
+    }
+
     /// « le 3 oct. », à la manière de l'appareil.
     static func shortDay(_ iso: String) -> String? {
         let parser = DateFormatter()

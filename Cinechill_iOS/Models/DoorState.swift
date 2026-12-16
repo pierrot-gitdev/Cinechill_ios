@@ -137,6 +137,19 @@ nonisolated struct DoorState: Codable, Equatable, Sendable {
         }
     }
 
+    /// La même Porte, avec d'autres comptes. Les seuils et les étapes faites
+    /// restent ceux du serveur.
+    func counting(_ counts: [DoorArtifactKey: Int]) -> DoorState {
+        DoorState(
+            unlocked: unlocked,
+            artifacts: artifacts.map { artifact in
+                guard let key = artifact.artifactKey, let count = counts[key] else { return artifact }
+                return DoorArtifact(key: artifact.key, done: artifact.done, current: count, target: artifact.target)
+            },
+            isSeries: isSeries
+        )
+    }
+
     /// La même Porte, marquée comme celle des séries.
     func markedAsSeries() -> DoorState {
         var copy = self

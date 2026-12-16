@@ -5,35 +5,39 @@
 
 import Foundation
 import FirebaseAuth
+import SwiftUI
 
-/// Ce qu'on cherche : un film, une série, ou quelqu'un.
+/// Ce qu'on cherche : un film, une série, un acteur ou un réalisateur, ou
+/// quelqu'un qui utilise l'app.
 ///
 /// Pas de portée « Tout » : chaque liste reste homogène, et le passage de l'une
 /// à l'autre est immédiat puisque les deux sources répondent à chaque frappe.
 enum SearchScope: Hashable, CaseIterable {
     case films
     case series
+    case artists
     case profiles
 
     var title: String {
         switch self {
         case .films: String(localized: "Films", bundle: .app)
         case .series: String(localized: "Séries", bundle: .app)
+        case .artists: String(localized: "Artistes", bundle: .app)
         case .profiles: String(localized: "Profils", bundle: .app)
         }
     }
 
-    /// Le format cherché, ou rien pour les profils.
+    /// Le format cherché, ou rien pour les personnes.
     var mediaType: MediaType? {
         switch self {
         case .films: .movie
         case .series: .tv
-        case .profiles: nil
+        case .artists, .profiles: nil
         }
     }
 }
 
-/// La recherche de l'app : films, séries et profils.
+/// La recherche de l'app : films, séries, artistes et profils.
 ///
 /// La rapidité vient de la frappe, pas d'un bouton : chaque caractère relance
 /// la recherche, amortie de 250 ms pour qu'une saisie continue n'en déclenche
@@ -44,9 +48,19 @@ enum SearchScope: Hashable, CaseIterable {
 @MainActor
 final class SearchViewModel {
     private static let debounce: Duration = .milliseconds(250)
+    /// Ce qu'on attend avant de quitter une liste qui a des résultats : en
+    /// pleine frappe, l'onglet changerait sous les yeux pour un mot pas fini.
+    private static let switchPause: Duration = .milliseconds(350)
 
     var query: String = ""
-    var scope: SearchScope
+    private(set) var scope: SearchScope
+    /// L'onglet choisi par la personne, d'où l'on juge si le titre tapé vise
+    /// l'autre format. Distinct de `scope`, que la recherche peut déplacer : si
+    /// la suite de la frappe dément la bascule, on revient ici.
+    private var chosenScope: SearchScope
+    /// Un onglet touché pendant une recherche est une réponse : on ne la
+    /// contredit plus avant que le champ soit vidé.
+    private var isScopeLocked = false
     /// Ce qu'on sait du titre cherché. Gardé d'une portée à l'autre.
     private(set) var filters = TitleFilters()
 
@@ -55,6 +69,7 @@ final class SearchViewModel {
     let directory = ProfileDirectory()
 
     private(set) var titles: [MediaItem] = []
+    private(set) var artists: [ArtistResult] = []
     private(set) var profiles: [PublicProfile] = []
     /// La requête à laquelle les résultats correspondent, citée mot pour mot
     /// dans l'état vide.
@@ -63,6 +78,7 @@ final class SearchViewModel {
     /// Les échecs restent affichés jusqu'à la réponse suivante, et les derniers
     /// résultats avec eux : effacés à chaque touche, ils clignoteraient.
     private(set) var titlesError: String?
+    private(set) var artistsError: String?
     private(set) var profilesError: String?
     private(set) var recents: [SearchRecent] = []
 
@@ -74,6 +90,7 @@ final class SearchViewModel {
     /// l'un ne voit pas ce que l'autre a ouvert.
     init(scope: SearchScope, titleClient: any TitleSearching = BackendTitleSearchClient()) {
         self.scope = scope
+        self.chosenScope = scope
         self.titleClient = titleClient
         self.browser = TitleBrowser(client: titleClient)
         self.recentsStore = SearchRecentsStore(uid: Auth.auth().currentUser?.uid)
@@ -99,6 +116,51 @@ final class SearchViewModel {
     /// profils l'est aussi.
     var isQueryTooShort: Bool {
         needle.count < (isProfileQuery ? 1 : 2)
+    }
+
+    // MARK: - L'onglet
+
+    /// L'onglet touché par la personne.
+    func choose(_ scope: SearchScope) {
+        self.scope = scope
+        chosenScope = scope
+        isScopeLocked = !isQueryTooShort
+    }
+
+    /// Un `@` en tête ne cherche que des pseudos : l'onglet suit.
+    func followProfileQuery() {
+        guard isProfileQuery, scope != .profiles else { return }
+        scope = .profiles
+        chosenScope = .profiles
+    }
+
+    /// L'onglet que ces titres désignent : l'autre format s'il domine
+    /// nettement, celui qui a été choisi sinon. Jamais avec des filtres : ils
+    /// ne valent que pour le format affiché.
+    private func guessedScope(for items: [MediaItem], query: String) -> SearchScope {
+        guard !isScopeLocked, filters.isEmpty, chosenScope != .profiles else { return scope }
+        if chosenScope == .artists {
+            // Personne de ce nom, mais un titre connu : c'est lui qu'on cherche.
+            guard artists.isEmpty, artistsError == nil, let best = items.max(by: { ($0.voteCount ?? 0) < ($1.voteCount ?? 0) }),
+                  (best.voteCount ?? 0) >= 500 else { return .artists }
+            return best.mediaType == .movie ? .films : .series
+        }
+        if SearchScopeGuess.isArtist(artists, titles: items, query: query) { return .artists }
+        let films = items.filter { $0.mediaType == .movie }
+        let series = items.filter { $0.mediaType == .tv }
+        let prefersOther = chosenScope == .films
+            ? SearchScopeGuess.prefers(series, over: films, query: query)
+            : SearchScopeGuess.prefers(films, over: series, query: query)
+        guard prefersOther else { return chosenScope }
+        return chosenScope == .films ? .series : .films
+    }
+
+    /// Déplace l'onglet, et le dit à VoiceOver : la puce qui s'allume ne
+    /// s'entend pas.
+    private func move(to scope: SearchScope) {
+        guard self.scope != scope else { return }
+        self.scope = scope
+        AccessibilityNotification.Announcement(scope.title).post()
     }
 
     // MARK: - Les filtres
@@ -134,12 +196,17 @@ final class SearchViewModel {
         switch scope {
         case .films: films.count
         case .series: series.count
+        case .artists: artists.count
         case .profiles: profiles.count
         }
     }
 
     var currentError: String? {
-        scope == .profiles ? profilesError : titlesError
+        switch scope {
+        case .films, .series: titlesError
+        case .artists: artistsError
+        case .profiles: profilesError
+        }
     }
 
     /// Les résultats correspondent-ils bien à ce qui est tapé ? Pendant la
@@ -195,11 +262,17 @@ final class SearchViewModel {
 
         guard !isQueryTooShort else {
             titles = []
+            artists = []
             profiles = []
             settledQuery = typed
             titlesError = nil
+            artistsError = nil
             profilesError = nil
             isSearching = false
+            // Champ vidé : on reste où l'on est, et la recherche suivante
+            // repart de là.
+            chosenScope = scope
+            isScopeLocked = false
             return
         }
 
@@ -209,15 +282,30 @@ final class SearchViewModel {
             guard !Task.isCancelled else { return }
 
             async let foundTitles = Self.fetchTitles(needle, skip: profilesOnly, client: titleClient)
+            async let foundArtists = Self.fetchArtists(needle, skip: profilesOnly)
             async let foundProfiles = Self.fetchProfiles(needle, store: store)
             let titleOutcome = await foundTitles
+            let artistOutcome = await foundArtists
             let profileOutcome = await foundProfiles
 
             guard !Task.isCancelled, let self else { return }
+            // Les artistes d'abord : l'onglet se devine d'après eux aussi.
+            switch artistOutcome {
+            case .success(let found):
+                self.artists = found
+                self.artistsError = nil
+            case .failure(let message):
+                self.artistsError = message
+            }
             switch titleOutcome {
             case .success(let items):
                 self.titles = items
                 self.titlesError = nil
+                // Rien sur l'onglet affiché : la bascule part avec les
+                // résultats, sans passer par « Aucun résultat ».
+                if self.count(for: self.scope) == 0 {
+                    self.move(to: self.guessedScope(for: items, query: needle))
+                }
             case .failure(let message):
                 self.titlesError = message
             }
@@ -230,6 +318,13 @@ final class SearchViewModel {
             }
             self.settledQuery = typed
             self.isSearching = false
+
+            guard case .success(let items) = titleOutcome,
+                  self.guessedScope(for: items, query: needle) != self.scope else { return }
+            try? await Task.sleep(for: Self.switchPause)
+            guard !Task.isCancelled else { return }
+            // Relu après la pause : un onglet a pu être touché, un filtre posé.
+            self.move(to: self.guessedScope(for: items, query: needle))
         }
     }
 
@@ -248,6 +343,18 @@ final class SearchViewModel {
         #endif
         do {
             return .success(try await client.searchTitles(needle))
+        } catch {
+            return .failure(message(for: error))
+        }
+    }
+
+    private static func fetchArtists(_ needle: String, skip: Bool) async -> Outcome<[ArtistResult]> {
+        guard !skip else { return .success([]) }
+        #if DEBUG
+        if let fixture = DebugFixtures.artists(matching: needle) { return .success(fixture) }
+        #endif
+        do {
+            return .success(try await ArtistClient().search(needle))
         } catch {
             return .failure(message(for: error))
         }

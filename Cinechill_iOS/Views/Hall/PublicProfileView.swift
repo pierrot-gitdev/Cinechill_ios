@@ -75,6 +75,9 @@ struct PublicProfileView: View {
                     if let watch = detail?.watchTime, watch.totalMinutes > 0 {
                         WatchTimeBlock(watch: watch)
                     }
+                    if let people = detail?.hallOfFame, !people.isEmpty {
+                        PublicHallOfFame(people: people)
+                    }
                     dnaSection
                     postersSection
                     emptyGalleryNote
