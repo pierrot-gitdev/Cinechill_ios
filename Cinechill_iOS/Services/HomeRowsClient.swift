@@ -6,9 +6,10 @@
 import Foundation
 import FirebaseAuth
 
-/// Les trois rangées personnalisées de l'accueil, telles que renvoyées par
+/// Les rangées personnalisées de l'accueil, telles que renvoyées par
 /// `getHomeRows`. Un seul appel : le serveur a la galerie et le profil déclaré
-/// en main, les découper en trois requêtes paierait trois fois la même lecture.
+/// en main, les découper en plusieurs requêtes paierait chaque fois la même
+/// lecture.
 nonisolated struct HomeRows: Sendable, Equatable {
     /// Films sortis en salle en France sur les huit dernières semaines,
     /// ordonnés par correspondance avec vos goûts.
@@ -16,8 +17,10 @@ nonisolated struct HomeRows: Sendable, Equatable {
     /// Films en mouvement cette semaine, dans l'ordre du classement.
     let trending: [MediaItem]
     let becauseYouWatched: SeededRow?
+    /// Les films et les séries pas encore vus des artistes de son hall of fame.
+    let hallOfFame: [HallPick]
 
-    static let empty = HomeRows(inTheaters: [], trending: [], becauseYouWatched: nil)
+    static let empty = HomeRows(inTheaters: [], trending: [], becauseYouWatched: nil, hallOfFame: [])
 }
 
 /// Une rangée semée par un film de la galerie. Le titre de la graine est
@@ -26,6 +29,14 @@ nonisolated struct SeededRow: Sendable, Equatable {
     let seedID: Int
     let seedTitle: String?
     let items: [MediaItem]
+}
+
+/// Un titre, et l'artiste du hall par qui il arrive.
+nonisolated struct HallPick: Sendable, Equatable, Identifiable {
+    let item: MediaItem
+    let artistName: String
+
+    var id: String { item.id }
 }
 
 protocol HomeRowsFetching: Sendable {
@@ -37,7 +48,7 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
     /// Les rangées se gardent trois heures d'une ouverture à l'autre : elles
     /// suivent la journée, et le serveur relit toute la galerie pour les
     /// composer. Une app rouverte dans l'heure redemandait la même réponse.
-    private static let cache = DiskCache(name: "home_rows", defaultTTL: 3 * 3600)
+    private static let cache = DiskCache(name: "home_rows_2", defaultTTL: 3 * 3600)
 
     func fetchHomeRows(force: Bool) async throws -> HomeRows {
         guard BackendConfiguration.baseURL != nil else {
@@ -65,7 +76,7 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
         // L'app déclare qu'elle sait ouvrir une série : sans cette marque, le
         // serveur sert des tendances de films seuls, que les versions
         // antérieures savent lire.
-        request.httpBody = Data(#"{"series":true}"#.utf8)
+        request.httpBody = Data(#"{"series":true,"hall":true}"#.utf8)
 
         let data: Data
         let response: URLResponse
@@ -99,6 +110,9 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
                     seedTitle: seeded.seedTitle,
                     items: seeded.items.map(\.mediaItem)
                 )
+            },
+            hallOfFame: (decoded.hallOfFame ?? []).map {
+                HallPick(item: $0.mediaItem, artistName: $0.artistName ?? "")
             }
         )
     }
@@ -133,11 +147,14 @@ private struct HomeRowsResponseDTO: Decodable, Sendable {
     let inTheaters: [HomeRowItemDTO]
     let trending: [HomeRowItemDTO]
     let becauseYouWatched: SeededRowDTO?
+    /// Absent d'un serveur antérieur.
+    let hallOfFame: [HomeRowItemDTO]?
 
     enum CodingKeys: String, CodingKey {
         case inTheaters = "in_theaters"
         case trending
         case becauseYouWatched = "because_you_watched"
+        case hallOfFame = "hall_of_fame"
     }
 }
 
@@ -166,6 +183,8 @@ private struct HomeRowItemDTO: Decodable, Sendable {
     /// film.
     let mediaType: String?
     let seasonCount: Int?
+    /// Seulement dans la rangée du hall of fame.
+    let artistName: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, overview
@@ -176,6 +195,7 @@ private struct HomeRowItemDTO: Decodable, Sendable {
         case releaseDate = "release_date"
         case mediaType = "media_type"
         case seasonCount = "season_count"
+        case artistName = "artist_name"
     }
 
     var mediaItem: MediaItem {

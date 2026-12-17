@@ -110,6 +110,11 @@ protocol SocialServicing: Sendable {
     /// est alors close sans rien ajouter à la watchlist.
     func respond(to suggestionId: String, accept: Bool) async throws -> Bool
     func publicProfileDetail(uid: String) async throws -> PublicProfileDetail
+    /// Parmi mes films, ceux que cette personne a vus et ceux que je lui ai
+    /// déjà recommandés. Rien d'autre de sa galerie ne sort.
+    func friendFilms(uid: String) async throws -> FriendFilms
+    /// Mon top 10, dans l'ordre. Une liste vide l'efface.
+    func setTopFilms(_ ids: [String]) async throws
     /// Tous les films de sa galerie, sans les « pas aimé ».
     func publicGallery(uid: String) async throws -> [PublicGalleryFilm]
     /// Écrit le nom public et ses préfixes de recherche. Exige un pseudo.
@@ -206,6 +211,15 @@ nonisolated struct SocialClient: SocialServicing, Sendable {
             to: APIEndpoints.publicProfile(), body: ["targetUid": uid]
         )
         return try JSONDecoder().decode(PublicProfileDetailDTO.self, from: data).detail
+    }
+
+    func friendFilms(uid: String) async throws -> FriendFilms {
+        let data = try await post(to: APIEndpoints.friendFilms(), body: ["targetUid": uid])
+        return try JSONDecoder().decode(FriendFilms.self, from: data)
+    }
+
+    func setTopFilms(_ ids: [String]) async throws {
+        _ = try await post(to: APIEndpoints.setTopFilms(), body: ["ids": ids])
     }
 
     func publicGallery(uid: String) async throws -> [PublicGalleryFilm] {
@@ -375,6 +389,8 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
     let posters: [PosterDTO]
     /// Absent d'un serveur antérieur.
     let hallOfFame: [HallPersonDTO]?
+    /// Absent d'un serveur antérieur.
+    let topFilms: [PosterDTO]?
 
     nonisolated struct HallPersonDTO: Decodable {
         let personId: Int
@@ -440,7 +456,8 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
             },
             hallOfFame: (hallOfFame ?? []).map {
                 CastPerson(id: $0.personId, name: $0.name, profilePath: $0.profilePath)
-            }
+            },
+            topFilms: (topFilms ?? []).compactMap(\.item)
         )
     }
 }

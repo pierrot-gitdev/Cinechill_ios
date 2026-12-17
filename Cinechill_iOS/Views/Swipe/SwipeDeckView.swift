@@ -1001,23 +1001,31 @@ struct SwipeDeckView: View {
         // franchi : la célébration plein écran dit déjà que le film est rangé, et
         // deux accusés de réception pour le même geste en font un de trop.
         if let confirmation = direction.confirmation(answer: answer, isSeries: card.isSeries), !popupQueue.isBusy {
+            let note = hallNote(for: card, direction: direction)
             toast = ToastMark(
-                title: card.title,
-                destination: hallNote(for: card, direction: direction) ?? confirmation,
+                title: note?.title ?? card.title,
+                destination: note?.text ?? confirmation,
                 isAcquired: direction.verdict.isFilled
             )
         }
     }
 
-    /// « 9 films vus sur 11 pour Denis Villeneuve », quand le film vu avance une
-    /// filmographie du hall. Rien pour le dernier : l'écran de fin le dira.
-    private func hallNote(for card: SwipeCard, direction: SwipeDirection) -> String? {
-        guard case .right = direction, !card.isSeries,
-              let entry = HallOfFameStore.shared.entry(for: card.mediaItem) else { return nil }
-        let before = ArtistProgress(entry.titles, in: libraryStore.galleryIDs)
-        let after = ArtistProgress(entry.titles, in: libraryStore.galleryIDs.union([card.mediaItem.id]))
-        guard after.seen > before.seen, !after.isComplete else { return nil }
-        return String(localized: "\(after.text) pour \(entry.artist.name)", bundle: .app)
+    /// « Denis Villeneuve, encore 2 films avant son entrée dans ton hall of
+    /// fame », ou son compte s'il y est déjà. Rien pour le film qui le fait
+    /// entrer : l'écran de l'entrée le dira.
+    private func hallNote(for card: SwipeCard, direction: SwipeDirection) -> (title: String, text: String)? {
+        guard case .right = direction, !card.isSeries else { return nil }
+        let hall = HallOfFameStore.shared
+        let library = libraryStore.galleryIDs
+        let after = library.union([card.mediaItem.id])
+        if let entry = hall.entry(for: card.mediaItem) {
+            let now = ArtistProgress(entry.titles, in: after)
+            guard now.seen > ArtistProgress(entry.titles, in: library).seen else { return nil }
+            return (card.title, String(localized: "\(now.text) pour \(entry.artist.name)", bundle: .app))
+        }
+        guard !library.contains(card.mediaItem.id),
+              let (artist, progress) = hall.nearest(for: card.mediaItem, in: after) else { return nil }
+        return (artist.name, progress.entryText)
     }
 
     /// La saga, proposée **après un « vu » seulement**.

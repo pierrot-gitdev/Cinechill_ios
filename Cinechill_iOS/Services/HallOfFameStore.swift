@@ -7,16 +7,17 @@ import Foundation
 import FirebaseAuth
 import Observation
 
-/// Mon hall of fame : les acteurs et les réalisateurs choisis, et ce qui leur
-/// arrive.
+/// Mon hall of fame : les acteurs et les réalisateurs dont on a vu la moitié
+/// des films, et ceux qui vont y entrer.
 ///
-/// Partagé, comme `LanguageStore` : on ajoute quelqu'un depuis le profil, la
-/// recherche ou une fiche ouverte trois feuilles plus bas, et les cinq écrans
-/// qui le montrent doivent dire la même chose.
+/// Partagé, comme `LanguageStore` : on coche « Vu » depuis le deck, la
+/// recherche ou une fiche ouverte trois feuilles plus bas, et les écrans qui
+/// montrent le hall doivent dire la même chose.
 ///
-/// Le magasin ne compte rien lui-même. Il tient la liste des films qui
+/// Personne ne s'ajoute à la main. Le magasin tient la liste des films qui
 /// comptent ; la galerie, que l'app écoute en direct, dit lesquels sont vus
-/// (`ArtistProgress`). La barre avance donc dès que le film entre en galerie.
+/// (`ArtistProgress`). Quand un film fait passer un artiste au seuil, le
+/// serveur refait le compte et lui donne sa place : c'est lui qui tranche.
 @Observable
 @MainActor
 final class HallOfFameStore {
@@ -24,40 +25,63 @@ final class HallOfFameStore {
 
     enum Phase { case idle, loading, loaded, failed }
 
+    /// Dans l'ordre d'entrée.
     private(set) var entries: [HallEntry] = []
+    private(set) var near: [NearArtist] = []
+    private(set) var hidden: Set<Int> = []
     private(set) var phase: Phase = .idle
-    private(set) var suggestions: [ArtistSuggestion] = []
-    private(set) var suggestionsPhase: Phase = .idle
-    /// Les ajouts et les retraits en cours d'écriture, artiste par artiste.
+    /// Le serveur compte encore. La première fois, des centaines de films sont
+    /// à lire : il rend ce qu'il a trouvé toutes les quatre secondes.
+    private(set) var isFilling = false
+    /// Les retraits et les retours en cours d'écriture, artiste par artiste.
     private(set) var inFlight: Set<Int> = []
-    /// Le dernier entré, le temps du mot qui l'annonce.
-    private(set) var lastAdded: HallArtist?
     /// Une écriture refusée, dite là où l'on a touché.
     private(set) var failure: String?
-    /// L'artiste dont tous les films viennent d'être vus.
-    private(set) var celebration: HallEntry?
+    /// Les artistes qui viennent d'entrer, le temps de l'écran qui le fête.
+    private(set) var celebration: HallCelebration?
+    /// Les titres des artistes croisés ailleurs : la page ouverte, la
+    /// recherche.
+    private(set) var counts: [Int: [CountedTitle]] = [:]
 
     private let client = ArtistClient()
     private var authHandle: AuthStateDidChangeListenerHandle?
     private var uid: String?
     private var loadedAt: Date?
-    /// Ceux dont il manquait un film au dernier compte. Seuls ceux-là se
-    /// fêtent : ce qui était déjà acquis au chargement ne s'annonce pas.
-    private var unfinished: Set<Int> = []
-    /// À qui appartient chaque titre du hall, pour la carte de
-    /// Découvrir et la fiche, qui le demandent à chaque rendu.
-    private var artistByEntryID: [String: Int] = [:]
+    /// La galerie au dernier compte, pour savoir dans quel sens elle a bougé.
+    private var library: Set<String> = []
+    /// Elle a bougé depuis la dernière lecture : des artistes inconnus ici ont
+    /// pu s'approcher.
+    private var isStale = false
+    /// La dernière réponse n'était pas complète, et personne n'a demandé la
+    /// suite (écran quitté, panne).
+    private var isIncomplete = false
+    /// Ceux dont le serveur doit refaire le compte.
+    private var toCheck: Set<Int> = []
+    private var checkTask: Task<Void, Never>?
+    private var countsInFlight: Set<Int> = []
+    /// À qui appartient chaque titre, pour la carte de Découvrir et la fiche,
+    /// qui le demandent à chaque rendu.
+    private var memberByTitle: [String: Int] = [:]
+    private var nearByTitle: [String: [Int]] = [:]
 
     /// Une date de sortie peut changer dans la journée, pas dans la minute.
     private static let freshness: TimeInterval = 3600
+    /// La galerie a bougé : on relit plus tôt, sans le faire à chaque film.
+    private static let staleFreshness: TimeInterval = 60
+    /// Au lancement, si la galerie a bougé depuis la veille.
+    private static let launchFreshness: TimeInterval = 24 * 3600
+    /// Un compte avance à chaque demande ; cette borne n'arrête qu'un serveur
+    /// qui ne finirait jamais.
+    private static let maxPasses = 20
 
     /// La dernière réponse du serveur, gardée une semaine et par compte. Elle
     /// suffit à tout ce qui n'est pas le hall lui-même : marquer une carte de
-    /// Découvrir, fêter le dernier film d'un artiste. Un ajout, un retrait ou un
-    /// cadre gagné l'efface.
-    private let cache = DiskCache(name: "hall_of_fame", defaultTTL: 7 * 24 * 3600)
+    /// Découvrir, voir venir une entrée. Une place gagnée, perdue ou masquée
+    /// l'efface.
+    private let cache = DiskCache(name: "hall_of_fame_2", defaultTTL: 7 * 24 * 3600)
 
     private func cacheKey(_ uid: String) -> String { "\(uid)|\(AppLanguage.current.tmdbTag)" }
+    private func galleryCountKey(_ uid: String) -> String { "hallOfFame.galleryCount.\(uid)" }
 
     private func forgetCache() {
         guard let uid = Auth.auth().currentUser?.uid else { return }
@@ -80,17 +104,25 @@ final class HallOfFameStore {
     }
 
     private func reset() {
+        checkTask?.cancel()
+        checkTask = nil
+        toCheck = []
         entries = []
+        near = []
+        hidden = []
+        counts = [:]
+        countsInFlight = []
         phase = .idle
-        suggestions = []
-        suggestionsPhase = .idle
         inFlight = []
-        lastAdded = nil
         failure = nil
         celebration = nil
         loadedAt = nil
-        unfinished = []
-        artistByEntryID = [:]
+        library = []
+        isStale = false
+        isIncomplete = false
+        isFilling = false
+        memberByTitle = [:]
+        nearByTitle = [:]
     }
 
     // MARK: - Lecture
@@ -99,237 +131,342 @@ final class HallOfFameStore {
 
     func entry(_ id: Int) -> HallEntry? { entries.first { $0.id == id } }
 
+    private static func key(_ item: MediaItem) -> String { "\(item.mediaType.rawValue)-\(item.tmdbId)" }
+
     /// L'artiste du hall à qui ce titre appartient, le réalisateur d'abord.
     func entry(for item: MediaItem) -> HallEntry? {
-        let key = "\(item.mediaType.rawValue)-\(item.tmdbId)"
-        return artistByEntryID[key].flatMap(entry)
+        memberByTitle[Self.key(item)].flatMap(entry)
     }
 
-    /// Le hall du plus avancé au moins avancé, un film à voir en tête.
+    /// L'artiste que ce titre rapproche le plus de son entrée.
+    func nearest(for item: MediaItem, in library: Set<String>) -> (artist: HallArtist, progress: ArtistProgress)? {
+        (nearByTitle[Self.key(item)] ?? [])
+            .compactMap { id in near.first { $0.id == id } }
+            .map { (artist: $0.artist, progress: ArtistProgress($0.titles, in: library)) }
+            .filter { $0.progress.isNear && !hidden.contains($0.artist.id) && !contains($0.artist.id) }
+            .min { $0.progress.remaining < $1.progress.remaining }
+    }
+
+    /// Les titres qui comptent pour un artiste, d'où qu'on les tienne.
+    func titles(of id: Int) -> [CountedTitle]? {
+        entry(id)?.titles ?? near.first { $0.id == id }?.titles ?? counts[id]
+    }
+
+    /// Le hall, un film à voir en tête, puis les derniers entrés.
     func ranked(in library: Set<String>) -> [HallEntry] {
-        entries
-            .map { (entry: $0, isNew: $0.unseenRelease(in: library) != nil, part: ArtistProgress($0.titles, in: library).fraction) }
+        let latest = Array(entries.reversed())
+        return latest.filter { $0.unseenRelease(in: library) != nil }
+            + latest.filter { $0.unseenRelease(in: library) == nil }
+    }
+
+    /// Ceux à qui il manque trois films au plus, le plus près d'entrer
+    /// d'abord. Compté sur la galerie du moment.
+    func soon(in library: Set<String>) -> [NearArtist] {
+        near
+            .filter { !hidden.contains($0.id) && !contains($0.id) }
+            .map { (person: $0, progress: ArtistProgress($0.titles, in: library)) }
+            .filter(\.progress.isNear)
             .enumerated()
             .sorted { lhs, rhs in
-                if lhs.element.isNew != rhs.element.isNew { return lhs.element.isNew }
-                if lhs.element.part != rhs.element.part { return lhs.element.part > rhs.element.part }
+                let (a, b) = (lhs.element.progress, rhs.element.progress)
+                if a.remaining != b.remaining { return a.remaining < b.remaining }
+                if a.seen != b.seen { return a.seen > b.seen }
                 return lhs.offset < rhs.offset
             }
-            .map(\.element.entry)
+            .map(\.element.person)
     }
 
     // MARK: - Chargement
 
-    /// Au lancement, sans que personne ne regarde le hall : le disque d'abord,
-    /// le serveur seulement s'il n'y a rien.
-    func prepare(_ library: LibraryStore) async {
+    /// Au lancement, sans que personne ne regarde le hall : le disque d'abord.
+    /// Le serveur s'il n'y a rien, ou si la galerie a bougé depuis la veille.
+    func prepare(_ store: LibraryStore) async {
         guard phase != .loaded else { return }
-        await restore(library)
-        if phase != .loaded { await load(library) }
+        await restore(store)
+        guard phase == .loaded, let owner = uid, let loadedAt else {
+            await load(store)
+            return
+        }
+        let counted = UserDefaults.standard.integer(forKey: galleryCountKey(owner))
+        if counted != store.galleryIDs.count, Date.now.timeIntervalSince(loadedAt) > Self.launchFreshness {
+            await load(store)
+        }
     }
 
-    private func restore(_ library: LibraryStore) async {
+    private func restore(_ store: LibraryStore) async {
         #if DEBUG
         if DebugFixtures.hall != nil { return }
         #endif
-        guard phase == .idle || phase == .failed, library.hasLoadedGalleryOnce,
+        guard phase == .idle || phase == .failed, store.hasLoadedGalleryOnce,
               let owner = Auth.auth().currentUser?.uid,
               let kept = await cache.read(for: cacheKey(owner)), !kept.isExpired,
               let found = try? client.hall(from: kept.data),
               phase == .idle || phase == .failed,
               Auth.auth().currentUser?.uid == owner else { return }
-        entries = found
+        adopt(found, library: store.galleryIDs)
         loadedAt = kept.storedAt
-        phase = .loaded
-        indexChanged()
-        settleFinished(library: library.galleryIDs)
     }
 
     /// Le hall est à l'écran : ses sorties doivent être du jour.
-    func loadIfNeeded(_ library: LibraryStore) async {
-        if phase != .loaded { await restore(library) }
-        if phase == .loaded, let loadedAt, Date.now.timeIntervalSince(loadedAt) < Self.freshness { return }
-        await load(library)
+    func loadIfNeeded(_ store: LibraryStore) async {
+        if phase != .loaded { await restore(store) }
+        if phase == .loaded, !isIncomplete, let loadedAt,
+           Date.now.timeIntervalSince(loadedAt) < (isStale ? Self.staleFreshness : Self.freshness) { return }
+        await load(store)
     }
 
     /// Attend la galerie : comptés sur une galerie encore vide, tous les
-    /// artistes paraîtraient à finir, et se fêteraient à son arrivée.
-    func load(_ library: LibraryStore) async {
-        guard phase != .loading, library.hasLoadedGalleryOnce else { return }
-        let owner = Auth.auth().currentUser?.uid
-        guard owner != nil else { return }
-        let wasLoaded = phase == .loaded
+    /// artistes paraîtraient loin, et leur place perdue.
+    ///
+    /// Une réponse incomplète s'affiche tout de suite, et la suite est demandée
+    /// derrière : le hall se remplit au lieu de se faire attendre.
+    func load(_ store: LibraryStore) async {
+        guard phase != .loading, !isFilling, store.hasLoadedGalleryOnce,
+              let owner = Auth.auth().currentUser?.uid else { return }
+        func isSameOwner() -> Bool { Auth.auth().currentUser?.uid == owner }
+        var hasAnswer = phase == .loaded
         phase = .loading
+        defer { if isSameOwner() { isFilling = false } }
         do {
-            #if DEBUG
-            let (found, data) = if let fixture = DebugFixtures.hall { (fixture, Data?.none) } else { try await loadFromServer() }
-            #else
-            let (found, data) = try await loadFromServer()
-            #endif
-            guard let owner, Auth.auth().currentUser?.uid == owner else { return }
-            if let data { await cache.store(data, for: cacheKey(owner)) }
-            entries = found
-            loadedAt = .now
-            phase = .loaded
-            indexChanged()
-            settleFinished(library: library.galleryIDs)
+            for _ in 0 ..< Self.maxPasses {
+                isStale = false
+                let (found, data) = try await fetch()
+                guard isSameOwner() else { return }
+                // Une copie incomplète ferait croire au prochain lancement que
+                // le compte est fini.
+                if let data, !found.isPartial { await cache.store(data, for: cacheKey(owner)) }
+                guard isSameOwner() else { return }
+                UserDefaults.standard.set(store.galleryIDs.count, forKey: galleryCountKey(owner))
+                isFilling = found.isPartial
+                adopt(found, library: store.galleryIDs)
+                loadedAt = .now
+                hasAnswer = true
+                if !found.isPartial { return }
+            }
         } catch {
-            // Un rechargement raté garde ce qui est à l'écran.
-            phase = wasLoaded ? .loaded : .failed
+            guard isSameOwner() else { return }
+            // Un rechargement raté garde ce qui est à l'écran. Un compte arrêté
+            // avant son premier artiste n'a rien à garder.
+            let hasNothing = isIncomplete && entries.isEmpty && near.isEmpty
+            phase = hasAnswer && !hasNothing ? .loaded : .failed
+            isStale = hasAnswer
         }
     }
 
-    private func loadFromServer() async throws -> ([HallEntry], Data?) {
+    private func fetch() async throws -> (HallSnapshot, Data?) {
+        #if DEBUG
+        if let fixture = DebugFixtures.hall { return (fixture, nil) }
+        #endif
         let answer = try await client.hall()
-        return (answer.entries, answer.data)
+        return (answer.snapshot, answer.data)
     }
 
-    func loadSuggestions() async {
-        guard suggestionsPhase == .idle || suggestionsPhase == .failed else { return }
-        let owner = Auth.auth().currentUser?.uid
-        suggestionsPhase = .loading
-        do {
-            #if DEBUG
-            let found = if let fixture = DebugFixtures.artistSuggestions { fixture } else { try await client.suggestions() }
-            #else
-            let found = try await client.suggestions()
-            #endif
-            guard Auth.auth().currentUser?.uid == owner else { return }
-            suggestions = found
-            suggestionsPhase = .loaded
-        } catch {
-            suggestionsPhase = .failed
+    private func adopt(_ found: HallSnapshot, library: Set<String>) {
+        entries = found.entries
+        near = found.near
+        hidden = found.hidden
+        isStale = found.isPartial
+        isIncomplete = found.isPartial
+        phase = .loaded
+        self.library = library
+        indexChanged()
+        celebrateNewcomers()
+        // Un film coché pendant la lecture, ou sur un autre appareil depuis la
+        // copie gardée : le serveur ne l'avait pas compté.
+        requestCheck(Set(near.filter {
+            !contains($0.id) && !hidden.contains($0.id) && ArtistProgress($0.titles, in: library).hasEarnedEntry
+        }.map(\.id)))
+    }
+
+    /// Les titres de quelques artistes trouvés par la recherche. Un échec ne
+    /// se dit pas : la ligne garde le nom et le métier.
+    func loadCounts(_ ids: [Int]) async {
+        let wanted = ids.filter { titles(of: $0) == nil && !countsInFlight.contains($0) }
+        guard !wanted.isEmpty else { return }
+        let owner = uid
+        countsInFlight.formUnion(wanted)
+        defer { countsInFlight.subtract(wanted) }
+        guard let found = try? await client.counts(wanted), uid == owner else { return }
+        counts.merge(found) { _, new in new }
+    }
+
+    func isCounting(_ id: Int) -> Bool { countsInFlight.contains(id) }
+
+    /// La page d'un artiste vient de s'ouvrir : ses films comptent dès
+    /// maintenant, même s'il était loin. Un artiste déjà au seuil sans place
+    /// (croisé dans de petits rôles) la demande.
+    func watch(_ page: ArtistPage, library: Set<String>) {
+        let id = page.artist.id
+        counts[id] = page.counted
+        guard phase == .loaded, !contains(id), !hidden.contains(id),
+              ArtistProgress(page.counted, in: library).hasEarnedEntry else { return }
+        requestCheck([id])
+    }
+
+    // MARK: - La galerie bouge
+
+    /// À appeler quand la galerie change. Ne demande le serveur que pour les
+    /// artistes que ce changement fait entrer ou sortir.
+    func galleryChanged(_ now: Set<String>) {
+        guard phase == .loaded || phase == .loading, now != library else { return }
+        let before = library
+        library = now
+        isStale = true
+
+        var concerned: Set<Int> = []
+        for entry in entries {
+            let count = ArtistProgress(entry.titles, in: now)
+            // Une place gagnée se garde quand un film sort ; elle se perd quand
+            // on retire soi-même un film.
+            if !count.hasEarnedEntry, count.seen < ArtistProgress(entry.titles, in: before).seen {
+                concerned.insert(entry.id)
+            }
+        }
+        let others = near.map { ($0.id, $0.titles) } + counts.map { ($0.key, $0.value) }
+        for (id, titles) in others where !contains(id) && !hidden.contains(id) {
+            if ArtistProgress(titles, in: now).hasEarnedEntry,
+               !ArtistProgress(titles, in: before).hasEarnedEntry {
+                concerned.insert(id)
+            }
+        }
+        requestCheck(concerned)
+    }
+
+    /// Dix films cochés d'affilée font une demande, pas dix.
+    private func requestCheck(_ ids: Set<Int>) {
+        #if DEBUG
+        if DebugFixtures.hall != nil { return }
+        #endif
+        toCheck.formUnion(ids)
+        guard !toCheck.isEmpty, checkTask == nil else { return }
+        let owner = uid
+        checkTask = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            while !Task.isCancelled, uid == owner, !toCheck.isEmpty {
+                let batch = Array(toCheck.prefix(20))
+                toCheck.subtract(batch)
+                // Un échec ne se dit pas : le prochain chargement refait tout.
+                guard let answer = try? await client.check(batch), !Task.isCancelled, uid == owner else { continue }
+                apply(answer)
+            }
+            if !Task.isCancelled { checkTask = nil }
         }
     }
 
-    /// Retire des propositions ceux qui sont entrés depuis. Appelé à l'arrivée
-    /// sur un écran, jamais à l'ajout : la ligne ne part pas sous le doigt.
-    func pruneSuggestions() {
-        suggestions.removeAll { contains($0.id) }
+    private func apply(_ answer: (entries: [HallEntry], out: Set<Int>)) {
+        // Sorti, il redevient quelqu'un à qui il manque un film.
+        let leaving = entries.filter { answer.out.contains($0.id) }
+        entries.removeAll { answer.out.contains($0.id) }
+        near += leaving.filter { left in !near.contains { $0.id == left.id } }
+            .map { NearArtist(artist: $0.artist, titles: $0.titles) }
+        for entry in answer.entries {
+            if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+                entries[index] = entry
+            } else {
+                entries.append(entry)
+            }
+        }
+        if !answer.entries.isEmpty || !leaving.isEmpty { forgetCache() }
+        indexChanged()
+        celebrateNewcomers()
     }
 
-    // MARK: - Écriture
+    // MARK: - Retirer, remettre
 
     /// Rien ne change à l'écran avant la réponse du serveur : le faisceau
     /// tourne dans le bouton touché.
-    func add(_ artist: HallArtist, library: LibraryStore) {
-        guard !contains(artist.id), !inFlight.contains(artist.id) else { return }
-        let owner = uid
-        inFlight.insert(artist.id)
-        failure = nil
-        Task {
-            defer { inFlight.remove(artist.id) }
-            do {
-                let entry = try await client.add(artist.id)
-                guard uid == owner, !contains(entry.id) else { return }
-                entries.append(entry)
-                forgetCache()
-                indexChanged()
-                settleFinished(library: library.galleryIDs)
-                lastAdded = entry.artist
-                Haptics.success()
-                // Le mot d'accueil promet une notification : sans réponse
-                // encore donnée à iOS, l'autorisation provisoire suffit.
-                _ = await NotificationPermission.shared.ensureDeliverable()
-            } catch {
-                guard uid == owner else { return }
-                fail(error)
-            }
+    func hide(_ id: Int) {
+        write(id) { [client] in
+            try await client.hide(id)
+        } then: { store, _ in
+            if let gone = store.entry(id) { store.counts[id] = gone.titles }
+            store.entries.removeAll { $0.id == id }
+            store.hidden.insert(id)
         }
     }
 
-    func remove(_ id: Int) {
-        guard contains(id), !inFlight.contains(id) else { return }
+    func show(_ id: Int) {
+        write(id) { [client] in
+            try await client.show(id)
+        } then: { store, entry in
+            store.hidden.remove(id)
+            if !store.contains(id) { store.entries.append(entry) }
+        }
+    }
+
+    private func write<Answer: Sendable>(
+        _ id: Int, _ send: @escaping () async throws -> Answer,
+        then change: @escaping (HallOfFameStore, Answer) -> Void
+    ) {
+        guard !inFlight.contains(id) else { return }
         let owner = uid
         inFlight.insert(id)
         failure = nil
         Task {
             defer { inFlight.remove(id) }
             do {
-                try await client.remove(id)
+                let answer = try await send()
                 guard uid == owner else { return }
-                entries.removeAll { $0.id == id }
+                change(self, answer)
                 forgetCache()
-                unfinished.remove(id)
                 indexChanged()
             } catch {
-                guard uid == owner else { return }
-                fail(error)
+                guard uid == owner, !(error is CancellationError) else { return }
+                Haptics.warning()
+                failure = (error as? LocalizedError)?.errorDescription ?? ArtistClientError.unavailable.errorDescription
             }
         }
-    }
-
-    private func fail(_ error: any Error) {
-        guard !(error is CancellationError) else { return }
-        Haptics.warning()
-        failure = (error as? LocalizedError)?.errorDescription ?? ArtistClientError.unavailable.errorDescription
-    }
-
-    func acknowledgeAdded(_ id: Int) {
-        if lastAdded?.id == id { lastAdded = nil }
     }
 
     func acknowledgeFailure() { failure = nil }
 
-    // MARK: - Tous ses films vus
+    // MARK: - Les entrées
 
-    /// À appeler quand la galerie bouge. Fête le premier artiste dont le
-    /// dernier film vient d'entrer ; les autres attendent la fermeture.
-    func galleryChanged(_ library: Set<String>) {
-        guard phase == .loaded, celebration == nil else { return }
-        // Un film retiré remet l'artiste parmi ceux qu'il reste à finir.
-        for entry in entries where !entry.hasGoldFrame && !ArtistProgress(entry.titles, in: library).isComplete {
-            unfinished.insert(entry.id)
-        }
-        guard let index = entries.firstIndex(where: { entry in
-            unfinished.contains(entry.id) && ArtistProgress(entry.titles, in: library).isComplete
-        }) else { return }
-        unfinished.remove(entries[index].id)
-        entries[index].hasGoldFrame = true
-        celebration = entries[index]
-        confirmFrame(entries[index].id)
+    /// Un seul écran pour tous ceux qui entrent ensemble. Les suivants
+    /// attendent qu'il se ferme. Tant que le compte n'est pas fini, d'autres
+    /// peuvent arriver : on les fête ensemble, à la fin.
+    private func celebrateNewcomers() {
+        guard celebration == nil, !isIncomplete else { return }
+        let newcomers = entries.filter(\.isNew)
+        if !newcomers.isEmpty { celebration = HallCelebration(entries: newcomers) }
     }
 
-    func dismissCelebration(library: Set<String>) {
+    func dismissCelebration() {
+        guard let shown = celebration else { return }
+        for index in entries.indices where shown.id.contains(entries[index].id) { entries[index].isNew = false }
         celebration = nil
-        galleryChanged(library)
-    }
-
-    /// Ce qui est complet au chargement a son cadre, sans annonce.
-    private func settleFinished(library: Set<String>) {
-        for index in entries.indices where !entries[index].hasGoldFrame {
-            if ArtistProgress(entries[index].titles, in: library).isComplete {
-                entries[index].hasGoldFrame = true
-                unfinished.remove(entries[index].id)
-                confirmFrame(entries[index].id)
-            } else {
-                unfinished.insert(entries[index].id)
-            }
-        }
-    }
-
-    /// Un échec ne se dit pas : le prochain chargement refait le compte.
-    private func confirmFrame(_ id: Int) {
+        forgetCache()
         Task {
-            guard (try? await client.markComplete(id)) != nil else { return }
-            forgetCache()
+            // Un échec la refera voir au prochain chargement.
+            for start in stride(from: 0, to: shown.id.count, by: 20) {
+                try? await client.markCelebrated(Array(shown.id[start...].prefix(20)))
+            }
+            // On prévient de leurs sorties : sans réponse encore donnée à iOS,
+            // l'autorisation provisoire suffit.
+            _ = await NotificationPermission.shared.ensureDeliverable()
         }
+        celebrateNewcomers()
     }
 
     private func indexChanged() {
-        var index: [String: Int] = [:]
+        var members: [String: Int] = [:]
         // Les réalisateurs d'abord, puis dans l'ordre d'arrivée.
         for role in [ArtistRole.director, .actor] {
             for entry in entries where entry.artist.role == role {
                 for title in entry.titles {
                     let key = "\(title.mediaType.rawValue)-\(title.tmdbId)"
-                    if index[key] == nil { index[key] = entry.id }
+                    if members[key] == nil { members[key] = entry.id }
                 }
-                for release in entry.releases where index[release.item.id] == nil {
-                    index[release.item.id] = entry.id
+                for release in entry.releases where members[release.item.id] == nil {
+                    members[release.item.id] = entry.id
                 }
             }
         }
-        artistByEntryID = index
+        memberByTitle = members
+        nearByTitle = near.reduce(into: [:]) { index, person in
+            for title in person.titles {
+                index["\(title.mediaType.rawValue)-\(title.tmdbId)", default: []].append(person.id)
+            }
+        }
     }
 }

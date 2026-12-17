@@ -88,6 +88,14 @@ nonisolated struct PublicProfileDetail: Hashable, Sendable {
     var watchTime: WatchTime?
     /// Les acteurs et les réalisateurs de son hall of fame, sans chiffres.
     var hallOfFame: [CastPerson] = []
+    /// Son top 10, dans l'ordre.
+    var topFilms: [MediaItem] = []
+}
+
+/// Parmi mes films, ceux qu'il ne sert à rien de recommander à quelqu'un.
+nonisolated struct FriendFilms: Decodable, Sendable {
+    var seen: Set<String> = []
+    var suggested: Set<String> = []
 }
 
 extension PublicProfile {

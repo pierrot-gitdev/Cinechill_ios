@@ -181,9 +181,7 @@ struct FilmDetailView: View {
                     remark(connection)
                 }
 
-                if let hallEntry = HallOfFameStore.shared.entry(for: displayItem) {
-                    hallLine(hallEntry)
-                }
+                hallLine
 
                 if let entry = libraryStore.watchlistEntry(for: displayItem) {
                     DetailSocialSourceLink(entry: entry)
@@ -335,22 +333,46 @@ struct FilmDetailView: View {
 
     // MARK: - Le hall of fame
 
-    /// Le film est de quelqu'un du hall : qui, et où l'on en est.
-    private func hallLine(_ entry: HallEntry) -> some View {
-        Button { openedArtist = CastPerson(entry.artist) } label: {
+    /// Le film est de quelqu'un du hall, ou le rapproche de son entrée : qui,
+    /// et où l'on en est.
+    @ViewBuilder
+    private var hallLine: some View {
+        let library = libraryStore.galleryIDs
+        if let entry = HallOfFameStore.shared.entry(for: displayItem) {
+            hallLine(
+                entry.artist,
+                String(localized: "\(entry.artist.name) est dans ton hall of fame", bundle: .app),
+                ArtistProgress(entry.titles, in: library).shortText
+            )
+        } else if let (artist, progress) = HallOfFameStore.shared.nearest(for: displayItem, in: library) {
+            hallLine(
+                artist,
+                progress.remaining == 1 && !library.contains(displayItem.id)
+                    ? String(localized: "Avec ce film, \(artist.name) entre dans ton hall of fame", bundle: .app)
+                    : progress.remaining == 1
+                    ? String(localized: "\(artist.name) : encore 1 film avant son entrée dans ton hall of fame", bundle: .app)
+                    : String(localized: "\(artist.name) : encore \(progress.remaining) films avant son entrée dans ton hall of fame", bundle: .app),
+                String(localized: "\(progress.seen) sur \(progress.need)", bundle: .app)
+            )
+        }
+    }
+
+    private func hallLine(_ artist: HallArtist, _ title: String, _ detail: String) -> some View {
+        Button { openedArtist = CastPerson(artist) } label: {
             HStack(spacing: 12) {
-                HallPortrait(entry.artist, hasGoldFrame: entry.hasGoldFrame)
-                    .frame(width: 34)
+                HallPortrait(artist)
+                    .frame(width: 38)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(entry.artist.credit)
+                    Text(verbatim: title)
                         .planFont(14, weight: .medium)
                         .foregroundStyle(Ink.ink)
-                    Text(verbatim: ArtistProgress(entry.titles, in: libraryStore.galleryIDs).text)
-                        .planFont(12)
+                    Text(verbatim: detail)
+                        .planFont(12.5)
                         .monospacedDigit()
                         .foregroundStyle(Ink.ink2)
                 }
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())

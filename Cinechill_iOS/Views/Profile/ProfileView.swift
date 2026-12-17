@@ -37,6 +37,7 @@ struct ProfileView: View {
                     signatureCard
                     watchTimeBlock
                     hallRow
+                    MyTopFilmsSection()
                     HallOfFameSection()
                     badgesSection
                     dnaSection

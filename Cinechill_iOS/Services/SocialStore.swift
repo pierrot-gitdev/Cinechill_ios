@@ -240,6 +240,10 @@ final class SocialStore: ObservableObject {
         try await client.publicProfileDetail(uid: uid)
     }
 
+    func friendFilms(uid: String) async throws -> FriendFilms {
+        try await client.friendFilms(uid: uid)
+    }
+
     /// Sa galerie entière, en entrées de galerie : l'écran la range avec le
     /// même modèle que la galerie de l'app, donc avec les mêmes tris.
     func publicGallery(uid: String) async throws -> [GalleryEntry] {

@@ -313,37 +313,59 @@ nonisolated enum DebugFixtures {
     /// Le hall. Le pire cas : un nom interminable, un mot de quatorze lettres,
     /// personne en photo, une filmographie de 173 films, une autre d'un seul,
     /// et quelqu'un dont rien ne compte.
-    static var hall: [HallEntry]? {
+    static var hall: HallSnapshot? {
+        switch mode {
+        case nil: nil
+        case .empty: HallSnapshot()
+        case .worst: HallSnapshot(
+            entries: worstArtists.enumerated().map { index, artist in
+                HallEntry(
+                    artist: artist,
+                    titles: (0 ..< [173, 3, 12, 0, 26, 7, 3][index % 7]).map {
+                        CountedTitle(mediaType: $0 % 5 == 4 ? .tv : .movie, tmdbId: 900_000 + index * 1000 + $0, seasons: $0 % 5 == 4 ? 4 : 0)
+                    },
+                    releases: index < 2 ? [
+                        ArtistRelease(item: upcoming(index), inTheaters: index == 0, isOut: false),
+                    ] : []
+                )
+            },
+            // Comptés sur la vraie galerie : un ou deux de ces films vus, et la
+            // personne s'affiche dans « Bientôt ».
+            near: worstArtists.prefix(3).enumerated().map { index, artist in
+                NearArtist(
+                    artist: HallArtist(
+                        id: artist.id + 100, name: artist.name, profilePath: nil, role: artist.role, isWoman: artist.isWoman
+                    ),
+                    titles: ([[27_205, 807], [157_336, 680], [155, 13]][index] + [999_001, 999_002, 999_003]).map {
+                        CountedTitle(mediaType: .movie, tmdbId: $0, seasons: 0)
+                    }
+                )
+            }
+        )
+        }
+    }
+
+    /// Dix films aux titres pires cas ; rien dans le vide.
+    static var topFilms: [MediaItem]? {
         switch mode {
         case nil: nil
         case .empty: []
-        case .worst: worstArtists.enumerated().map { index, artist in
-            HallEntry(
-                artist: artist,
-                hasGoldFrame: index == 1,
-                titles: (0 ..< [173, 1, 12, 0, 26, 7, 3][index % 7]).map {
-                    CountedTitle(mediaType: $0 % 5 == 4 ? .tv : .movie, tmdbId: 900_000 + index * 1000 + $0, seasons: $0 % 5 == 4 ? 4 : 0)
-                },
-                releases: index < 2 ? [
-                    ArtistRelease(item: upcoming(index), inTheaters: index == 0, isOut: false),
-                ] : []
-            )
+        case .worst: worstStarters.prefix(10).map { film in
+            title(film.id, film.title, .movie, year: nil, poster: film.posterPath)
         }
         }
     }
 
-    static var artistSuggestions: [ArtistSuggestion]? {
+    /// Un film sur trois déjà vu, un sur sept déjà recommandé. Le vide : tout
+    /// est déjà vu.
+    static func friendFilms(among ids: [String]) -> FriendFilms? {
         switch mode {
         case nil: nil
-        case .empty: []
-        case .worst: worstArtists.suffix(2).map { artist in
-            ArtistSuggestion(
-                artist: HallArtist(
-                    id: artist.id + 100, name: artist.name, profilePath: nil, role: artist.role, isWoman: artist.isWoman
-                ),
-                titles: [CountedTitle(mediaType: .movie, tmdbId: 27_022, seasons: 0)]
-            )
-        }
+        case .empty: FriendFilms(seen: Set(ids))
+        case .worst: FriendFilms(
+            seen: Set(ids.enumerated().filter { $0.offset % 3 == 1 }.map(\.element)),
+            suggested: Set(ids.enumerated().filter { $0.offset % 7 == 2 }.map(\.element))
+        )
         }
     }
 

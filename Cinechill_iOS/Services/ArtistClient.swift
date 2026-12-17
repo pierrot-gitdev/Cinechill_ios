@@ -26,13 +26,13 @@ nonisolated struct CastPerson: Identifiable, Hashable, Sendable {
 
 nonisolated enum ArtistClientError: LocalizedError {
     case unavailable
-    /// Cent artistes : le serveur s'arrête là.
-    case hallFull
+    /// Il manque des films : un retrait de la galerie est passé entre-temps.
+    case notEarned
 
     var errorDescription: String? {
         switch self {
         case .unavailable: String(localized: "On n'arrive pas à joindre le serveur. Vérifie ta connexion internet.", bundle: .app)
-        case .hallFull: String(localized: "Ton hall of fame est plein : il compte déjà 100 artistes.", bundle: .app)
+        case .notEarned: String(localized: "Il te manque des films pour le remettre dans ton hall of fame.", bundle: .app)
         }
     }
 }
@@ -52,35 +52,49 @@ nonisolated struct ArtistClient: Sendable {
     }
 
     /// Le hall, et la réponse telle quelle : c'est elle que l'on garde.
-    func hall() async throws -> (entries: [HallEntry], data: Data) {
+    func hall() async throws -> (snapshot: HallSnapshot, data: Data) {
         let data = try await post(APIEndpoints.hallOfFame())
         return (try hall(from: data), data)
     }
 
-    func hall(from data: Data) throws -> [HallEntry] {
-        try decode(HallDTO.self, data).entries.map(\.entry)
+    func hall(from data: Data) throws -> HallSnapshot {
+        let answer = try decode(HallDTO.self, data)
+        return HallSnapshot(
+            entries: answer.entries.map(\.entry),
+            near: answer.near.map { NearArtist(artist: $0.artist, titles: $0.countedTitles) },
+            hidden: Set(answer.hidden),
+            isPartial: answer.partial
+        )
     }
 
-    func add(_ id: Int) async throws -> HallEntry {
+    /// Fait refaire le compte de ces artistes au serveur : ils entrent ou
+    /// sortent selon la galerie.
+    func check(_ ids: [Int]) async throws -> (entries: [HallEntry], out: Set<Int>) {
+        let data = try await post(APIEndpoints.updateHallOfFame(), ["personIds": ids, "action": "check"])
+        let answer = try decode(CheckDTO.self, data)
+        return (answer.entries.map(\.entry), Set(answer.out))
+    }
+
+    /// Leur entrée a été fêtée : un autre appareil ne la refête pas.
+    func markCelebrated(_ ids: [Int]) async throws {
+        _ = try await post(APIEndpoints.updateHallOfFame(), ["personIds": ids, "action": "celebrated"])
+    }
+
+    /// L'affiche de nouveau, après un retrait.
+    func show(_ id: Int) async throws -> HallEntry {
         let data = try await post(APIEndpoints.updateHallOfFame(), ["personId": id, "action": "add"])
         return try decode(AddedDTO.self, data).entry.entry
     }
 
-    func remove(_ id: Int) async throws {
+    func hide(_ id: Int) async throws {
         _ = try await post(APIEndpoints.updateHallOfFame(), ["personId": id, "action": "remove"])
     }
 
-    /// Tous ses films sont vus : le cadre en or est acquis. Le serveur refait
-    /// le compte avant de l'écrire.
-    func markComplete(_ id: Int) async throws {
-        _ = try await post(APIEndpoints.updateHallOfFame(), ["personId": id, "action": "complete"])
-    }
-
-    func suggestions() async throws -> [ArtistSuggestion] {
-        let data = try await post(APIEndpoints.artistSuggestions())
-        return try decode(SuggestionsDTO.self, data).suggestions.map {
-            ArtistSuggestion(artist: $0.artist, titles: $0.countedTitles)
-        }
+    /// Les titres qui comptent, artiste par artiste : ce qui manque à la
+    /// recherche pour dire combien de films il reste à voir.
+    func counts(_ ids: [Int]) async throws -> [Int: [CountedTitle]] {
+        let data = try await post(APIEndpoints.artistCounts(), ["personIds": ids])
+        return try decode(CountsDTO.self, data).artists.reduce(into: [:]) { $0[$1.id] = $1.countedTitles }
     }
 
     // MARK: - Le réseau
@@ -107,7 +121,7 @@ nonisolated struct ArtistClient: Sendable {
         }
         guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) else {
             let code = try? JSONDecoder().decode(FailureDTO.self, from: data).error
-            throw code == "hall_full" ? ArtistClientError.hallFull : .unavailable
+            throw code == "not_earned" ? ArtistClientError.notEarned : .unavailable
         }
         return data
     }
@@ -124,10 +138,19 @@ nonisolated struct ArtistClient: Sendable {
 // MARK: - DTO
 
 private nonisolated struct FailureDTO: Decodable { let error: String }
-private nonisolated struct HallDTO: Decodable { let entries: [PersonDTO] }
+private nonisolated struct HallDTO: Decodable {
+    let entries: [PersonDTO]
+    let near: [PersonDTO]
+    let hidden: [Int]
+    let partial: Bool
+}
+private nonisolated struct CheckDTO: Decodable {
+    let entries: [PersonDTO]
+    let out: [Int]
+}
 private nonisolated struct AddedDTO: Decodable { let entry: PersonDTO }
 private nonisolated struct ResultsDTO: Decodable { let results: [PersonDTO] }
-private nonisolated struct SuggestionsDTO: Decodable { let suggestions: [PersonDTO] }
+private nonisolated struct CountsDTO: Decodable { let artists: [PersonDTO] }
 
 /// Une personne, avec ce que chaque route ajoute : le hall ses titres et ses
 /// sorties, la recherche sa notoriété.
@@ -137,7 +160,7 @@ private nonisolated struct PersonDTO: Decodable {
     let profilePath: String?
     let gender: Int?
     let role: String?
-    let isComplete: Bool?
+    let isNew: Bool?
     let titles: [CountedDTO]?
     let releases: [TitleDTO]?
     let popularity: Double?
@@ -146,7 +169,7 @@ private nonisolated struct PersonDTO: Decodable {
     enum CodingKeys: String, CodingKey {
         case id, name, gender, role, titles, releases, popularity
         case profilePath = "profile_path"
-        case isComplete = "is_complete"
+        case isNew = "is_new"
         case knownFor = "known_for"
     }
 
@@ -180,7 +203,7 @@ private nonisolated struct PersonDTO: Decodable {
     var entry: HallEntry {
         HallEntry(
             artist: artist,
-            hasGoldFrame: isComplete ?? false,
+            isNew: isNew ?? false,
             titles: countedTitles,
             releases: (releases ?? []).map {
                 ArtistRelease(item: $0.item, inTheaters: $0.kind != "streaming", isOut: $0.isOut ?? true)

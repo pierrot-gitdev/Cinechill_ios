@@ -5,28 +5,10 @@
 
 import SwiftUI
 
-/// Mon hall of fame en entier : les sorties, les portraits, et ceux qu'on
-/// pourrait y mettre.
+/// Mon hall of fame en entier : ceux qui y sont, avec leurs sorties, et ceux
+/// qui vont y entrer.
 struct HallOfFameView: View {
-    private enum Filter: CaseIterable {
-        case all, directors, actors
-
-        var title: String {
-            switch self {
-            case .all: String(localized: "Tous", bundle: .app)
-            case .directors: String(localized: "Réalisateurs", bundle: .app)
-            case .actors: String(localized: "Acteurs", bundle: .app)
-            }
-        }
-
-        func keeps(_ role: ArtistRole) -> Bool {
-            switch self {
-            case .all: true
-            case .directors: role == .director
-            case .actors: role == .actor
-            }
-        }
-    }
+    private enum Tab: CaseIterable { case entered, soon }
 
     /// Un film à venir ou sorti, et l'artiste par qui il arrive.
     private struct Release: Identifiable {
@@ -36,7 +18,8 @@ struct HallOfFameView: View {
     }
 
     @EnvironmentObject private var libraryStore: LibraryStore
-    @State private var filter: Filter = .all
+    @State private var tab: Tab = .entered
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var hall: HallOfFameStore { .shared }
 
     private let columns = Array(
@@ -47,13 +30,20 @@ struct HallOfFameView: View {
         ScrollView {
             // Pas de pile paresseuse autour des sections : la grille l'est déjà.
             VStack(alignment: .leading, spacing: 0) {
-                if !hall.entries.isEmpty {
-                    releases
-                    artists
-                    ArtistSuggestions()
-                } else if hall.phase == .loaded {
-                    empty
-                    ArtistSuggestions()
+                let soon = hall.soon(in: libraryStore.galleryIDs)
+                if !hall.entries.isEmpty || (hall.phase == .loaded && !(hall.isFilling && soon.isEmpty)) {
+                    tabs(soon: soon.count)
+                    if hall.isFilling { HallFillingNote().padding(.bottom, 22) }
+                    switch tab {
+                    case .entered:
+                        if !hall.entries.isEmpty {
+                            releases
+                            artists
+                        } else if !hall.isFilling {
+                            empty
+                        }
+                    case .soon: upNext(soon)
+                    }
                 } else if hall.phase == .failed {
                     PlanEmptyState(
                         icon: .salle,
@@ -77,14 +67,14 @@ struct HallOfFameView: View {
         .safeAreaInset(edge: .top) {
             PlanHeader(String(localized: "Mon hall of fame", bundle: .app)) {
                 NavigationLink { SearchView(scope: .artists) } label: {
-                    Image(systemName: "plus")
-                        .planFont(18, weight: .light)
-                        .foregroundStyle(Ink.ink)
+                    CinechillHallIconView(.chercher)
+                        .frame(width: 18, height: 18)
+                        .foregroundStyle(Ink.ink2)
                         .frame(width: Metrics.control, height: Metrics.control)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableScaleStyle(scale: 0.9))
-                .accessibilityLabel(String(localized: "Ajouter un acteur ou un réalisateur", bundle: .app))
+                .accessibilityLabel(String(localized: "Chercher un acteur ou un réalisateur", bundle: .app))
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -113,12 +103,14 @@ struct HallOfFameView: View {
         if !out.isEmpty {
             sectionTitle(String(localized: "Vient de sortir", bundle: .app))
             ForEach(out.suffix(5).reversed()) { releaseRow($0) }
+            Color.clear.frame(height: 22)
         }
         if !next.isEmpty {
             sectionTitle(next.count == 1
                          ? String(localized: "Prochaine sortie", bundle: .app)
                          : String(localized: "Prochaines sorties", bundle: .app))
             ForEach(next.prefix(5)) { releaseRow($0) }
+            Color.clear.frame(height: 22)
         }
     }
 
@@ -153,42 +145,23 @@ struct HallOfFameView: View {
     @ViewBuilder
     private var artists: some View {
         let library = libraryStore.galleryIDs
-        let shown = hall.ranked(in: library).filter { filter.keeps($0.artist.role) }
-
-        sectionTitle(String(localized: "Tes artistes", bundle: .app))
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Filter.allCases, id: \.self) { option in
-                    PlanChip(title: option.title, isOn: filter == option) { filter = option }
-                }
-            }
-            .padding(.vertical, 7)
+        // Sans sortie au-dessus, la grille n'a pas besoin de titre.
+        if hall.entries.contains(where: { $0.nextRelease != nil || $0.unseenRelease(in: library) != nil }) {
+            sectionTitle(String(localized: "Tes artistes", bundle: .app))
         }
-        .scrollClipDisabled()
-        .padding(.bottom, 10)
-
-        if shown.isEmpty {
-            Text(filter == .directors
-                 ? String(localized: "Aucun réalisateur pour l'instant.", bundle: .app)
-                 : String(localized: "Aucun acteur pour l'instant.", bundle: .app))
-                .planFont(13.5)
-                .foregroundStyle(Ink.ink2)
-                .padding(.vertical, 24)
-        } else {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
-                ForEach(shown) { entry in
-                    NavigationLink { ArtistPageView(person: CastPerson(entry.artist)) } label: {
-                        portrait(entry, library: library)
-                    }
-                    .buttonStyle(PressableScaleStyle(scale: 0.97))
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
+            ForEach(hall.ranked(in: library)) { entry in
+                NavigationLink { ArtistPageView(person: CastPerson(entry.artist)) } label: {
+                    portrait(entry, library: library)
                 }
+                .buttonStyle(PressableScaleStyle(scale: 0.97))
             }
         }
     }
 
     private func portrait(_ entry: HallEntry, library: Set<String>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HallPortrait(entry.artist, hasGoldFrame: entry.hasGoldFrame)
+            HallPortrait(entry.artist)
                 .overlay(alignment: .bottomLeading) {
                     Text(verbatim: entry.artist.name)
                         .planTitle(18)
@@ -203,7 +176,7 @@ struct HallOfFameView: View {
                         .background(
                             LinearGradient(colors: [.clear, Ink.ground.opacity(0.88)], startPoint: .top, endPoint: .bottom)
                         )
-                        .padding(entry.hasGoldFrame ? 3 : 1)
+                        .padding(1)
                 }
             Text(verbatim: ArtistProgress(entry.titles, in: library).text)
                 .planFont(12)
@@ -215,26 +188,75 @@ struct HallOfFameView: View {
     }
 
     private var empty: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Ton hall of fame est vide", bundle: .app)
-                .planTitle(24)
-                .foregroundStyle(Ink.ink)
-                .accessibilityAddTraits(.isHeader)
-            Text("Cherche un acteur ou un réalisateur. On te dira quand son prochain film sort.", bundle: .app)
+        VStack(alignment: .leading, spacing: 22) {
+            Text("Quand tu as vu la moitié des films d'un acteur ou d'un réalisateur, son portrait s'affiche ici.", bundle: .app)
                 .planFont(14)
                 .foregroundStyle(Ink.ink2)
             NavigationLink { SearchView(scope: .artists) } label: {
-                Text("Chercher quelqu'un", bundle: .app)
-                    .planFont(15.5, weight: .semibold)
+                Text("Chercher un acteur ou un réalisateur", bundle: .app)
+                    .planFont(15, weight: .semibold)
                     .foregroundStyle(Ink.ground)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, minHeight: Metrics.button)
                     .background(Ink.paper, in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
             }
             .buttonStyle(PressableScaleStyle(scale: 0.985))
-            .padding(.top, 12)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 44)
+    }
+
+    // MARK: - Bientôt
+
+    @ViewBuilder
+    private func upNext(_ people: [NearArtist]) -> some View {
+        // « Personne » ne se dit qu'une fois le compte fini.
+        if !people.isEmpty || !hall.isFilling {
+            Text(people.isEmpty
+                 ? String(localized: "Personne pour l'instant. Un artiste s'affiche ici quand il te manque 3 films au plus.", bundle: .app)
+                 : String(localized: "Il te manque 3 films au plus pour chacun.", bundle: .app))
+                .planFont(14)
+                .foregroundStyle(Ink.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 10)
+        }
+        ForEach(people) { person in
+            ArtistRow(artist: person.artist, titles: person.titles)
+            if person.id != people.last?.id { PlanEdge() }
+        }
+    }
+
+    // MARK: - Les onglets
+
+    private func tabs(soon: Int) -> some View {
+        // Aux tailles d'accessibilité, deux moitiés ne tiennent plus côte à côte.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            tabButton(.entered, String(localized: "Entrés · \(hall.entries.count)", bundle: .app))
+            tabButton(.soon, String(localized: "Bientôt · \(soon)", bundle: .app))
+        }
+        .background(alignment: .bottom) { PlanEdge() }
+        .padding(.top, 8)
+        .padding(.bottom, 22)
+    }
+
+    private func tabButton(_ target: Tab, _ title: String) -> some View {
+        let isOn = tab == target
+        return Button { tab = target } label: {
+            Text(verbatim: title)
+                .planFont(15, weight: isOn ? .semibold : .regular)
+                .monospacedDigit()
+                .foregroundStyle(isOn ? Ink.paper : Ink.ink2)
+                .frame(maxWidth: .infinity, minHeight: Metrics.control)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(isOn ? Ink.paper : .clear).frame(height: 2)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.98))
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
     }
 
     private func sectionTitle(_ text: String) -> some View {
@@ -242,41 +264,7 @@ struct HallOfFameView: View {
             .planTitle(21)
             .foregroundStyle(Ink.ink)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, 28)
+            .padding(.top, 6)
             .padding(.bottom, 12)
-    }
-}
-
-/// « Tu regardes souvent leurs films » : ceux qui reviennent dans la galerie.
-/// Rien ne s'affiche tant qu'il n'y a personne à proposer.
-struct ArtistSuggestions: View {
-    @EnvironmentObject private var libraryStore: LibraryStore
-    private var hall: HallOfFameStore { .shared }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !hall.suggestions.isEmpty {
-                Text("Tu regardes souvent leurs films", bundle: .app)
-                    .planTitle(21)
-                    .foregroundStyle(Ink.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 28)
-                    .padding(.bottom, 8)
-                ForEach(hall.suggestions) { suggestion in
-                    ArtistRow(
-                        artist: suggestion.artist,
-                        detail: "\(suggestion.artist.job) · \(ArtistProgress(suggestion.titles, in: libraryStore.galleryIDs).text)"
-                    ) {
-                        ArtistPageView(person: CastPerson(suggestion.artist))
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .task {
-            hall.pruneSuggestions()
-            await hall.loadSuggestions()
-        }
     }
 }

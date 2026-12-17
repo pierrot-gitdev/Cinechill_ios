@@ -238,7 +238,8 @@ final class HomeViewModel {
             trending: filteringBannedGenres(rows.trending),
             becauseYouWatched: rows.becauseYouWatched.map {
                 SeededRow(seedID: $0.seedID, seedTitle: $0.seedTitle, items: filteringBannedGenres($0.items))
-            }
+            },
+            hallOfFame: rows.hallOfFame.filter { !filteringBannedGenres([$0.item]).isEmpty }
         )
     }
 

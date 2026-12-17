@@ -56,10 +56,21 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "updatehalloffame", queryItems: [])
     }
 
-    /// Ceux dont on voit souvent les films, d'après la galerie.
-    static func artistSuggestions() -> URL? {
+    /// Les titres qui comptent pour quelques artistes trouvés par la recherche.
+    static func artistCounts() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
-        return buildURL(baseURL: baseURL, functionName: "getartistsuggestions", queryItems: [])
+        return buildURL(baseURL: baseURL, functionName: "getartistcounts", queryItems: [])
+    }
+
+    static func setTopFilms() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "settopfilms", queryItems: [])
+    }
+
+    /// Parmi mes films, ceux qu'un ami a vus et ceux que je lui ai recommandés.
+    static func friendFilms() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "getfriendfilms", queryItems: [])
     }
 
     // MARK: - Les séries
@@ -361,7 +372,7 @@ enum APIEndpoints {
     }
 
     /// Les fonctions réunies dans un seul service, `api`, sous leur nom : les
-    /// lectures des écrans, et le rangement d'un film.
+    /// lectures des écrans, et les écritures qu'on attend devant un bouton.
     ///
     /// Chaque fonction du backend est un serveur qui s'éteint quand personne
     /// ne l'appelle, et met deux à trois secondes à se rallumer. Ensemble,
@@ -371,11 +382,13 @@ enum APIEndpoints {
         "gethomerows", "getpopularmovies", "getmoviegenres", "getmovieproviders",
         "getmoviedetails", "gettvdetails", "gettvseason", "getcollection",
         "getartist", "searchartists", "gethalloffame",
-        "getartistsuggestions", "searchtitles", "browsetitles",
+        "getartistcounts", "getfriendfilms", "searchtitles", "browsetitles",
         "getswipefeed", "getdecksheet", "getprobegrid", "getdoors",
         "getpublicprofile", "getpublicgallery", "getfollowsuggestions",
         "getsuggestiontargets", "listprofiles", "getblockedusers",
-        "setmediastatus",
+        "setmediastatus", "settopfilms", "updatehalloffame",
+        "setgallerylove", "setnextepisode", "followuser", "unfollowuser",
+        "sendsuggestion", "respondtosuggestion",
     ]
 
     private static func buildURL(baseURL: URL, functionName: String, queryItems: [URLQueryItem]) -> URL? {

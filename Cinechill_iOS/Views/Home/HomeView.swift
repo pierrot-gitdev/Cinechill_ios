@@ -87,6 +87,7 @@ struct HomeView: View {
                             loadingState
                         } else {
                             inTheatersSection
+                            hallSection
                             // En tête tant qu'on suit peu de monde, ou que
                             // quelqu'un nous suit sans retour ; sinon après
                             // « Populaire ». Décidé au chargement.
@@ -200,6 +201,52 @@ struct HomeView: View {
                                 )
                             }
                             .buttonStyle(PressableScaleStyle(scale: 0.96))
+                        }
+                    }
+                    .padding(.horizontal, 1)
+                }
+                .scrollClipDisabled()
+            }
+        }
+    }
+
+    // MARK: - Le hall of fame
+
+    /// Ce qu'il reste à voir des artistes de son hall. Un titre rangé d'ici
+    /// quitte la rangée au retour de sa fiche.
+    @ViewBuilder
+    private var hallSection: some View {
+        let picks = homeModel.rows.hallOfFame.filter {
+            !libraryStore.isInGallery($0.item) && !libraryStore.isInWatchlist($0.item)
+        }
+        if !picks.isEmpty {
+            VStack(alignment: .leading, spacing: HomeRhythm.title) {
+                HomeSectionHeader(title: String(localized: "De ton hall of fame", bundle: .app))
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(picks) { pick in
+                            NavigationLink(value: pick.item) {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    PosterTile(posterPath: pick.item.posterPath, title: pick.item.title, width: 104)
+                                        .overlay(alignment: .bottomLeading) { seasonPlate(pick.item) }
+                                        .padding(.bottom, 7)
+                                    Text(verbatim: pick.item.title)
+                                        .planFont(12, weight: .medium)
+                                        .foregroundStyle(Ink.ink)
+                                        .lineLimit(2)
+                                    Text(verbatim: pick.artistName)
+                                        .planFont(12)
+                                        .foregroundStyle(Ink.ink2)
+                                        .lineLimit(2)
+                                        .padding(.top, 2)
+                                }
+                                .multilineTextAlignment(.leading)
+                                .frame(width: 104, alignment: .leading)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text(verbatim: "\(posterAccessibilityLabel(pick.item)), \(pick.artistName)"))
+                            }
+                            .buttonStyle(PressableScaleStyle(scale: 0.95))
                         }
                     }
                     .padding(.horizontal, 1)

@@ -162,8 +162,8 @@ struct MainTabView: View {
             if new != nil { popupQueue.request(.hallOfFame) }
         }
         .task(id: popupQueue.current == .hallOfFame ? hall.celebration?.id : nil) {
-            guard popupQueue.current == .hallOfFame, let entry = hall.celebration else { return }
-            await celebrate(entry)
+            guard popupQueue.current == .hallOfFame, let celebration = hall.celebration else { return }
+            await celebrate(celebration)
         }
         .task(id: libraryStore.hasLoadedGalleryOnce) { await hall.prepare(libraryStore) }
         .onChange(of: libraryStore.galleryIDs) { _, library in
@@ -502,16 +502,17 @@ struct MainTabView: View {
         }
     }
 
-    /// Tous les films d'un artiste vus, par-dessus l'écran où l'on est.
-    private func celebrate(_ entry: HallEntry) async {
+    /// Un artiste entre dans le hall, par-dessus l'écran où l'on est.
+    private func celebrate(_ celebration: HallCelebration) async {
         let wasShown = await TopPresenter.present(
             HallCelebrationView(
-                entry: entry,
+                celebration: celebration,
+                neighbors: hall.entries.reversed().filter { !celebration.id.contains($0.id) }.prefix(2).map(\.artist),
                 library: libraryStore.galleryItems,
                 onShowHall: {
                     Task {
                         await TopPresenter.dismissTop()
-                        hall.dismissCelebration(library: libraryStore.galleryIDs)
+                        hall.dismissCelebration()
                         // Le hall prend la place de ce qui était ouvert.
                         if dismissForeignPresentation() { try? await Task.sleep(for: .milliseconds(450)) }
                         presentNotificationSheet(.hallOfFame)
@@ -520,14 +521,14 @@ struct MainTabView: View {
                 onLater: {
                     Task {
                         await TopPresenter.dismissTop()
-                        hall.dismissCelebration(library: libraryStore.galleryIDs)
+                        hall.dismissCelebration()
                     }
                 }
             )
             .environment(\.locale, AppLanguage.current.locale)
         )
-        // Rien n'a pu s'afficher : le cadre est acquis, le guichet se libère.
-        if !wasShown { hall.dismissCelebration(library: libraryStore.galleryIDs) }
+        // Rien n'a pu s'afficher : son entrée est acquise, le guichet se libère.
+        if !wasShown { hall.dismissCelebration() }
     }
 
     private func dismissDoorCelebration() {

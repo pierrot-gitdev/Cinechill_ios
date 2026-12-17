@@ -65,12 +65,20 @@ nonisolated struct CountedTitle: Hashable, Sendable {
     }
 }
 
-/// Où l'on en est d'une filmographie.
+/// Où l'on en est d'une filmographie, et de l'entrée dans le hall of fame.
+///
+/// On entre quand on a vu la moitié des films, trois au moins. Aucun plafond :
+/// le hall se mérite (décision du 17 décembre 2026). Le serveur a la même
+/// règle (`needed`, dans `hall-of-fame.ts`) : les deux se changent ensemble.
 nonisolated struct ArtistProgress: Hashable, Sendable {
+    /// Trois films manquants au plus : l'artiste est annoncé « bientôt ».
+    static let nearLimit = 3
+    private static let minimumSeen = 3
+
     let seen: Int
     let total: Int
-    /// La part de la barre : une série à moitié vue compte pour moitié.
-    let fraction: Double
+    /// Les titres vus, une série à moitié vue comptant pour moitié.
+    private let weight: Double
     /// Des séries dans le lot : on dit alors « titres » et non « films ».
     let hasSeries: Bool
 
@@ -78,12 +86,70 @@ nonisolated struct ArtistProgress: Hashable, Sendable {
         let fractions = titles.map { $0.fraction(in: library) }
         seen = fractions.count { $0 >= 1 }
         total = titles.count
-        fraction = total > 0 ? fractions.reduce(0, +) / Double(total) : 0
+        weight = fractions.reduce(0, +)
         hasSeries = titles.contains { $0.mediaType == .tv }
     }
 
+    /// La part de la barre, une fois entré.
+    var fraction: Double { total > 0 ? weight / Double(total) : 0 }
     var left: Int { total - seen }
     var isComplete: Bool { total > 0 && seen == total }
+
+    // MARK: L'entrée
+
+    /// Films vus à partir desquels l'artiste entre.
+    var need: Int { max(Self.minimumSeen, (total + 1) / 2) }
+    /// Films à voir avant son entrée. Zéro : la moitié est vue.
+    var remaining: Int { max(0, need - seen) }
+    var hasEarnedEntry: Bool { seen >= need }
+    /// Un artiste de deux films n'en aura jamais trois de vus.
+    var canEnter: Bool { total >= need }
+    var isNear: Bool { canEnter && seen > 0 && (1 ... Self.nearLimit).contains(remaining) }
+    /// La part de la barre, avant l'entrée : pleine le jour où il entre.
+    var entryFraction: Double { min(1, weight / Double(need)) }
+
+    /// « 4 films vus ». Avant l'entrée on dit toujours « films », séries
+    /// comprises : c'est le mot de la règle.
+    var seenText: String {
+        switch seen {
+        case 0: String(localized: "Aucun film vu", bundle: .app)
+        case 1: String(localized: "1 film vu", bundle: .app)
+        default: String(localized: "\(seen) films vus", bundle: .app)
+        }
+    }
+
+    /// « Encore 3 films », ou « 5 films à voir » quand on n'en a vu aucun.
+    var remainingText: String {
+        if seen == 0 { return String(localized: "\(remaining) films à voir", bundle: .app) }
+        return remaining == 1
+            ? String(localized: "Encore 1 film", bundle: .app)
+            : String(localized: "Encore \(remaining) films", bundle: .app)
+    }
+
+    /// « Encore 3 films avant son entrée dans ton hall of fame ».
+    var entryText: String {
+        if seen == 0 { return String(localized: "\(remaining) films à voir avant son entrée dans ton hall of fame", bundle: .app) }
+        return remaining == 1
+            ? String(localized: "Encore 1 film avant son entrée dans ton hall of fame", bundle: .app)
+            : String(localized: "Encore \(remaining) films avant son entrée dans ton hall of fame", bundle: .app)
+    }
+
+    /// « 13 films en tout ».
+    var totalText: String {
+        hasSeries
+            ? String(localized: "\(total) films et séries en tout", bundle: .app)
+            : String(localized: "\(total) films en tout", bundle: .app)
+    }
+
+    /// « Encore 6 à voir », une fois entré.
+    var leftText: String {
+        if isComplete {
+            return hasSeries
+                ? String(localized: "Tu as vu tous ses titres", bundle: .app)
+                : String(localized: "Tu as vu tous ses films", bundle: .app)
+        }
+        return String(localized: "Encore \(left) à voir", bundle: .app)
+    }
 
     /// « 8 sur 11 », sous un petit portrait.
     var shortText: String { String(localized: "\(seen) sur \(total)", bundle: .app) }
@@ -128,9 +194,8 @@ nonisolated struct ArtistRelease: Identifiable, Hashable, Sendable {
 /// Un artiste dans le hall, avec de quoi compter ses films vus.
 nonisolated struct HallEntry: Identifiable, Hashable, Sendable {
     let artist: HallArtist
-    /// Tous ses films ont été vus un jour. Un nouveau film n'enlève pas le
-    /// cadre en or.
-    var hasGoldFrame: Bool
+    /// Son entrée n'a pas encore été fêtée.
+    var isNew = false
     let titles: [CountedTitle]
     let releases: [ArtistRelease]
 
@@ -144,12 +209,29 @@ nonisolated struct HallEntry: Identifiable, Hashable, Sendable {
     var nextRelease: ArtistRelease? { releases.first { !$0.isOut } }
 }
 
-/// Quelqu'un dont on voit souvent les films, pas encore dans le hall.
-nonisolated struct ArtistSuggestion: Identifiable, Hashable, Sendable {
+/// Quelqu'un à qui il manque trois films au plus pour entrer dans le hall.
+nonisolated struct NearArtist: Identifiable, Hashable, Sendable {
     let artist: HallArtist
     let titles: [CountedTitle]
 
     var id: Int { artist.id }
+}
+
+/// Le hall tel que le serveur le rend.
+nonisolated struct HallSnapshot: Sendable {
+    var entries: [HallEntry] = []
+    /// Du plus près d'entrer au plus loin.
+    var near: [NearArtist] = []
+    /// Ceux qu'on a choisi de ne pas afficher.
+    var hidden: Set<Int> = []
+    /// Des films n'ont pas pu être passés en revue : on relira bientôt.
+    var isPartial = false
+}
+
+/// Des entrées à fêter ensemble, sur un seul écran.
+nonisolated struct HallCelebration: Identifiable, Hashable, Sendable {
+    let entries: [HallEntry]
+    var id: [Int] { entries.map(\.id) }
 }
 
 /// Une réponse de la recherche d'artistes.

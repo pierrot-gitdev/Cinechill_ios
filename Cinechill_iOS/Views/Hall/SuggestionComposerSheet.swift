@@ -9,8 +9,8 @@ import SwiftUI
 ///
 /// La décision de conception qui structure cet écran : **l'action impossible
 /// n'est jamais offerte**. Chaque ligne arrive du serveur avec son état pour
-/// ce film — « a déjà vu », « déjà recommandé le 2 août » — la case est
-/// désactivée et le compteur du bouton ne la compte pas. L'utilisateur ne se
+/// ce film : une étiquette « Déjà vu » ou « Déjà recommandé » remplace la
+/// case, et le compteur du bouton ne la compte pas. L'utilisateur ne se
 /// heurte à rien parce qu'il n'y a rien à heurter ; il ne reste d'erreur que
 /// pour la course réelle (le destinataire marque le film vu entre l'affichage
 /// et l'envoi), traitée par l'appelant.
@@ -24,6 +24,7 @@ struct SuggestionComposerSheet: View {
 
     @EnvironmentObject private var socialStore: SocialStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var targets: [SuggestionTarget] = []
     @State private var selected: Set<String> = []
@@ -125,7 +126,11 @@ struct SuggestionComposerSheet: View {
     }
 
     private func row(_ target: SuggestionTarget) -> some View {
-        Button {
+        // Aux tailles d'accessibilité l'étiquette passe sous le nom.
+        let layout = dynamicTypeSize.isAccessibilitySize && !target.canReceive
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return Button {
             guard target.canReceive else { return }
             if selected.contains(target.id) {
                 selected.remove(target.id)
@@ -133,37 +138,45 @@ struct SuggestionComposerSheet: View {
                 selected.insert(target.id)
             }
         } label: {
-            HStack(spacing: 10) {
-                HallAvatar(
-                    seed: target.id,
-                    initial: target.initial,
-                    url: target.avatarURL,
-                    size: 38
-                )
+            layout {
+                HStack(spacing: 10) {
+                    HallAvatar(
+                        seed: target.id,
+                        initial: target.initial,
+                        url: target.avatarURL,
+                        size: 38
+                    )
+                    .opacity(target.canReceive ? 1 : 0.5)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(target.displayName)
-                        .planFont(14, weight: .medium)
-                        .foregroundStyle(Ink.ink)
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(target.displayName)
+                            .planFont(14, weight: .medium)
+                            .foregroundStyle(target.canReceive ? Ink.ink : Ink.ink2)
+                            .lineLimit(1)
 
-                    Text(target.blockedReason ?? handleText(target))
-                        .planFont(11.5)
-                        .foregroundStyle(target.alreadySeen ? Ink.warn : Ink.ink2)
-                        .lineLimit(1)
+                        Text(handleText(target))
+                            .planFont(12)
+                            .foregroundStyle(Ink.ink2)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 6)
                 }
 
-                Spacer(minLength: 6)
-
-                checkbox(target)
+                if target.canReceive {
+                    checkbox(target)
+                } else {
+                    HallTag(target.alreadySeen
+                        ? String(localized: "Déjà vu", bundle: .app)
+                        : String(localized: "Déjà recommandé", bundle: .app))
+                }
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.vertical, 7)
             .contentShape(Rectangle())
-            .opacity(target.canReceive ? 1 : 0.45)
         }
         .buttonStyle(.plain)
-        .disabled(!target.canReceive)
+        // Et non `disabled`, qui pâlirait l'étiquette : c'est elle qu'il faut lire.
+        .allowsHitTesting(target.canReceive)
         .accessibilityLabel(target.displayName)
         .accessibilityAddTraits(selected.contains(target.id) ? .isSelected : [])
         .accessibilityHint(target.blockedReason ?? String(localized: "Sélectionner", bundle: .app))
@@ -182,7 +195,7 @@ struct SuggestionComposerSheet: View {
         let isOn = selected.contains(target.id)
         RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
             .strokeBorder(
-                isOn ? Color.clear : Ink.ruleSet.opacity(target.canReceive ? 1 : 0.5),
+                isOn ? Color.clear : Ink.ruleSet,
                 lineWidth: 1
             )
             .background(

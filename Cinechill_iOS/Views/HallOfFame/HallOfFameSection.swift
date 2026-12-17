@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// « Mon hall of fame », sur le profil : cinq portraits et la place du suivant.
+/// « Mon hall of fame », sur le profil : trois portraits, et les trois artistes
+/// les plus près d'entrer.
 struct HallOfFameSection: View {
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,6 +20,7 @@ struct HallOfFameSection: View {
     }
 
     var body: some View {
+        let soon = hall.soon(in: libraryStore.galleryIDs)
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Mon hall of fame", bundle: .app)
@@ -26,7 +28,7 @@ struct HallOfFameSection: View {
                     .foregroundStyle(Ink.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                if !hall.entries.isEmpty {
+                if !hall.entries.isEmpty || !soon.isEmpty {
                     NavigationLink { HallOfFameView() } label: {
                         Text("Tout voir", bundle: .app)
                             .planFont(12)
@@ -42,8 +44,9 @@ struct HallOfFameSection: View {
 
             if !hall.entries.isEmpty {
                 filled
-            } else if hall.phase == .loaded {
-                empty
+            } else if hall.phase == .loaded, !hall.isFilling {
+                note(String(localized: "Quand tu as vu la moitié des films d'un acteur ou d'un réalisateur, son portrait s'affiche ici.", bundle: .app))
+                if soon.isEmpty { search }
             } else if hall.phase == .failed {
                 VStack(alignment: .leading, spacing: 14) {
                     note(String(localized: "On n'a pas pu charger ton hall of fame.", bundle: .app))
@@ -64,6 +67,21 @@ struct HallOfFameSection: View {
                 .accessibilityElement()
                 .accessibilityLabel(String(localized: "Chargement…", bundle: .app))
             }
+
+            if hall.isFilling { HallFillingNote() }
+
+            if !soon.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Bientôt", bundle: .app)
+                        .planTitle(17)
+                        .foregroundStyle(Ink.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(soon.prefix(3)) { person in
+                        ArtistRow(artist: person.artist, titles: person.titles)
+                    }
+                }
+                .padding(.top, 8)
+            }
         }
         .task(id: libraryStore.hasLoadedGalleryOnce) { await hall.loadIfNeeded(libraryStore) }
     }
@@ -71,7 +89,7 @@ struct HallOfFameSection: View {
     private var filled: some View {
         let library = libraryStore.galleryIDs
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-            ForEach(hall.ranked(in: library).prefix(5)) { entry in
+            ForEach(hall.ranked(in: library).prefix(3)) { entry in
                 NavigationLink {
                     ArtistPageView(person: CastPerson(entry.artist))
                 } label: {
@@ -79,14 +97,13 @@ struct HallOfFameSection: View {
                 }
                 .buttonStyle(PressableScaleStyle(scale: 0.96))
             }
-            addSlot
         }
     }
 
     private func cell(_ entry: HallEntry, library: Set<String>) -> some View {
         let isNew = entry.unseenRelease(in: library) != nil
         return VStack(alignment: .leading, spacing: 3) {
-            HallPortrait(entry.artist, hasGoldFrame: entry.hasGoldFrame)
+            HallPortrait(entry.artist)
                 .padding(.bottom, 5)
             Text(verbatim: entry.artist.name)
                 .planFont(12, weight: .medium)
@@ -109,42 +126,21 @@ struct HallOfFameSection: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var empty: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            note(String(localized: "Ajoute les acteurs et les réalisateurs que tu préfères. On te dira quand leur prochain film sort.", bundle: .app))
-            LazyVGrid(columns: columns, spacing: 16) {
-                addSlot
-                ForEach(0 ..< (columns.count - 1), id: \.self) { _ in
-                    slot.opacity(0.55).frame(maxHeight: .infinity, alignment: .top)
-                }
-            }
-        }
-    }
-
-    private var addSlot: some View {
+    private var search: some View {
         NavigationLink { SearchView(scope: .artists) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                slot.overlay {
-                    Image(systemName: "plus")
-                        .planFont(20, weight: .light)
-                        .foregroundStyle(Ink.ink2)
-                }
-                Text("Ajouter", bundle: .app)
-                    .planFont(12)
-                    .foregroundStyle(Ink.ink2)
-            }
-            .contentShape(Rectangle())
+            Text("Chercher un acteur ou un réalisateur", bundle: .app)
+                .planFont(14.5, weight: .medium)
+                .foregroundStyle(Ink.ink)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: Metrics.buttonSecondary)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                        .strokeBorder(Ink.ruleSet, lineWidth: 1)
+                )
+                .contentShape(Rectangle())
         }
-        .buttonStyle(PressableScaleStyle(scale: 0.96))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Ajouter un acteur ou un réalisateur", bundle: .app))
-        .accessibilityAddTraits(.isButton)
-    }
-
-    private var slot: some View {
-        RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-            .strokeBorder(Ink.ruleSet, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-            .aspectRatio(2 / 3, contentMode: .fit)
+        .buttonStyle(PressableScaleStyle(scale: 0.985))
     }
 
     private func note(_ text: String) -> some View {
@@ -202,5 +198,21 @@ struct PublicHallOfFame: View {
                 }
             }
         }
+    }
+}
+
+/// Le hall se remplit encore : ce qui est affiché est juste, mais pas complet.
+struct HallFillingNote: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            CinechillSpinner(size: 16)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                .accessibilityHidden(true)
+            Text("On compte encore tes films : d'autres artistes peuvent arriver.", bundle: .app)
+                .planFont(13)
+                .foregroundStyle(Ink.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

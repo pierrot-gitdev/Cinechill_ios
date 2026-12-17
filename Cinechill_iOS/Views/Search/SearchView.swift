@@ -104,6 +104,11 @@ struct SearchView: View {
             guard model.scope == .profiles else { return }
             await model.directory.loadIfNeeded(store: socialStore)
         }
+        // Les noms s'affichent d'abord, leur compte suit. Huit : ce qu'un écran
+        // montre.
+        .task(id: model.artists.prefix(8).map(\.id)) {
+            await HallOfFameStore.shared.loadCounts(model.artists.prefix(8).map(\.id))
+        }
         // Bloqué depuis sa fiche, un profil quitte les résultats déjà affichés
         // au retour, sans relancer la recherche.
         .onChange(of: socialStore.blockedUIDs) { _, blocked in
@@ -206,47 +211,39 @@ struct SearchView: View {
         if model.scope == .profiles { everyone(hasRecents: !recents.isEmpty) }
     }
 
-    /// Avant de taper un nom : son hall, puis ceux qu'on pourrait y mettre.
+    /// Avant de taper un nom : ceux qui vont entrer, puis ceux qui y sont.
     @ViewBuilder
     private var artistsIdle: some View {
         let hall = HallOfFameStore.shared
+        let soon = hall.soon(in: libraryStore.galleryIDs)
         hint(String(localized: "Tape le nom d'un acteur ou d'un réalisateur.", bundle: .app))
-        if !hall.entries.isEmpty {
-            sectionHeader(String(localized: "Mon hall of fame", bundle: .app))
-            ScrollView(.horizontal, showsIndicators: false) {
-                // Une pile paresseuse prendrait la hauteur des premiers noms et
-                // couperait les suivants ; le hall entier est dans le profil.
-                HStack(alignment: .top, spacing: Metrics.gutter) {
-                    ForEach(hall.ranked(in: libraryStore.galleryIDs).prefix(15)) { entry in
-                        NavigationLink { ArtistPageView(person: CastPerson(entry.artist)) } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HallPortrait(entry.artist, hasGoldFrame: entry.hasGoldFrame)
-                                Text(verbatim: entry.artist.name)
-                                    .planFont(11.5)
-                                    .foregroundStyle(Ink.ink2)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .frame(width: 76)
-                        }
-                        .buttonStyle(PressableScaleStyle(scale: 0.96))
-                    }
-                }
-                .padding(.horizontal, Metrics.margin)
+            .task(id: libraryStore.hasLoadedGalleryOnce) { await hall.loadIfNeeded(libraryStore) }
+        if !soon.isEmpty {
+            sectionHeader(String(localized: "Bientôt dans ton hall of fame", bundle: .app))
+            ForEach(soon.prefix(10)) { person in
+                ArtistRow(artist: person.artist, titles: person.titles)
+                    .padding(.horizontal, Metrics.margin)
             }
         }
-        ArtistSuggestions()
-            .padding(.horizontal, Metrics.margin)
-            .task { await hall.loadIfNeeded(libraryStore) }
+        if !hall.entries.isEmpty {
+            sectionHeader(String(localized: "Déjà dans ton hall of fame", bundle: .app))
+            ForEach(hall.ranked(in: libraryStore.galleryIDs)) { entry in
+                ArtistRow(artist: entry.artist, titles: entry.titles)
+                    .padding(.horizontal, Metrics.margin)
+            }
+        }
     }
 
     /// Les personnes trouvées. Sous la première, les films qui la font
     /// reconnaître, et qu'on cherchait peut-être.
     private var artistResults: some View {
         ForEach(Array(model.artists.enumerated()), id: \.element.id) { index, result in
-            ArtistRow(artist: result.artist, detail: artistDetail(result, isFirst: index == 0)) {
-                ArtistPageView(person: CastPerson(result.artist))
-            }
+            ArtistRow(
+                artist: result.artist,
+                titles: HallOfFameStore.shared.titles(of: result.id),
+                // Les affiches de la première ligne disent déjà ses films.
+                fallback: index == 0 ? "" : result.knownFor.prefix(2).map(\.title).joined(separator: ", ")
+            )
             .padding(.horizontal, 18)
 
             if index == 0, !result.knownFor.isEmpty {
@@ -261,17 +258,6 @@ struct SearchView: View {
                 .padding(.bottom, 16)
             }
         }
-    }
-
-    /// « Réalisateur · 8 films vus sur 11 » pour quelqu'un du hall, sinon ce
-    /// pour quoi on le connaît.
-    private func artistDetail(_ result: ArtistResult, isFirst: Bool) -> String {
-        if let entry = HallOfFameStore.shared.entry(result.id) {
-            return "\(result.artist.job) · \(ArtistProgress(entry.titles, in: libraryStore.galleryIDs).text)"
-        }
-        // Les affiches de la première ligne disent déjà ses films.
-        guard !isFirst, !result.knownFor.isEmpty else { return result.artist.job }
-        return "\(result.artist.job) · \(result.knownFor.prefix(2).map(\.title).joined(separator: ", "))"
     }
 
     /// Les profils récents tiennent sur une rangée : en lignes, ils

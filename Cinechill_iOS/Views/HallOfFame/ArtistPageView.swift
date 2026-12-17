@@ -18,8 +18,9 @@ struct PersonSheet: View {
 /// Un acteur ou un réalisateur : son portrait, où l'on en est de ses films, et
 /// sa filmographie rangée par ce qu'il reste à voir.
 ///
-/// - **La barre est la seule jauge.** Elle avance quand un film entre en
-///   galerie, une série saison par saison.
+/// - **Une seule barre.** Jusqu'à son entrée dans le hall, elle dit combien de
+///   films il reste avant ; ensuite, la part de ses films vus. Elle avance quand
+///   un film entre en galerie, une série saison par saison.
 /// - **Ranger sans ouvrir.** Chaque film porte « À voir » et « Vu ». Retirer un
 ///   film reste à sa fiche : c'est là que le cœur est demandé avant de partir.
 ///   Les séries s'ouvrent, puisqu'on range des saisons.
@@ -103,6 +104,9 @@ struct ArtistPageView: View {
         }
         .task { if page == nil { await load() } }
         .onChange(of: libraryStore.hasLoadedGalleryOnce) { _, _ in sortByGallery() }
+        .onChange(of: hall.phase) { _, phase in
+            if phase == .loaded, let page { hall.watch(page, library: libraryStore.galleryIDs) }
+        }
     }
 
     // MARK: - Qui
@@ -121,8 +125,7 @@ struct ArtistPageView: View {
         return layout {
             HallPortrait(
                 name: person.name,
-                profilePath: artist?.profilePath ?? person.profilePath,
-                hasGoldFrame: entry?.hasGoldFrame ?? false
+                profilePath: artist?.profilePath ?? person.profilePath
             )
             .frame(width: 132)
 
@@ -145,63 +148,78 @@ struct ArtistPageView: View {
 
     // MARK: - Où on en est
 
+    /// Trois états : pas encore entré, dans le hall, retiré par choix. Un
+    /// artiste de deux films n'entrera pas : on ne dit alors que le compte.
     private func summary(_ page: ArtistPage) -> some View {
         let progress = ArtistProgress(page.counted, in: libraryStore.galleryIDs)
-        let isBusy = hall.inFlight.contains(person.id)
 
         return VStack(alignment: .leading, spacing: 10) {
-            if progress.total > 0 {
-                Text(verbatim: progress.text)
-                    .planFont(15, weight: .semibold)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(Ink.ink)
+            if entry != nil {
+                headline(String(localized: "Dans ton hall of fame", bundle: .app))
                 HallBar(fraction: progress.fraction)
-                if let next = nextStep(progress) {
-                    Text(next)
+                legend(progress.text, progress.leftText)
+                Button { asksRemoval = true } label: {
+                    Text("Retirer de mon hall of fame", bundle: .app)
                         .planFont(13)
                         .foregroundStyle(Ink.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
+                        }
+                        .frame(minHeight: Metrics.control)
+                        .contentShape(Rectangle())
                 }
-            }
-
-            if entry != nil {
-                PlanSecondaryButton(title: String(localized: "Dans mon hall of fame", bundle: .app)) {
-                    asksRemoval = true
-                }
-                .accessibilityHint(String(localized: "Pour le retirer", bundle: .app))
-                .padding(.top, 10)
-            } else {
+                .buttonStyle(PressableScaleStyle())
+            } else if hall.hidden.contains(person.id) {
+                headline(String(localized: "Tu as choisi de ne pas l'afficher dans ton hall of fame", bundle: .app))
+                legend(progress.text, nil)
                 PlanButton(
-                    title: String(localized: "Ajouter à mon hall of fame", bundle: .app),
-                    isLoading: isBusy,
+                    title: String(localized: "Remettre dans mon hall of fame", bundle: .app),
+                    isLoading: hall.inFlight.contains(person.id),
                     height: Metrics.buttonSecondary
                 ) {
-                    hall.add(page.artist, library: libraryStore)
+                    hall.show(person.id)
                 }
-                .padding(.top, 10)
+                .padding(.top, 8)
+            } else if progress.canEnter, !progress.hasEarnedEntry {
+                headline(progress.entryText)
+                HallBar(fraction: progress.entryFraction)
+                legend(String(localized: "\(progress.seen) sur \(progress.need)", bundle: .app), progress.totalText)
+            } else if progress.total > 0 {
+                headline(progress.text)
+                if progress.canEnter { HallBar(fraction: progress.entryFraction) }
             }
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 24)
     }
 
-    /// Ce qu'il reste à voir, seulement quand la fin est proche : « Encore 88
-    /// films » ne donne envie à personne.
-    private func nextStep(_ progress: ArtistProgress) -> String? {
-        if progress.isComplete {
-            return progress.hasSeries
-                ? String(localized: "Tu as vu tous ses titres.", bundle: .app)
-                : String(localized: "Tu as vu tous ses films.", bundle: .app)
+    private func headline(_ text: String) -> some View {
+        Text(verbatim: text)
+            .planFont(15, weight: .semibold)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .foregroundStyle(Ink.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Les deux bouts de la barre ; l'un sous l'autre quand le texte est
+    /// agrandi.
+    private func legend(_ leading: String, _ trailing: String?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                Text(verbatim: leading)
+                Spacer(minLength: 0)
+                if let trailing { Text(verbatim: trailing) }
+            }
+            .lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: leading)
+                if let trailing { Text(verbatim: trailing) }
+            }
         }
-        if entry?.hasGoldFrame == true { return String(localized: "Un nouveau film est sorti.", bundle: .app) }
-        switch (progress.left, progress.hasSeries) {
-        case (1, false): return String(localized: "Encore 1 film pour tous les voir.", bundle: .app)
-        case (1, true): return String(localized: "Encore 1 titre pour tous les voir.", bundle: .app)
-        case (2 ... 3, false): return String(localized: "Encore \(progress.left) films pour tous les voir.", bundle: .app)
-        case (2 ... 3, true): return String(localized: "Encore \(progress.left) titres pour tous les voir.", bundle: .app)
-        default: return nil
-        }
+        .planFont(13)
+        .monospacedDigit()
+        .foregroundStyle(Ink.ink2)
     }
 
     // MARK: - Ses films
@@ -216,7 +234,12 @@ struct ArtistPageView: View {
         let others = page.credits.filter { $0.standing == .other }
 
         section(String(localized: "À venir", bundle: .app), upcoming)
-        section(String(localized: "Pas encore vus", bundle: .app), counted.filter { $0.title.fraction(in: seen) < 1 })
+        section(
+            String(localized: "Pas encore vus", bundle: .app), counted.filter { $0.title.fraction(in: seen) < 1 },
+            note: isWaitingForEntry(page)
+                ? String(localized: "Tu en as déjà vu un ? Touche « Vu », il compte tout de suite.", bundle: .app)
+                : nil
+        )
         section(String(localized: "Vus", bundle: .app), counted.filter { $0.title.fraction(in: seen) >= 1 })
         section(
             String(localized: "Autres titres", bundle: .app), others,
@@ -230,6 +253,12 @@ struct ArtistPageView: View {
                 .padding(.horizontal, Metrics.margin)
                 .padding(.top, 30)
         }
+    }
+
+    /// Il lui manque des films : on peut en cocher d'ici.
+    private func isWaitingForEntry(_ page: ArtistPage) -> Bool {
+        let progress = ArtistProgress(page.counted, in: libraryStore.galleryIDs)
+        return entry == nil && !hall.hidden.contains(person.id) && progress.canEnter && !progress.hasEarnedEntry
     }
 
     @ViewBuilder
@@ -270,6 +299,7 @@ struct ArtistPageView: View {
             #endif
             sortByGallery()
             page = loaded
+            hall.watch(loaded, library: libraryStore.galleryIDs)
         } catch is CancellationError {
             return
         } catch {
@@ -301,7 +331,7 @@ private struct ArtistCreditRow: View {
             VStack(alignment: .leading, spacing: 10) {
                 link
                 if item.mediaType == .movie {
-                    actions.padding(.leading, Metrics.margin + 40 + 12)
+                    chips.padding(.leading, Metrics.margin + 40 + 12)
                 }
             }
             .padding(.bottom, 10)
@@ -309,7 +339,7 @@ private struct ArtistCreditRow: View {
             HStack(spacing: 8) {
                 link
                 if item.mediaType == .movie {
-                    actions.padding(.trailing, Metrics.margin)
+                    chips.padding(.trailing, Metrics.margin)
                 }
             }
         }
@@ -371,7 +401,18 @@ private struct ArtistCreditRow: View {
         return parts.joined(separator: " · ")
     }
 
-    // MARK: - Les puces
+    private var chips: some View {
+        FilmStatusChips(item: item, canBeSeen: credit.standing != .upcoming)
+    }
+}
+
+/// « À voir » et « Vu », pour ranger un film depuis une liste sans l'ouvrir.
+/// Un film vu n'affiche que « Vu », un film à venir que « À voir ».
+struct FilmStatusChips: View {
+    let item: MediaItem
+    var canBeSeen = true
+
+    @EnvironmentObject private var libraryStore: LibraryStore
 
     private var status: LibraryStore.MediaStatus {
         if libraryStore.isInGallery(item) { return .seen }
@@ -379,8 +420,7 @@ private struct ArtistCreditRow: View {
         return .none
     }
 
-    /// Un film vu n'affiche que « Vu », un film à venir que « À voir ».
-    private var actions: some View {
+    var body: some View {
         let pending = libraryStore.pendingStatus(for: item)
         let isWaiting = pending != nil
 
@@ -395,7 +435,7 @@ private struct ArtistCreditRow: View {
                 }
                 .disabled(isWaiting)
             }
-            if credit.standing != .upcoming || status == .seen {
+            if canBeSeen || status == .seen {
                 WaitingChip(
                     title: String(localized: "Vu", bundle: .app),
                     isOn: status == .seen,
