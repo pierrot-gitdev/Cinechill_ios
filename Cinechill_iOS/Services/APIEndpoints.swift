@@ -371,24 +371,17 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "recordaxisanswer", queryItems: [])
     }
 
-    /// Les fonctions réunies dans un seul service, `api`, sous leur nom : les
-    /// lectures des écrans, et les écritures qu'on attend devant un bouton.
+    /// Les fonctions qui gardent leur propre serveur : elles chargent la carte
+    /// des films, qui remplit sa mémoire.
     ///
+    /// Toutes les autres passent par un seul service, `api`, sous leur nom.
     /// Chaque fonction du backend est un serveur qui s'éteint quand personne
-    /// ne l'appelle, et met deux à trois secondes à se rallumer. Ensemble,
-    /// l'accueil garde la fiche éveillée. La liste est celle de
-    /// `API_ROUTES`, côté backend : un nom absent là-bas répond 404.
-    private static let apiRoutes: Set<String> = [
-        "gethomerows", "getpopularmovies", "getmoviegenres", "getmovieproviders",
-        "getmoviedetails", "gettvdetails", "gettvseason", "getcollection",
-        "getartist", "searchartists", "gethalloffame",
-        "getartistcounts", "getfriendfilms", "searchtitles", "browsetitles",
-        "getswipefeed", "getdecksheet", "getprobegrid", "getdoors",
-        "getpublicprofile", "getpublicgallery", "getfollowsuggestions",
-        "getsuggestiontargets", "listprofiles", "getblockedusers",
-        "setmediastatus", "settopfilms", "updatehalloffame",
-        "setgallerylove", "setnextepisode", "followuser", "unfollowuser",
-        "sendsuggestion", "respondtosuggestion",
+    /// ne l'appelle, et met deux à trois secondes à se rallumer : ensemble,
+    /// elles se gardent éveillées. Un nom absent de `API_ROUTES`, côté
+    /// backend, répond 404 : y ajouter la fonction et déployer d'abord.
+    private static let ownServices: Set<String> = [
+        "getcinematchstarters", "getcinematchpicks", "getcinematchdaily",
+        "getaxisquestion", "gettastegrid",
     ]
 
     private static func buildURL(baseURL: URL, functionName: String, queryItems: [URLQueryItem]) -> URL? {
@@ -396,7 +389,7 @@ enum APIEndpoints {
             return nil
         }
 
-        let isRouted = apiRoutes.contains(functionName)
+        let isRouted = !ownServices.contains(functionName)
         if let host = components.host, let dashIndex = host.firstIndex(of: "-") {
             let suffix = host[dashIndex...]
             components.host = (isRouted ? "api" : functionName) + suffix

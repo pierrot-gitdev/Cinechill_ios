@@ -267,15 +267,17 @@ nonisolated struct ShareClient: Sendable {
     }
 
     /// Même construction que `APIEndpoints.buildURL` dans l'app : l'hôte de
-    /// référence est celui d'une fonction, on remplace son nom.
+    /// référence est celui d'une fonction, on le remplace par celui du service
+    /// commun, `api`, où la fonction se lit dans le chemin. Coller un lien,
+    /// chercher et ajouter ne réveillent ainsi qu'un serveur.
     private static func endpoint(_ function: String) -> URL? {
         let raw = (Bundle.main.object(forInfoDictionaryKey: "BACKEND_BASE_HOST") as? String ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !raw.isEmpty, raw != "$(BACKEND_BASE_HOST)", let dash = raw.firstIndex(of: "-") else { return nil }
         var components = URLComponents()
         components.scheme = "https"
-        components.host = function + raw[dash...]
-        components.path = "/"
+        components.host = "api" + raw[dash...]
+        components.path = "/" + function
         return components.url
     }
 }
