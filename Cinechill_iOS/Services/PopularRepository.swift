@@ -24,7 +24,6 @@ protocol PopularPageFetching: Sendable {
 actor PopularRepository {
     private let maxItems = 300
     private let maxPages: Int
-    private let pageDelayNanoseconds: UInt64
 
     /// `limit` : la taille demandée quand la liste a été chargée. Une liste
     /// filtrée par plateformes compte souvent moins de films que demandé ;
@@ -34,10 +33,9 @@ actor PopularRepository {
 
     private let client: any PopularPageFetching
 
-    init(client: any PopularPageFetching, pageDelayMilliseconds: UInt64 = 100) {
+    init(client: any PopularPageFetching) {
         self.client = client
         self.maxPages = (maxItems + 19) / 20
-        self.pageDelayNanoseconds = pageDelayMilliseconds * 1_000_000
     }
 
     func loadPopularTop(
@@ -61,21 +59,48 @@ actor PopularRepository {
         let requiredPages = max(1, (limit + 19) / 20)
         let targetPages = min(maxPages, requiredPages + 1)
 
-        for page in 1 ... targetPages {
-            let paged = try await client.popularPage(
+        // Les pages nécessaires partent ensemble et se lisent dans l'ordre.
+        // Elles partaient une à une, 0,1 s d'écart en plus, du temps où l'app
+        // appelait TMDB elle-même : l'accueil attendait trois allers-retours.
+        // La page de secours (doublons, liste filtrée) ne part que si besoin.
+        let client = client
+        let fetch: @Sendable (Int) async throws -> TMDBPagedResults = { page in
+            try await client.popularPage(
                 mediaType: type,
                 page: page,
                 genreID: genreID,
                 providerIDs: normalizedProviderIDs
             )
+        }
+        let firstPages = min(requiredPages, targetPages)
+        let pages = try await withThrowingTaskGroup(of: (Int, TMDBPagedResults).self) { group in
+            for page in 1 ... firstPages {
+                group.addTask { (page, try await fetch(page)) }
+            }
+            var byPage: [Int: TMDBPagedResults] = [:]
+            for try await (page, results) in group { byPage[page] = results }
+            return byPage
+        }
+
+        var exhausted = false
+        for page in 1 ... firstPages {
+            guard let paged = pages[page] else { break }
             for row in paged.results where seen.insert(row.id).inserted {
                 combined.append(MediaItem(tmdbListRow: row, mediaType: type))
                 if combined.count >= limit { break }
             }
-            if paged.results.isEmpty || combined.count >= limit { break }
-            if page < targetPages {
-                try await Task.sleep(nanoseconds: pageDelayNanoseconds)
+            if paged.results.isEmpty { exhausted = true }
+            if exhausted || combined.count >= limit { break }
+        }
+        var page = firstPages
+        while !exhausted, combined.count < limit, page < targetPages {
+            page += 1
+            let paged = try await fetch(page)
+            for row in paged.results where seen.insert(row.id).inserted {
+                combined.append(MediaItem(tmdbListRow: row, mediaType: type))
+                if combined.count >= limit { break }
             }
+            exhausted = paged.results.isEmpty
         }
 
         let top = Array(combined.prefix(limit))
