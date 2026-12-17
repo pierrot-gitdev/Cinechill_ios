@@ -371,15 +371,16 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "recordaxisanswer", queryItems: [])
     }
 
-    /// Les fonctions qui gardent leur propre serveur : elles chargent la carte
-    /// des films, qui remplit sa mémoire.
+    /// Les fonctions qui chargent la carte des films : elles ont leur service,
+    /// `cinematch`, à la mémoire taillée pour elle.
     ///
-    /// Toutes les autres passent par un seul service, `api`, sous leur nom.
-    /// Chaque fonction du backend est un serveur qui s'éteint quand personne
-    /// ne l'appelle, et met deux à trois secondes à se rallumer : ensemble,
-    /// elles se gardent éveillées. Un nom absent de `API_ROUTES`, côté
-    /// backend, répond 404 : y ajouter la fonction et déployer d'abord.
-    private static let ownServices: Set<String> = [
+    /// Toutes les autres passent par `api`, sous leur nom. Chaque service du
+    /// backend s'éteint quand personne ne l'appelle, et met deux à trois
+    /// secondes à se rallumer : réunies, les fonctions se gardent éveillées,
+    /// et l'écran de départ de CinéMatch réveille celui qui calcule les cinq.
+    /// Un nom absent de `API_ROUTES` ou de `CINEMATCH_ROUTES`, côté backend,
+    /// répond 404 : y ajouter la fonction et déployer d'abord.
+    private static let cineMatchRoutes: Set<String> = [
         "getcinematchstarters", "getcinematchpicks", "getcinematchdaily",
         "getaxisquestion", "gettastegrid",
     ]
@@ -389,13 +390,12 @@ enum APIEndpoints {
             return nil
         }
 
-        let isRouted = !ownServices.contains(functionName)
         if let host = components.host, let dashIndex = host.firstIndex(of: "-") {
-            let suffix = host[dashIndex...]
-            components.host = (isRouted ? "api" : functionName) + suffix
+            let service = cineMatchRoutes.contains(functionName) ? "cinematch" : "api"
+            components.host = service + host[dashIndex...]
         }
 
-        components.path = isRouted ? "/\(functionName)" : "/"
+        components.path = "/\(functionName)"
         components.queryItems = queryItems
         return components.url
     }
