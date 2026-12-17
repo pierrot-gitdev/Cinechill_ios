@@ -239,11 +239,12 @@ struct MainTabView: View {
         // La porte se recompte dès que la bibliothèque bouge : un film vu, un
         // cœur posé. Le compte se fait sur le téléphone, et le serveur n'est
         // appelé que si une étape change d'état (voir `DoorStore`). Le
-        // `task(id:)` annule le compte précédent à chaque changement : balayer
-        // vingt cartes d'affilée n'en fait qu'un, après la dernière.
+        // `task(id:)` réunit les changements d'un même instant (une mosaïque
+        // range dix films d'un coup). Il attendait 1,2 s sans changement :
+        // en balayant vite, l'étape gagnée ne s'annonçait qu'à la pause.
         .task(id: doorSignature) {
             guard libraryStore.hasLoadedGalleryOnce else { return }
-            try? await Task.sleep(for: .milliseconds(1200))
+            try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
             await doorStore.libraryChanged(libraryStore.galleryItems)
         }

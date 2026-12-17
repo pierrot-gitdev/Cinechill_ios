@@ -1038,7 +1038,10 @@ struct SwipeDeckView: View {
     /// suites d'un film à qui vient de dire qu'il ne l'a pas aimé.
     ///
     /// Une série est une saga de saisons : balayer « Dark » vers la droite
-    /// range sa saison 1, et la même feuille propose les deux autres.
+    /// range sa saison 1, et la même feuille propose les deux autres. Celle-là
+    /// attend son tour au lieu de se perdre : le « vu » qui la demande fait
+    /// souvent franchir un palier, dont la planche prenait l'écran, et la
+    /// série restait rangée à sa seule première saison.
     private func offerSagaIfAny(for card: SwipeCard, direction: SwipeDirection, answer: SwipeAnswer) {
         guard case .right = direction, answer != .disliked else { return }
         // Un palier occupe déjà l'écran : deux planches l'une sur l'autre ne
@@ -1059,6 +1062,11 @@ struct SwipeDeckView: View {
             // ou la personne a quitté Découvrir : la saga passe alors son tour
             // (elle ne vaut qu'à l'instant). Elle n'est comptée comme proposée
             // qu'une fois réellement montrée.
+            if case .series = offer.source {
+                queuedSagaOffers.insert(ready, at: 0)
+                presentNextQueuedSaga()
+                return
+            }
             guard isDiscoverFront, sagaOffer == nil, popupQueue.request(.saga) else { return }
             offeredSagas.insert(ready.id)
             toast = nil
@@ -1095,7 +1103,7 @@ struct SwipeDeckView: View {
             let remaining: (SagaOffer) -> Int = { offer in
                 (offer.preloaded?.parts ?? []).filter { !owned.contains($0.libraryID) }.count
             }
-            queuedSagaOffers = Array(ready.sorted { remaining($0) > remaining($1) }.prefix(2))
+            queuedSagaOffers += ready.sorted { remaining($0) > remaining($1) }.prefix(2)
             presentNextQueuedSaga()
         }
     }
@@ -1104,7 +1112,8 @@ struct SwipeDeckView: View {
     /// précédente refermée.
     ///
     /// Une mosaïque fait grossir la galerie d'un coup : une étape de la Porte
-    /// ou un badge s'annonce souvent juste après. La feuille attend alors que
+    /// ou un badge s'annonce souvent juste après. Les saisons d'une série
+    /// passent par ici aussi, pour la même raison. La feuille attend alors que
     /// l'écran se libère, une demi-minute au plus, au lieu de se perdre comme
     /// celle d'un simple balayage.
     private func presentNextQueuedSaga(attempt: Int = 0) {
