@@ -298,7 +298,7 @@ final class SwipeDeckViewModel {
     }
 
     private func prefetchUpcoming() {
-        PosterImageCache.shared.prefetch(
+        PosterImageCache.shared.prefetchFirstAlone(
             cards.prefix(Self.prefetchDepth).map(\.posterURL)
         )
     }

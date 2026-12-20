@@ -529,16 +529,20 @@ struct SwipeDeckView: View {
             ForEach(Array(backing.enumerated()).reversed(), id: \.element.id) { index, card in
                 let step = depth(at: index)
 
-                SwipeCardView(card: card, genre: genre(for: card))
-                    .frame(width: size.width, height: size.height)
-                    .scaleEffect(1 - Self.deckScaleStep * step)
-                    .offset(y: Self.deckStep * step)
-                    .opacity(Self.deckOpacity(atDepth: step))
-                    .allowsHitTesting(false)
-                    // Seule la carte du dessus se lit : les deux dessous
-                    // répétaient titre et consigne.
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
+                SwipeCardView(
+                    card: card,
+                    genre: genre(for: card),
+                    posterWaitsFor: model.cards.first?.posterURL
+                )
+                .frame(width: size.width, height: size.height)
+                .scaleEffect(1 - Self.deckScaleStep * step)
+                .offset(y: Self.deckStep * step)
+                .opacity(Self.deckOpacity(atDepth: step))
+                .allowsHitTesting(false)
+                // Seule la carte du dessus se lit : les deux dessous
+                // répétaient titre et consigne.
+                .accessibilityHidden(true)
+                .transition(.opacity)
             }
 
             if let card = model.cards.first {

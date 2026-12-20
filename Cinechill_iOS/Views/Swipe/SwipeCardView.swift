@@ -84,6 +84,9 @@ struct SwipeCardView: View {
     var onTap: () -> Void = {}
     /// Deux taps sur l'affiche : le coup de cœur.
     var onDoubleTap: () -> Void = {}
+    /// L'affiche de la carte du dessus, pour une carte du dessous : la sienne
+    /// ne se charge qu'après.
+    var posterWaitsFor: URL?
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
@@ -169,7 +172,7 @@ struct SwipeCardView: View {
     /// dans la place qui lui reste sans être coupée ; le fond de la carte paraît
     /// de part et d'autre, comme une affiche montée sur un carton.
     private var poster: some View {
-        PosterImageView(url: card.posterURL, contentMode: .fit)
+        PosterImageView(url: card.posterURL, contentMode: .fit, waitsFor: posterWaitsFor)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Le jeu vertical que la parallaxe réclame : neuf points au plus de
             // chaque côté, exactement ce que le décalage peut consommer. Sans
