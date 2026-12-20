@@ -136,9 +136,17 @@ nonisolated struct CineMatchGalleryFilm: Identifiable, Hashable, Sendable {
     let releaseDate: String?
     let genreIDs: [Int]
 
-    var posterURL: URL? {
+    /// La grille des films de départ, sur trois colonnes : `w342` suffit,
+    /// `w500` pesait deux fois plus.
+    var posterURL: URL? { url(size: "w342") }
+
+    /// Les trois petites affiches d'une tuile de styles, une cinquantaine de
+    /// points chacune.
+    var thumbURL: URL? { url(size: "w185") }
+
+    private func url(size: String) -> URL? {
         guard let posterPath, !posterPath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w500\(posterPath)")
+        return URL(string: "https://image.tmdb.org/t/p/\(size)\(posterPath)")
     }
 }
 

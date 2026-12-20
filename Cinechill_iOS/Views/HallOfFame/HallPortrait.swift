@@ -14,6 +14,9 @@ struct HallPortrait: View {
     let profilePath: String?
     /// La grande image, pour un portrait qui prend la moitié de l'écran.
     var isLarge = false
+    /// La petite, pour un visage de quelques dizaines de points posé contre un
+    /// nom : `w342` y pesait cinq fois ce qu'il fallait.
+    var isSmall = false
 
     var body: some View {
         Color.clear
@@ -45,13 +48,14 @@ struct HallPortrait: View {
 
     private var url: URL? {
         guard let profilePath, !profilePath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/\(isLarge ? "h632" : "w342")\(profilePath)")
+        let size = isLarge ? "h632" : isSmall ? "w185" : "w342"
+        return URL(string: "https://image.tmdb.org/t/p/\(size)\(profilePath)")
     }
 }
 
 extension HallPortrait {
-    init(_ artist: HallArtist, isLarge: Bool = false) {
-        self.init(name: artist.name, profilePath: artist.profilePath, isLarge: isLarge)
+    init(_ artist: HallArtist, isLarge: Bool = false, isSmall: Bool = false) {
+        self.init(name: artist.name, profilePath: artist.profilePath, isLarge: isLarge, isSmall: isSmall)
     }
 }
 
@@ -109,7 +113,7 @@ struct ArtistRow: View {
         NavigationLink { ArtistPageView(person: CastPerson(artist)) } label: {
             layout {
                 HStack(spacing: 12) {
-                    HallPortrait(artist).frame(width: 44)
+                    HallPortrait(artist, isSmall: true).frame(width: 44)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: artist.name)
                             .planFont(14.5, weight: .medium)

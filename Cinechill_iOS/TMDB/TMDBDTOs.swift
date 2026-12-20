@@ -5,7 +5,7 @@
 
 import Foundation
 
-struct TMDBListResultRow: Decodable, Sendable {
+nonisolated struct TMDBListResultRow: Decodable, Sendable {
     let id: Int
     let posterPath: String?
     let overview: String?
@@ -31,7 +31,7 @@ struct TMDBListResultRow: Decodable, Sendable {
     }
 }
 
-struct TMDBPagedResults: Decodable, Sendable {
+nonisolated struct TMDBPagedResults: Decodable, Sendable {
     let page: Int
     let results: [TMDBListResultRow]
     let totalPages: Int?
@@ -45,12 +45,12 @@ struct TMDBPagedResults: Decodable, Sendable {
     }
 }
 
-struct TMDBGenre: Decodable, Sendable {
+nonisolated struct TMDBGenre: Decodable, Sendable {
     let id: Int
     let name: String
 }
 
-struct TMDBGenresResponse: Decodable, Sendable {
+nonisolated struct TMDBGenresResponse: Decodable, Sendable {
     let genres: [TMDBGenre]
 }
 
@@ -58,11 +58,11 @@ struct TMDBGenresResponse: Decodable, Sendable {
 ///
 /// `covers` est exigé : un serveur qui ne le connaît pas encore fait échouer
 /// la lecture, et sa réponse n'est donc jamais resservie du disque.
-struct GenreCoversResponse: Decodable, Sendable {
+nonisolated struct GenreCoversResponse: Decodable, Sendable {
     let covers: [String: String]
 }
 
-struct TMDBWatchProvider: Decodable, Sendable {
+nonisolated struct TMDBWatchProvider: Decodable, Sendable {
     let providerID: Int
     let providerName: String
     let logoPath: String?
@@ -76,13 +76,13 @@ struct TMDBWatchProvider: Decodable, Sendable {
     }
 }
 
-struct TMDBWatchProvidersResponse: Decodable, Sendable {
+nonisolated struct TMDBWatchProvidersResponse: Decodable, Sendable {
     let results: [TMDBWatchProvider]
 }
 
 // MARK: - Detail
 
-struct TMDBDetailCastMember: Decodable, Sendable {
+nonisolated struct TMDBDetailCastMember: Decodable, Sendable {
     /// L'identifiant TMDB de la personne. Le serveur ne l'envoie que depuis
     /// le 9 décembre 2026 : sans lui, l'acteur ne s'ouvre pas.
     let id: Int?
@@ -103,13 +103,13 @@ struct TMDBDetailCastMember: Decodable, Sendable {
     }
 }
 
-struct TMDBDetailCredits: Decodable, Sendable {
+nonisolated struct TMDBDetailCredits: Decodable, Sendable {
     let cast: [TMDBDetailCastMember]?
     /// Absent d'un serveur antérieur au 16 décembre 2026.
     let directors: [TMDBDetailCastMember]?
 }
 
-struct TMDBDetailWatchProviderItem: Decodable, Sendable {
+nonisolated struct TMDBDetailWatchProviderItem: Decodable, Sendable {
     let providerID: Int
     let providerName: String
     let logoPath: String?
@@ -152,7 +152,7 @@ struct TMDBDetailWatchProviderItem: Decodable, Sendable {
     }
 }
 
-struct TMDBDetailResponse: Decodable, Sendable {
+nonisolated struct TMDBDetailResponse: Decodable, Sendable {
     let id: Int
     let title: String?
     let name: String?

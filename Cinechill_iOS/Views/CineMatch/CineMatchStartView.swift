@@ -222,7 +222,7 @@ struct CineMatchStartView: View {
     }
 
     private func prefetchTilePosters() {
-        PosterImageCache.shared.prefetch(viewModel.styleTiles.flatMap(\.films).map(\.posterURL))
+        PosterImageCache.shared.prefetch(viewModel.styleTiles.flatMap(\.films).map(\.thumbURL))
     }
 
     /// Une grille et non une pile de rangées : chaque rangée prend la hauteur
@@ -868,7 +868,7 @@ private struct StyleTilePosters: View {
                 let shape = RoundedRectangle(cornerRadius: 2, style: .continuous)
                 Group {
                     if slot < films.count {
-                        PosterImageView(url: films[slot].posterURL, contentMode: .fill)
+                        PosterImageView(url: films[slot].thumbURL, contentMode: .fill)
                             .clipShape(shape)
                             .overlay(shape.strokeBorder(Ink.ink.opacity(0.18), lineWidth: 1))
                     } else {

@@ -63,6 +63,7 @@ final class HomeViewModel {
         let hadAccount = accountID != nil
         accountID = uid
         guard hadAccount else { return }
+        cancelRowsRefresh()
         rows = .empty
         rawRows = .empty
         rawPopularItems = []
@@ -75,8 +76,14 @@ final class HomeViewModel {
     /// chargement ; il ne doit avoir lieu qu'une fois. `loading` couvre le cas où le
     /// préchargement est encore en vol, `hasLoadedOnce` celui où il a déjà abouti.
     func loadAllIfNeeded(preferredPlatformIDs: Set<String>) async {
+        await loadAllIfNeeded(awaitingPlatforms: { preferredPlatformIDs })
+    }
+
+    /// Comme `loadAllIfNeeded(preferredPlatformIDs:)`, quand les plateformes
+    /// déclarées ne sont pas encore arrivées : seul « populaire » les attend.
+    func loadAllIfNeeded(awaitingPlatforms platforms: () async -> Set<String>) async {
         guard !hasLoadedOnce else { return }
-        await loadAll(preferredPlatformIDs: preferredPlatformIDs)
+        await loadAll(awaitingPlatforms: platforms)
     }
 
     /// Charge tout l'écran d'un bloc.
@@ -88,6 +95,13 @@ final class HomeViewModel {
     /// - Parameter force: redemande les rangées même si celles du disque sont
     ///   encore bonnes (tirer pour rafraîchir).
     func loadAll(preferredPlatformIDs: Set<String>, force: Bool = false) async {
+        await loadAll(awaitingPlatforms: { preferredPlatformIDs }, force: force)
+    }
+
+    /// - Parameter platforms: les plateformes déclarées, que seul « populaire »
+    ///   attend. À l'ouverture, l'app les attendait jusqu'à deux secondes avant
+    ///   de demander quoi que ce soit, rangées et répertoire compris.
+    func loadAll(awaitingPlatforms platforms: () async -> Set<String>, force: Bool = false) async {
         guard !loading else { return }
         loading = true
         errorMessage = nil
@@ -97,7 +111,7 @@ final class HomeViewModel {
         // « populaire » attend les plateformes, que seul le socle connaît.
         async let rowsTask: Void = loadRows(force: force)
         await loadHome()
-        await refreshPopular(using: preferredPlatformIDs)
+        await refreshPopular(using: await platforms())
         await rowsTask
 
         loading = false
@@ -105,12 +119,13 @@ final class HomeViewModel {
         // demande a été écartée par `loading`. Ce qui vient d'arriver est à
         // l'ancien, « parce que tu as vu » compris : on repart pour le nouveau.
         guard accountID == account else {
+            cancelRowsRefresh()
             rows = .empty
             rawRows = .empty
             rawPopularItems = []
             popularItems = []
             loadedPopularProviderIDs = nil
-            await loadAll(preferredPlatformIDs: preferredPlatformIDs)
+            await loadAll(awaitingPlatforms: platforms)
             return
         }
         hasLoadedOnce = true
@@ -142,10 +157,51 @@ final class HomeViewModel {
 
     /// Les rangées personnalisées échouent sans faire échouer l'écran : le
     /// reste de l'accueil reste utilisable si le backend ne répond pas.
+    ///
+    /// Des rangées gardées s'affichent tout de suite, même passé leurs trois
+    /// heures : l'écran attendait sinon la réponse du serveur, une à trois
+    /// secondes, à presque chaque première ouverture de la journée. Les neuves
+    /// les remplacent à leur arrivée. Tirer pour rafraîchir attend toujours le
+    /// serveur.
     private func loadRows(force: Bool) async {
+        if !force, let kept = await rowsClient.keptHomeRows() {
+            applyRows(kept.rows)
+            if kept.isExpired { refreshRowsInBackground() }
+            return
+        }
         guard let fetched = try? await rowsClient.fetchHomeRows(force: force) else { return }
+        applyRows(fetched)
+    }
+
+    private func applyRows(_ fetched: HomeRows) {
         rawRows = fetched
         rows = filteringBannedGenres(fetched)
+    }
+
+    /// La relecture des rangées périmées, si elle est en cours.
+    private var rowsRefresh: Task<Void, Never>?
+
+    /// Relit les rangées sans faire attendre l'écran. Un échec garde les
+    /// anciennes sans rien dire : elles valent mieux qu'un écran vide.
+    private func refreshRowsInBackground() {
+        guard rowsRefresh == nil else { return }
+        let account = accountID
+        let language = AppLanguage.current.tmdbTag
+        rowsRefresh = Task { [weak self, rowsClient] in
+            let fresh = try? await rowsClient.fetchHomeRows(force: true)
+            guard let self, !Task.isCancelled else { return }
+            self.rowsRefresh = nil
+            // Un autre compte, ou une autre langue : ces rangées ne sont plus
+            // les siennes.
+            guard let fresh, self.accountID == account,
+                  AppLanguage.current.tmdbTag == language else { return }
+            self.applyRows(fresh)
+        }
+    }
+
+    private func cancelRowsRefresh() {
+        rowsRefresh?.cancel()
+        rowsRefresh = nil
     }
 
     /// Les plateformes passent comme pour « populaire » : la ligne « Mes
@@ -266,7 +322,7 @@ final class HomeViewModel {
         defer { isLoadingCovers = false }
         guard let covers = try? await metadataClient.genreCovers() else { return }
         browsePosterByGenreID = covers.compactMapValues {
-            URL(string: "https://image.tmdb.org/t/p/w500\($0)")
+            URL(string: "https://image.tmdb.org/t/p/w185\($0)")
         }
     }
 }

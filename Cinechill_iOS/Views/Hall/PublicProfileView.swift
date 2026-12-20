@@ -20,6 +20,8 @@ struct PublicProfileView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
 
     @State private var detail: PublicProfileDetail?
+    /// Le profil dont `detail` est le contenu.
+    @State private var loadedProfileID: String?
     @State private var isLoading = true
     @State private var isTogglingFollow = false
     @State private var errorMessage: String?
@@ -466,18 +468,26 @@ struct PublicProfileView: View {
 
     // MARK: - Chargement
 
+    /// La tâche repart à chaque retour depuis une fiche film. Le profil déjà
+    /// affiché reste alors à l'écran et se relit sans roue : le remplacer par
+    /// un chargement faisait clignoter tout l'écran à chaque retour.
     private func load() async {
-        isLoading = true
-        loadFailed = false
+        let shows = detail != nil && loadedProfileID == profile.id
+        if !shows {
+            isLoading = true
+            loadFailed = false
+        }
         defer { isLoading = false }
         do {
             detail = try await socialStore.profileDetail(uid: profile.id)
+            loadedProfileID = profile.id
         } catch is CancellationError {
             return
         } catch SocialError.targetNotFound {
             isUnavailable = true
         } catch {
-            loadFailed = true
+            // Une relecture ratée garde ce qui est affiché.
+            if !shows { loadFailed = true }
         }
     }
 

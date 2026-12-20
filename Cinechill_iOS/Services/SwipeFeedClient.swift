@@ -135,7 +135,7 @@ nonisolated struct BackendSwipeFeedClient: SwipeFeedFetching, Sendable {
             "mode": mode.rawValue,
             "fresh": fresh,
         ])
-        let decoded = try decode(SwipeFeedResponseDTO.self, from: data)
+        let decoded = try await decode(SwipeFeedResponseDTO.self, from: data)
         return SwipeFeedBatch(
             cards: decoded.cards.map(\.swipeCard),
             reserve: (decoded.reserve ?? []).map(\.swipeCard),
@@ -156,7 +156,7 @@ nonisolated struct BackendSwipeFeedClient: SwipeFeedFetching, Sendable {
         var body: [String: Any] = ["stage": stage.rawValue, "excludeIds": films]
         if let query, !query.isEmpty { body["query"] = query }
         let data = try await post(to: APIEndpoints.probeGrid(), body: body)
-        return try decode(SwipeFeedResponseDTO.self, from: data).cards.map(\.swipeCard)
+        return try await decode(SwipeFeedResponseDTO.self, from: data).cards.map(\.swipeCard)
     }
 
     func fetchSheet(after tmdbID: Int, excludedIDs: [String]) async throws -> DeckSheetOffer? {
@@ -165,7 +165,7 @@ nonisolated struct BackendSwipeFeedClient: SwipeFeedFetching, Sendable {
             "tmdbId": tmdbID,
             "excludeIds": films,
         ])
-        let decoded = try decode(DeckSheetDTO.self, from: data)
+        let decoded = try await decode(DeckSheetDTO.self, from: data)
         guard let raw = decoded.kind, let kind = DeckSheetOffer.Kind(rawValue: raw),
               !decoded.cards.isEmpty else { return nil }
         return DeckSheetOffer(kind: kind, name: decoded.name, cards: decoded.cards.map(\.swipeCard))
@@ -232,9 +232,9 @@ nonisolated struct BackendSwipeFeedClient: SwipeFeedFetching, Sendable {
         return data
     }
 
-    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    private func decode<T: Decodable & Sendable>(_ type: T.Type, from data: Data) async throws -> T {
         do {
-            return try JSONDecoder().decode(T.self, from: data)
+            return try await OffMainDecoding.decode(T.self, from: data)
         } catch {
             let body = String(data: data, encoding: .utf8) ?? "<body non lisible>"
             throw SwipeFeedClientError.decoding(message: "\(error) · Réponse: \(body)")
@@ -244,7 +244,7 @@ nonisolated struct BackendSwipeFeedClient: SwipeFeedFetching, Sendable {
 
 // MARK: - DTOs
 
-private struct SwipeFeedResponseDTO: Decodable, Sendable {
+nonisolated private struct SwipeFeedResponseDTO: Decodable, Sendable {
     let cards: [SwipeCardDTO]
     let reserve: [SwipeCardDTO]?
     let exhausted: Bool?
@@ -256,13 +256,13 @@ private struct SwipeFeedResponseDTO: Decodable, Sendable {
     }
 }
 
-private struct DeckSheetDTO: Decodable, Sendable {
+nonisolated private struct DeckSheetDTO: Decodable, Sendable {
     let kind: String?
     let name: String?
     let cards: [SwipeCardDTO]
 }
 
-private struct SwipeCardDTO: Decodable, Sendable {
+nonisolated private struct SwipeCardDTO: Decodable, Sendable {
     let id: Int
     let title: String?
     let overview: String?

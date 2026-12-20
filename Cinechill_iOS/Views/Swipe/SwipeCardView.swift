@@ -201,7 +201,7 @@ struct SwipeCardView: View {
                     .padding(.top, 9)
                 if let artist {
                     HStack(spacing: 10) {
-                        HallPortrait(artist).frame(width: 22)
+                        HallPortrait(artist, isSmall: true).frame(width: 22)
                         Text(artist.credit)
                             .planFont(13)
                             .foregroundStyle(Ink.ink)

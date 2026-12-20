@@ -39,9 +39,18 @@ nonisolated struct HallPick: Sendable, Equatable, Identifiable {
     var id: String { item.id }
 }
 
+/// Des rangées lues sur le disque, et si elles ont passé leur durée.
+nonisolated struct KeptHomeRows: Sendable {
+    let rows: HomeRows
+    let isExpired: Bool
+}
+
 protocol HomeRowsFetching: Sendable {
     /// - Parameter force: ignore les rangées gardées (tirer pour rafraîchir).
     func fetchHomeRows(force: Bool) async throws -> HomeRows
+    /// Les rangées gardées sur le disque pour ce compte et cette langue, même
+    /// périmées, sans passer par le réseau.
+    func keptHomeRows() async -> KeptHomeRows?
 }
 
 nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
@@ -63,7 +72,7 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
         let language = AppLanguage.current.tmdbTag
         let key = "\(user.uid)|\(language)"
         if !force, let kept = await Self.cache.read(for: key), !kept.isExpired,
-           let rows = try? Self.rows(from: kept.data) {
+           let rows = try? await Self.rows(from: kept.data) {
             return rows
         }
         let token = try await user.getIDToken()
@@ -94,12 +103,23 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
             throw HomeRowsClientError.httpStatus(code: code)
         }
 
-        let rows = try Self.rows(from: data)
+        let rows = try await Self.rows(from: data)
         await Self.cache.store(data, for: key)
         return rows
     }
 
-    @MainActor private static func rows(from data: Data) throws -> HomeRows {
+    func keptHomeRows() async -> KeptHomeRows? {
+        guard let user = Auth.auth().currentUser else { return nil }
+        let key = "\(user.uid)|\(AppLanguage.current.tmdbTag)"
+        guard let kept = await Self.cache.read(for: key),
+              let rows = try? await Self.rows(from: kept.data) else { return nil }
+        return KeptHomeRows(rows: rows, isExpired: kept.isExpired)
+    }
+
+    /// Hors du fil principal : la réponse fait une vingtaine de kilo-octets,
+    /// et arrive pendant que l'ouverture s'anime.
+    @concurrent
+    private static func rows(from data: Data) async throws -> HomeRows {
         let decoded = try JSONDecoder().decode(HomeRowsResponseDTO.self, from: data)
         return HomeRows(
             inTheaters: decoded.inTheaters.map(\.mediaItem),
@@ -143,7 +163,7 @@ enum HomeRowsClientError: LocalizedError {
 
 // MARK: - DTOs
 
-private struct HomeRowsResponseDTO: Decodable, Sendable {
+nonisolated private struct HomeRowsResponseDTO: Decodable, Sendable {
     let inTheaters: [HomeRowItemDTO]
     let trending: [HomeRowItemDTO]
     let becauseYouWatched: SeededRowDTO?
@@ -158,7 +178,7 @@ private struct HomeRowsResponseDTO: Decodable, Sendable {
     }
 }
 
-private struct SeededRowDTO: Decodable, Sendable {
+nonisolated private struct SeededRowDTO: Decodable, Sendable {
     let seedID: Int
     let seedTitle: String?
     let items: [HomeRowItemDTO]
@@ -170,7 +190,7 @@ private struct SeededRowDTO: Decodable, Sendable {
     }
 }
 
-private struct HomeRowItemDTO: Decodable, Sendable {
+nonisolated private struct HomeRowItemDTO: Decodable, Sendable {
     let id: Int
     let title: String?
     let overview: String?

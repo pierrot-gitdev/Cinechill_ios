@@ -30,6 +30,9 @@ enum BackendDetailClientError: LocalizedError {
 }
 
 struct BackendDetailClient: Sendable {
+    /// Partagé par toutes les fiches : chacune crée son propre client.
+    private static let recent = MemoryCache<TMDBDetailResponse>()
+
     func itemDetails(id: Int, mediaType: MediaType) async throws -> TMDBDetailResponse {
         guard mediaType == .movie else {
             throw BackendDetailClientError.unsupportedMediaType
@@ -40,6 +43,9 @@ struct BackendDetailClient: Sendable {
         guard let url = APIEndpoints.movieDetails(id: id) else {
             throw BackendDetailClientError.invalidURL
         }
+        // La langue voyage dans un en-tête : elle fait partie de la clé.
+        let key = "\(id)|\(AppLanguage.current.tmdbTag)"
+        if let kept = await Self.recent.value(for: key) { return kept }
 
         var request = await URLRequest(backend: url)
         request.httpMethod = "GET"
@@ -60,9 +66,10 @@ struct BackendDetailClient: Sendable {
             throw BackendDetailClientError.httpStatus(code: http.statusCode, message: msg)
         }
 
-        let decoder = JSONDecoder()
         do {
-            return try decoder.decode(TMDBDetailResponse.self, from: data)
+            let detail = try await OffMainDecoding.decode(TMDBDetailResponse.self, from: data)
+            await Self.recent.store(detail, for: key)
+            return detail
         } catch {
             let body = String(data: data, encoding: .utf8) ?? "<body non lisible>"
             throw BackendDetailClientError.decoding(message: "URL: \(url.absoluteString) · Réponse: \(body)")

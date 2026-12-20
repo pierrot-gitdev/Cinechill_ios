@@ -25,6 +25,8 @@ struct PublicGalleryView: View {
     @State private var model = GalleryViewModel(isOwn: false)
     @State private var phase: Phase = .loading
     @State private var entries: [GalleryEntry] = []
+    /// La personne dont `entries` est la galerie.
+    @State private var loadedProfileID: String?
 
     private enum Phase: Equatable {
         case loading
@@ -213,10 +215,15 @@ struct PublicGalleryView: View {
 
     // MARK: - Chargement
 
+    /// La tâche repart à chaque retour depuis une fiche film. Une galerie déjà
+    /// affichée ne se relit pas : la roue la remplaçait, et la grille perdait
+    /// l'endroit où l'on s'était arrêté.
     private func load() async {
+        guard phase != .loaded || loadedProfileID != profile.id else { return }
         phase = .loading
         do {
             entries = try await socialStore.publicGallery(uid: profile.id)
+            loadedProfileID = profile.id
             phase = .loaded
         } catch is CancellationError {
             return

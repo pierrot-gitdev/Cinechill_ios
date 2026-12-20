@@ -100,8 +100,8 @@ struct RootView: View {
     /// Remplit l'accueil pendant que l'ouverture se joue.
     ///
     /// L'ordre compte. Le répertoire des genres et des plateformes part tout de suite : il ne
-    /// dépend de personne, et une bonne moitié de l'app l'attend. Le reste attend les
-    /// plateformes déclarées, sans quoi « populaire » serait chargé sans filtre puis rechargé
+    /// dépend de personne, et une bonne moitié de l'app l'attend. « Populaire » attend les
+    /// plateformes déclarées, sans quoi il serait chargé sans filtre puis rechargé
     /// avec — deux fois le même aller-retour, et une liste qui change sous les yeux au moment
     /// précis où l'écran apparaît.
     private func preloadHome() async {
@@ -109,9 +109,13 @@ struct RootView: View {
 
         async let repertoire: Void = catalog.loadIfNeeded()
 
-        await libraryStore.waitForPreferences(upTo: .seconds(2))
+        // Seul « populaire » attend les plateformes déclarées ; les rangées et
+        // le répertoire partent tout de suite.
         homeModel.prepare(forAccount: authService.currentUID)
-        await homeModel.loadAllIfNeeded(preferredPlatformIDs: libraryStore.preferredPlatformIDs)
+        await homeModel.loadAllIfNeeded(awaitingPlatforms: {
+            await libraryStore.waitForPreferences(upTo: .seconds(2))
+            return libraryStore.preferredPlatformIDs
+        })
         await repertoire
     }
 }

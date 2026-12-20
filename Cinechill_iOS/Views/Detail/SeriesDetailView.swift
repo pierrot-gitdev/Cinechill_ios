@@ -479,7 +479,10 @@ struct SeriesDetailView: View {
         withAnimation(.easeOut(duration: 0.2)) { playingTrailer = key }
     }
 
+    /// La tâche repart au retour d'une saison : une série déjà affichée ne se
+    /// relit pas, la roue la remplaçait le temps d'un aller-retour.
     private func load() async {
+        guard detail == nil else { return }
         loading = true
         errorMessage = nil
         defer { loading = false }

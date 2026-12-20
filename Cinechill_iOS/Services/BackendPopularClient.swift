@@ -124,14 +124,19 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         )
     }
 
-    private func fetch<T: Decodable>(_ type: T.Type, from url: URL, ttl: TimeInterval? = nil) async throws -> T {
+    private func fetch<T: Decodable & Sendable>(_ type: T.Type, from url: URL, ttl: TimeInterval? = nil) async throws -> T {
         // La langue voyage dans un en-tête, pas dans l'URL : sans elle dans
         // la clé, le cache resservirait les genres français à qui vient de
         // passer l'app en anglais.
         let key = "\(AppLanguage.current.tmdbTag)|\(url.absoluteString)"
 
-        if let cached = await cache.read(for: key), !cached.isExpired,
-           let decoded = try? JSONDecoder().decode(T.self, from: cached.data) {
+        // Une réponse gardée sert tout de suite, même passé sa durée : la
+        // périmée est relue en arrière-plan pour la fois suivante. L'écran ne
+        // change pas sous les yeux, et l'accueil n'attend plus le réseau à la
+        // première ouverture de la journée.
+        if let cached = await cache.read(for: key),
+           let decoded = try? await OffMainDecoding.decode(T.self, from: cached.data) {
+            if cached.isExpired { refreshInBackground(url, key: key, ttl: ttl) }
             return decoded
         }
 
@@ -141,13 +146,27 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
                 await cache.store(data, for: key, ttl: ttl)
                 return data
             }
-            return try decode(T.self, from: data, url: url)
+            return try await decode(T.self, from: data, url: url)
         } catch {
             if let stale = await cache.read(for: key),
-               let decoded = try? JSONDecoder().decode(T.self, from: stale.data) {
+               let decoded = try? await OffMainDecoding.decode(T.self, from: stale.data) {
                 return decoded
             }
             throw error
+        }
+    }
+
+    /// Relit une réponse périmée sans que personne ne l'attende. Elle passe par
+    /// les lectures en route : un écran qui la demande au même moment se joint
+    /// à elle au lieu d'en lancer une seconde. Un échec garde l'ancienne.
+    private func refreshInBackground(_ url: URL, key: String, ttl: TimeInterval?) {
+        let cache = cache
+        Task(priority: .utility) {
+            _ = try? await InFlightReads.shared.data(for: key) {
+                let data = try await networkFetch(from: url)
+                await cache.store(data, for: key, ttl: ttl)
+                return data
+            }
         }
     }
 
@@ -177,9 +196,9 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         return data
     }
 
-    private func decode<T: Decodable>(_ type: T.Type, from data: Data, url: URL) throws -> T {
+    private func decode<T: Decodable & Sendable>(_ type: T.Type, from data: Data, url: URL) async throws -> T {
         do {
-            return try JSONDecoder().decode(T.self, from: data)
+            return try await OffMainDecoding.decode(T.self, from: data)
         } catch {
             let body = String(data: data, encoding: .utf8) ?? "<body non lisible>"
             throw BackendPopularClientError.decoding(message: "URL: \(url.absoluteString) · Réponse: \(body)")

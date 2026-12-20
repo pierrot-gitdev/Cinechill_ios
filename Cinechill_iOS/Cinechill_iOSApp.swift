@@ -12,6 +12,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Avant toute requête : `URLSession.shared` lit ce cache à sa première
+        // utilisation. Celui du système, de quelques mégaoctets, ne gardait
+        // pas les affiches d'un lancement à l'autre ; le deck en télécharge
+        // des dizaines et chassait celles de l'accueil et de la galerie, qui
+        // repartaient du réseau à chaque ouverture. TMDB les déclare valables
+        // un an : elles se relisent du disque.
+        URLCache.shared = URLCache(
+            memoryCapacity: 32 * 1024 * 1024,
+            diskCapacity: 300 * 1024 * 1024
+        )
         // Avant `configure()`, impérativement : Firebase instancie son
         // fournisseur d'attestation à ce moment-là et ne le relit plus ensuite.
         AppAttestation.install()

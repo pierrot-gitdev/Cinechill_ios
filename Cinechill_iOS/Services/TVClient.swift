@@ -205,17 +205,30 @@ nonisolated enum TVClientError: LocalizedError {
 }
 
 struct TVClient: Sendable {
+    /// Partagés par toutes les pages : la page d'une saison relit la série que
+    /// la page de la série vient de recevoir.
+    private static let recentSeries = MemoryCache<TVSeriesDetail>()
+    private static let recentSeasons = MemoryCache<TVSeasonDetail>()
+
     func series(id: Int) async throws -> TVSeriesDetail {
+        let key = "\(id)|\(AppLanguage.current.tmdbTag)"
+        if let kept = await Self.recentSeries.value(for: key) { return kept }
         let dto: TVSeriesDTO = try await get(APIEndpoints.tvDetails(id: id))
-        return dto.model
+        let series = dto.model
+        await Self.recentSeries.store(series, for: key)
+        return series
     }
 
     func season(tvId: Int, season: Int) async throws -> TVSeasonDetail {
+        let key = "\(tvId)|\(season)|\(AppLanguage.current.tmdbTag)"
+        if let kept = await Self.recentSeasons.value(for: key) { return kept }
         let dto: TVSeasonDTO = try await get(APIEndpoints.tvSeason(id: tvId, season: season))
-        return dto.model
+        let detail = dto.model
+        await Self.recentSeasons.store(detail, for: key)
+        return detail
     }
 
-    private func get<T: Decodable>(_ url: URL?) async throws -> T {
+    private func get<T: Decodable & Sendable>(_ url: URL?) async throws -> T {
         guard BackendConfiguration.baseURL != nil, let url else { throw TVClientError.unavailable }
         var request = await URLRequest(backend: url)
         request.httpMethod = "GET"
@@ -233,7 +246,7 @@ struct TVClient: Sendable {
             throw TVClientError.unavailable
         }
         guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode),
-              let decoded = try? JSONDecoder().decode(T.self, from: data) else {
+              let decoded = try? await OffMainDecoding.decode(T.self, from: data) else {
             throw TVClientError.unavailable
         }
         return decoded
@@ -242,7 +255,7 @@ struct TVClient: Sendable {
 
 // MARK: - DTOs
 
-private struct TVSeasonListingDTO: Decodable {
+nonisolated private struct TVSeasonListingDTO: Decodable {
     let seasonNumber: Int
     let name: String?
     let episodeCount: Int?
@@ -271,7 +284,7 @@ private struct TVSeasonListingDTO: Decodable {
     }
 }
 
-private struct TVSeriesDTO: Decodable {
+nonisolated private struct TVSeriesDTO: Decodable {
     let id: Int
     let name: String?
     let overview: String?
@@ -329,7 +342,7 @@ private struct TVSeriesDTO: Decodable {
     }
 }
 
-private struct TVEpisodeDTO: Decodable {
+nonisolated private struct TVEpisodeDTO: Decodable {
     let episodeNumber: Int?
     let name: String?
     let runtime: Int?
@@ -342,7 +355,7 @@ private struct TVEpisodeDTO: Decodable {
     }
 }
 
-private struct TVSeasonDTO: Decodable {
+nonisolated private struct TVSeasonDTO: Decodable {
     let tvId: Int
     let seasonNumber: Int
     let name: String?

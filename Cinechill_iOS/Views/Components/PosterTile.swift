@@ -21,7 +21,12 @@ struct PosterTile: View {
     private var height: CGFloat { width * 3 / 2 }
 
     var body: some View {
-        PosterSurface(posterPath: posterPath, title: title, cornerRadius: cornerRadius)
+        PosterSurface(
+            posterPath: posterPath,
+            title: title,
+            cornerRadius: cornerRadius,
+            size: PosterSize(width: width)
+        )
             .frame(width: width, height: height)
             .accessibilityLabel(title)
     }
@@ -52,10 +57,13 @@ private struct PosterSurface: View {
     let posterPath: String?
     let title: String
     let cornerRadius: CGFloat
+    /// Les grilles passent par `PosterFrame`, dont la largeur n'est connue
+    /// qu'à la mise en page : elles gardent la taille moyenne.
+    var size: PosterSize = .medium
 
     private var url: URL? {
         guard let posterPath, !posterPath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w342\(posterPath)")
+        return URL(string: "https://image.tmdb.org/t/p/\(size.rawValue)\(posterPath)")
     }
 
     var body: some View {
@@ -200,5 +208,23 @@ struct PosterPlate: View {
                 in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
             )
             .padding(5)
+    }
+}
+
+/// Les deux tailles d'affiche que l'app demande à TMDB.
+///
+/// Toutes les tuiles demandaient `w342`, celles de 30 points de la watchlist
+/// comme celles des grilles : trois à six fois les octets nécessaires sur les
+/// listes. Deux tailles seulement, pour que les écrans continuent de partager
+/// leurs affiches en cache.
+enum PosterSize: String {
+    /// Jusqu'à 63 points : 189 pixels en @3x, `w185` suffit.
+    case small = "w185"
+    /// La vignette de la fiche (64 points) reste ici, avec les grilles et les
+    /// rangées : elle retrouve l'affiche qu'on vient de toucher.
+    case medium = "w342"
+
+    init(width: CGFloat) {
+        self = width < 64 ? .small : .medium
     }
 }
