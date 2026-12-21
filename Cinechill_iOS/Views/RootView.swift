@@ -8,7 +8,7 @@ import SwiftUI
 import GoogleSignIn
 #endif
 
-/// L'aiguillage de l'app : l'ouverture, puis l'authentification ou les onglets.
+/// L'aiguillage de l'app : l'ouverture, puis l'accueil sans compte ou les onglets.
 ///
 /// Cette vue existe pour une raison que le fichier `App` ne pouvait pas remplir : elle vit
 /// **pendant** l'ouverture. `MainTabView` n'est construite qu'une fois le splash terminé, si
@@ -56,10 +56,16 @@ struct RootView: View {
                 SplashView { splashFinished = true }
                     .transition(.opacity)
             } else if authService.isAuthenticated {
+                // Rebâtis quand le compte change, après la réunion de deux
+                // galeries : le deck, la Porte et les badges en mémoire sont
+                // ceux du compte d'avant.
                 MainTabView(catalog: catalog, homeModel: homeModel)
+                    .id(authService.currentUID)
                     .transition(.opacity)
             } else {
-                AuthView(
+                // Pas de session : l'accueil, et « C'est parti » crée le
+                // compte du téléphone. Plus d'écran d'inscription.
+                FirstLaunchView(
                     resetCode: passwordResetCode,
                     onResetCodeConsumed: { passwordResetCode = nil }
                 )
@@ -93,6 +99,11 @@ struct RootView: View {
             // profil.
             profileStore.refresh()
             Task { await profileStore.publishAvatarIfNeeded() }
+            // La clé qui retrouvera ce compte sur un autre iPhone, et le
+            // téléphone rattaché au compte pour les notifications : après la
+            // réunion de deux galeries, le compte n'est plus le même.
+            Task { await SessionRestore.ensureKey() }
+            Task { await PushRegistration.shared.sync() }
             await preloadHome()
         }
     }

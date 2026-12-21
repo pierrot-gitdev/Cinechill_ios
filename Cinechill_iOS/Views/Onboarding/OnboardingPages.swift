@@ -7,9 +7,9 @@ import SwiftUI
 
 // MARK: - Tes goûts d'abord
 
-/// Pourquoi CinéMatch est fermé : il lui faut 50 films vus. Les 50 cases se
-/// remplissent sous les yeux, puis le cadenas s'ouvre : on voit la cible avant
-/// de la lire.
+/// Pourquoi CinéMatch est fermé : il lui faut 50 films vus. Cinquante vraies
+/// affiches se rangent sous les yeux, une à une, puis le cadenas s'ouvre : on
+/// voit la galerie qu'on va remplir avant de lire le chiffre.
 struct OnboardingTastesPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filled = 0
@@ -20,13 +20,13 @@ struct OnboardingTastesPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             OnboardingHeading(
-                eyebrow: String(localized: "Avant ton premier CinéMatch", bundle: .app),
-                title: String(localized: "D'abord, on doit connaître tes goûts.", bundle: .app),
-                text: String(localized: "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch.", bundle: .app)
+                eyebrow: String(localized: "Tes goûts", bundle: .app),
+                title: String(localized: "Dis-nous quels films tu as déjà vus.", bundle: .app),
+                text: String(localized: "Avec 50 films dans ta galerie, CinéMatch peut te proposer ton film du soir.", bundle: .app)
             )
 
             cells
-                .padding(.top, 36)
+                .padding(.top, 32)
                 .accessibilityHidden(true)
 
             HStack(alignment: .firstTextBaseline) {
@@ -55,7 +55,7 @@ struct OnboardingTastesPage: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "50 films vus pour ouvrir CinéMatch", bundle: .app))
 
-            Text("Tu auras ensuite trois étapes plus courtes à valider.", bundle: .app)
+            Text("Juste après, on te montre comment les ajouter.", bundle: .app)
                 .planFont(13)
                 .foregroundStyle(Ink.ink3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -72,20 +72,37 @@ struct OnboardingTastesPage: View {
         .task { await fill() }
     }
 
-    /// Dix colonnes, cinq rangées : cinquante affiches miniatures.
+    /// Dix colonnes, cinq rangées : cinquante affiches miniatures, posées sur
+    /// des cases vides. Chaque affiche se charge dès l'ouverture, invisible,
+    /// et paraît à son tour : la case s'allume, elle n'attend pas le réseau.
     private var cells: some View {
-        VStack(spacing: 3) {
+        let posters = OnboardingFilms.tastePosters
+        return VStack(spacing: 3) {
             ForEach(0 ..< Self.target / Self.columns, id: \.self) { row in
                 HStack(spacing: 3) {
                     ForEach(0 ..< Self.columns, id: \.self) { column in
-                        let isOn = row * Self.columns + column < filled
-                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                            .fill(isOn ? Color(hex: DoorArtifactKey.memoire.hue) : Ink.ground3)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                    .strokeBorder(Ink.rule, lineWidth: isOn ? 0 : 1)
-                            }
+                        let index = row * Self.columns + column
+                        let isOn = index < filled
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(Ink.ground2)
                             .aspectRatio(2 / 3, contentMode: .fit)
+                            .overlay {
+                                if index < posters.count {
+                                    PosterImageView(url: posters[index], showsPlaceholder: false)
+                                        .opacity(isOn ? 1 : 0)
+                                        .scaleEffect(isOn || reduceMotion ? 1 : 0.86)
+                                        .animation(
+                                            reduceMotion ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: 0.26),
+                                            value: isOn
+                                        )
+                                }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                    .strokeBorder(Ink.rule, lineWidth: 1)
+                                    .opacity(isOn ? 0 : 1)
+                            }
                     }
                 }
             }
@@ -98,10 +115,12 @@ struct OnboardingTastesPage: View {
             filled = Self.target
             return
         }
-        // Une case toutes les 28 millisecondes : 1,4 seconde pour cinquante films.
+        // Une affiche toutes les 36 millisecondes : 1,8 seconde pour
+        // cinquante films. Un peu plus lent que les cases de couleur : on
+        // doit pouvoir reconnaître une affiche au passage.
         while filled < Self.target, !Task.isCancelled {
             filled += 1
-            try? await Task.sleep(for: .milliseconds(28))
+            try? await Task.sleep(for: .milliseconds(36))
         }
     }
 }

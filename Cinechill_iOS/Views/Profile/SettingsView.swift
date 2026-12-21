@@ -11,9 +11,12 @@ import PhotosUI
 ///   les recommandations, une ligne chacune.
 /// - **L'app** : notifications, langue, comptes bloqués.
 /// - **Aide** : nous contacter, relire les conditions.
-/// - **Ton compte** : tout ce qui touche au compte, ouvert. Le replier cachait
-///   « Se déconnecter », qu'on cherche plus souvent qu'on ne le craint ; ce
-///   qui est irréversible passe de toute façon par une alerte.
+/// - **Ton compte** : ce qui garde les films (Apple, Google, un email), et la
+///   suppression du compte.
+///
+/// Sans compte, deux groupes le remplacent : **Ta galerie**, en haut, pour
+/// sauvegarder ses films, et **Tes données**, en bas. Plus de « Se
+/// déconnecter » : un téléphone, un compte.
 ///
 /// Deux niveaux de texte seulement : le titre de groupe en capitales, puis des
 /// lignes. Chaque déclaration annonce sa conséquence, pas son mécanisme.
@@ -35,7 +38,7 @@ struct SettingsView: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var showRemovePhotoAlert = false
     @State private var showDeleteAccountAlert = false
-    @State private var showSignOutAlert = false
+    @State private var showSaveFilms = false
     @State private var isWorking = false
     @State private var actionMessage: String?
     @State private var addressCopied = false
@@ -61,6 +64,7 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         identity
+                        if authService.isAnonymous { gallery }
                         suggestions
                         app
                         help
@@ -102,7 +106,12 @@ struct SettingsView: View {
         } message: {
             Text("On supprimera ta photo de profil.", bundle: .app)
         }
-        .alert(String(localized: "Supprimer ton compte", bundle: .app), isPresented: $showDeleteAccountAlert) {
+        .alert(
+            authService.isAnonymous
+                ? String(localized: "Supprimer tes données", bundle: .app)
+                : String(localized: "Supprimer ton compte", bundle: .app),
+            isPresented: $showDeleteAccountAlert
+        ) {
             Button(String(localized: "Supprimer définitivement", bundle: .app), role: .destructive) {
                 Task { await deleteAccount() }
             }
@@ -110,16 +119,9 @@ struct SettingsView: View {
         } message: {
             Text("On effacera ta galerie, ta watchlist et ton profil. Tu ne pourras pas les récupérer.", bundle: .app)
         }
-        // La déconnexion ne détruit rien, mais elle renvoie à l'écran de
-        // connexion : le message rassure sur ce point plutôt que d'alarmer.
-        .alert(String(localized: "Se déconnecter", bundle: .app), isPresented: $showSignOutAlert) {
-            Button(String(localized: "Se déconnecter", bundle: .app), role: .destructive) {
-                try? authService.signOut()
-                dismiss()
-            }
-            Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
-        } message: {
-            Text("Tu retrouveras ta galerie et ta watchlist à la prochaine connexion.", bundle: .app)
+        .sheet(isPresented: $showSaveFilms) {
+            SaveFilmsSheet()
+                .environmentObject(authService)
         }
     }
 
@@ -484,22 +486,42 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Ta galerie, sans compte
+
+    /// En haut des réglages, là où l'on vient d'abord : c'est la seule chose
+    /// que quelqu'un sans compte ait à faire ici.
+    private var gallery: some View {
+        group(String(localized: "Ta galerie", bundle: .app)) {
+            Button { showSaveFilms = true } label: {
+                line(
+                    String(localized: "Sauvegarder mes films", bundle: .app),
+                    note: String(localized: "Pour les retrouver si tu changes de téléphone ou si tu le perds.", bundle: .app)
+                )
+            }
+            .buttonStyle(PressableScaleStyle(scale: 0.985))
+        }
+    }
+
     // MARK: - Ton compte
 
     private var account: some View {
-        group(String(localized: "Ton compte", bundle: .app)) {
+        group(accountTitle) {
+            if let savedLabel {
+                // Un état, pas une action : le point dit que c'est fait.
+                line(savedLabel, trailing: nil) { PlanLight() }
+                    .accessibilityElement(children: .combine)
+            }
+
             if profileStore.customPhotoData != nil {
                 accountAction(String(localized: "Supprimer la photo de profil", bundle: .app)) {
                     showRemovePhotoAlert = true
                 }
             }
 
-            accountAction(String(localized: "Se déconnecter", bundle: .app)) {
-                showSignOutAlert = true
-            }
-
             accountAction(
-                String(localized: "Supprimer mon compte", bundle: .app),
+                authService.isAnonymous
+                    ? String(localized: "Supprimer mes données", bundle: .app)
+                    : String(localized: "Supprimer mon compte", bundle: .app),
                 note: String(localized: "Tu perdras ta galerie, ta watchlist et ton profil.", bundle: .app),
                 isDestructive: true
             ) {
@@ -507,6 +529,22 @@ struct SettingsView: View {
             }
 
             feedback
+        }
+    }
+
+    private var accountTitle: String {
+        authService.isAnonymous
+            ? String(localized: "Tes données", bundle: .app)
+            : String(localized: "Ton compte", bundle: .app)
+    }
+
+    /// Ce qui garde les films, quand quelque chose les garde.
+    private var savedLabel: String? {
+        switch authService.savedWith {
+        case .apple: String(localized: "Sauvegardé avec Apple", bundle: .app)
+        case .google: String(localized: "Sauvegardé avec Google", bundle: .app)
+        case .email: String(localized: "Sauvegardé avec ton email", bundle: .app)
+        case nil: nil
         }
     }
 
@@ -519,8 +557,7 @@ struct SettingsView: View {
         Button(action: action) {
             line(title, note: note, trailing: nil, tint: isDestructive ? Ink.warn : Ink.ink)
         }
-        // Le retour à l'appui des autres lignes de l'app : sans lui, rien ne
-        // disait que « Se déconnecter » avait pris le tap avant l'alerte.
+        // Le retour à l'appui des autres lignes de l'app.
         .buttonStyle(PressableScaleStyle(scale: 0.985))
         .disabled(isWorking)
     }

@@ -13,7 +13,7 @@ import FirebaseMessaging
 /// par le serveur.
 ///
 /// C'est le **seul** fichier qui importe FirebaseMessaging : tout le reste de
-/// l'app ne connaît que `sync()` et `signingOut(_:)`, et se vérifie sans lui.
+/// l'app ne connaît que `sync()`, et se vérifie sans lui.
 ///
 /// Le serveur tient, pour chaque compte, la liste de ses appareils : le jeton
 /// FCM, la langue choisie dans l'app (il rédige chaque notification dans
@@ -122,24 +122,6 @@ final class PushRegistration: NSObject, MessagingDelegate {
             defaults.set(Date.now, forKey: Self.dateKey)
         } catch {
             // Rien d'enregistré : le prochain passage au premier plan réessaie.
-        }
-    }
-
-    /// À la déconnexion, juste avant `signOut` : le compte qui s'en va ne doit
-    /// plus rien recevoir sur ce téléphone.
-    ///
-    /// La requête part avec le compte sortant, capturé ici. Firebase sait
-    /// encore en tirer un jeton après la déconnexion (il ne l'écrit simplement
-    /// plus dans le trousseau), si bien que la déconnexion n'a pas à attendre
-    /// le réseau.
-    func signingOut(_ user: User) {
-        let token = fcmToken
-        UserDefaults.standard.removeObject(forKey: Self.signatureKey)
-        UserDefaults.standard.removeObject(forKey: Self.dateKey)
-        LocalReminders.cancelAll()
-        guard let token else { return }
-        Task {
-            try? await post(APIEndpoints.unregisterDevice(), body: ["token": token], as: user)
         }
     }
 

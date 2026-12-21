@@ -203,6 +203,25 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "deleteaccount", queryItems: [])
     }
 
+    /// Une clé de récupération pour le compte ouvert (`SessionRestore`).
+    static func issueRestoreKey() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "issuerestorekey", queryItems: [])
+    }
+
+    /// Change une clé de récupération en session, sans jeton : le téléphone
+    /// n'a encore aucun compte ouvert.
+    static func restoreSession() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "restoresession", queryItems: [])
+    }
+
+    /// Réunit la galerie du téléphone à un compte Apple ou Google retrouvé.
+    static func mergeAccount() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "mergeaccount", queryItems: [])
+    }
+
     // MARK: - Le Hall
 
     static func claimHandle() -> URL? {

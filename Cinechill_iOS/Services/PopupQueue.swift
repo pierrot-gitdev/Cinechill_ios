@@ -42,6 +42,9 @@ final class PopupQueue {
         case hallOfFame
         /// « N films sur 100 » : le palier de la galerie.
         case goal
+        /// « Sauvegarder mes films », une fois, à 50 films, pour qui n'a pas
+        /// de compte (`SaveFilmsPrompt`).
+        case saveFilms
         /// La feuille de saga, ou « dans la même veine », après un « vu ».
         case saga
         /// La mosaïque de relance, quand le deck ne trouve plus rien.
@@ -67,7 +70,7 @@ final class PopupQueue {
         /// Facultative : ne suit jamais de près une autre fenêtre.
         var isOptional: Bool {
             switch self {
-            case .loveGrid, .sessionMilestone, .notificationPrompt: true
+            case .loveGrid, .sessionMilestone, .notificationPrompt, .saveFilms: true
             default: false
             }
         }

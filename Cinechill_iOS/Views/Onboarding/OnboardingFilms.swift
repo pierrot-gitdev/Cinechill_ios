@@ -136,6 +136,81 @@ enum OnboardingFilms {
         [backToTheFuture, titanic, lionKing, forrestGump, fightClub]
     }
 
+    /// Les cinquante affiches de l'écran des goûts, dans l'ordre où elles se
+    /// remplissent. Les films du mur reprennent leur affiche embarquée (déjà
+    /// au cache, voir `seedPosterCache`) ; les autres viennent de TMDB, en
+    /// petite taille : une case fait un dixième de la largeur de l'écran.
+    ///
+    /// Les chemins ont été relevés sur TMDB le 21 décembre 2026. Une affiche
+    /// qui ne viendrait pas laisse sa case vide, comme avant qu'elle se
+    /// remplisse : rien ne casse.
+    static var tastePosters: [URL] {
+        let wall = Dictionary(
+            wallColumns.joined().map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return tasteGrid.compactMap { (id: Int, path: String?) -> URL? in
+            if let path { return URL(string: "https://image.tmdb.org/t/p/w154\(path)") }
+            return wall[id]?.posterURL
+        }
+    }
+
+    /// L'identifiant TMDB et le chemin de l'affiche ; `nil` pour un film du
+    /// mur. Pas une chaîne traduite : une `static let` ne pose ici aucun
+    /// problème.
+    private static let tasteGrid: [(Int, String?)] = [
+        (68718, "/7oWY8VDWW7thTzWh3OKYRkWUlD5.jpg"),
+        (489, "/z2FnLKpFi1HPO7BEJxdkv6hpJSU.jpg"),
+        (98, "/aDb548BOkFfI4nFm0kx8A3Ezh7H.jpg"),
+        (85, "/ceG9VzoRAVGwivFU403Wc3AHRys.jpg"),
+        (8587, nil),
+        (361743, "/n0YuM4f5lvGAP6MAW2kBIzugXnc.jpg"),
+        (27205, nil),
+        (77338, "/1QU7HKgsQbGpzsJbJK4pAVQV9F5.jpg"),
+        (475557, "/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg"),
+        (640, "/ctjEj2xM32OvBXCq8zAdK3ZrsAj.jpg"),
+        (10681, "/hbhFnRzzg6ZDmm8YAmxBnQpQIPh.jpg"),
+        (207, "/erzbMlcNHOdx24AXOcn2ZKA7R1q.jpg"),
+        (11, "/fai0rspsNeJCS69wHNjOdWxcI7P.jpg"),
+        (550, nil),
+        (238, nil),
+        (335984, "/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg"),
+        (313369, "/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg"),
+        (329, nil),
+        (807, "/191nKfP0ehp3uIvWqgPbFmI4lv9.jpg"),
+        (2062, "/t3vaWRPSf6WjDSamIkKDs1iQWna.jpg"),
+        (1124, "/Ag2B2KHKQPukjH7WutmgnnSNurZ.jpg"),
+        (419430, "/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg"),
+        (12, "/eHuGQ10FUzK1mdOY69wF5pGgEf5.jpg"),
+        (597, nil),
+        (769, "/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg"),
+        (694, "/uAR0AWqhQL1hQa69UDEbb2rE5Wx.jpg"),
+        (274, "/uS9m8OBk1A8eM9I042bx8XXpqAq.jpg"),
+        (603, nil),
+        (76341, "/ulcAi4dKpAjHwYGS08vNyx9H6I9.jpg"),
+        (671, "/wuMc08IPKEatf9rnMNXvIDxqP4W.jpg"),
+        (637, "/74hLDKjD5aGYOotO6esUVaeISa2.jpg"),
+        (862, "/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg"),
+        (14160, "/mFvoEwSfLqbcWwFsDjQebn9bzFe.jpg"),
+        (194, "/nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg"),
+        (278, "/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg"),
+        (680, nil),
+        (496243, nil),
+        (13, nil),
+        (155, "/qJ2tW6WMUDux911r6m7haRef0WH.jpg"),
+        (37165, "/vuza0WqY239yBXOadKlGwJsZJFE.jpg"),
+        (18, "/fPtlCO1yQtnoLHOwKtWz7db6RGU.jpg"),
+        (120467, "/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg"),
+        (438631, nil),
+        (424, "/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg"),
+        (157336, nil),
+        (105, nil),
+        (286217, "/5BHuvQ6p9kfc091Z8RiFNhCwL4b.jpg"),
+        (244786, "/7fn624j5lj3xTme2SgiLCeuedmO.jpg"),
+        (120, nil),
+        (129, "/jUo8cNmU400WtZiJss45HNXlQ2e.jpg"),
+    ]
+
     /// Pose les affiches embarquées dans le cache des affiches : la carte de
     /// l'écran des gestes, qui lit ce cache, les trouve aussi sans réseau.
     static func seedPosterCache() {

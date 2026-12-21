@@ -517,6 +517,10 @@ final class LibraryStore: ObservableObject {
         // Le serveur a oublié l'appareil avec le compte ; les rappels
         // programmés sur le téléphone, eux, partiraient encore.
         LocalReminders.cancelAll()
+        // La clé de récupération mène à un compte qui n'existe plus.
+        if let uid { SessionRestore.forget(uid: uid) }
+        // Seule déconnexion qui reste : le compte n'existe plus. L'app
+        // revient à l'accueil, comme à la première ouverture.
         try? Auth.auth().signOut()
     }
 

@@ -56,12 +56,10 @@ nonisolated enum AuthField: Equatable {
 nonisolated enum AuthRepair: Equatable {
     case resetPassword
     case signIn
-    case signUp
 
     nonisolated static func == (lhs: AuthRepair, rhs: AuthRepair) -> Bool {
         switch (lhs, rhs) {
-        case (.resetPassword, .resetPassword), (.signIn, .signIn),
-             (.signUp, .signUp):
+        case (.resetPassword, .resetPassword), (.signIn, .signIn):
             return true
         default:
             return false
@@ -117,6 +115,13 @@ final class AuthService: ObservableObject {
     private var authStateHandle: AuthStateDidChangeListenerHandle?
 #endif
 
+    /// La clé de récupération ne se tente qu'une fois, au lancement.
+    private var triedRestore = false
+
+    /// Une réunion de deux comptes est en cours : on garde à l'écran celui du
+    /// téléphone jusqu'à ce qu'elle soit réglée (`completeMerge`).
+    private var holdsUser = false
+
     /// L'identifiant du compte connecté. Ce qui dépend du compte se règle
     /// dessus, et non sur `isAuthenticated` : passer d'un compte à un autre
     /// sur le même téléphone laisse `isAuthenticated` à vrai de bout en bout.
@@ -136,6 +141,42 @@ final class AuthService: ObservableObject {
 #endif
     }
 
+    /// Le compte créé par « C'est parti », que rien ne rattache encore à
+    /// Apple ou Google. Ses films vivent sur le serveur comme ceux de tout
+    /// compte ; seule la clé de la session est sur le téléphone.
+    var isAnonymous: Bool {
+#if canImport(FirebaseAuth)
+        firebaseUser.map { Self.isUnsaved($0) } ?? false
+#else
+        false
+#endif
+    }
+
+#if canImport(FirebaseAuth)
+    /// Rien ne garde ce compte : ni Apple, ni Google, ni email. On ne lit pas
+    /// `User.isAnonymous`, faux pour un compte rouvert par la clé de
+    /// récupération (`SessionRestore`) : la session vient alors d'un jeton du
+    /// serveur, et la personne ne pourrait plus sauvegarder ses films.
+    private static func isUnsaved(_ user: FirebaseAuth.User) -> Bool {
+        user.providerData.isEmpty && (user.email ?? "").isEmpty
+    }
+#endif
+
+    /// Ce qui garde les films d'un compte sauvegardé, pour la ligne des
+    /// réglages. Apple d'abord : un compte qui porte les deux s'y est
+    /// d'abord rattaché.
+    var savedWith: SavedWith? {
+#if canImport(FirebaseAuth)
+        let providers = Set(firebaseUser?.providerData.map(\.providerID) ?? [])
+        if providers.contains("apple.com") { return .apple }
+        if providers.contains("google.com") { return .google }
+        if providers.contains("password") { return .email }
+#endif
+        return nil
+    }
+
+    enum SavedWith { case apple, google, email }
+
     init() {
 #if canImport(FirebaseAuth)
         // L'écouteur attend que la session ait rejoint le trousseau partagé
@@ -148,7 +189,21 @@ final class AuthService: ObservableObject {
             self.authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
                 guard let self else { return }
                 Task { @MainActor in
-                    self.firebaseUser = user
+                    // Aucune session au lancement : un nouvel iPhone, ou une
+                    // réinstallation. Avant l'accueil, la clé du trousseau
+                    // (`SessionRestore`). Si elle ouvre une session, l'écouteur
+                    // repasse avec le compte, et l'accueil ne se montre pas.
+                    if user == nil, self.isInitializing {
+                        // Un second appel pendant la reprise : c'est elle qui
+                        // conclura.
+                        guard !self.triedRestore else { return }
+                        self.triedRestore = true
+                        if await SessionRestore.restore() { return }
+                    }
+                    guard !self.holdsUser else { return }
+                    // L'état du moment, et non celui de l'appel : deux
+                    // changements rapprochés arrivent dans le désordre.
+                    self.firebaseUser = Auth.auth().currentUser
                     self.isInitializing = false
                 }
             }
@@ -190,30 +245,9 @@ final class AuthService: ObservableObject {
 #endif
     }
 
-    func signUp(email: String, password: String) async throws {
-        let address = Self.normalize(email)
-        guard Self.isPlausibleEmail(address) else {
-            throw fail(AuthFailure(field: .email, message: String(localized: "Cette adresse n'est pas valide.", bundle: .app)))
-        }
-        guard password.count >= 8 else {
-            throw fail(AuthFailure(field: .password, message: String(localized: "8 caractères au minimum.", bundle: .app)))
-        }
-
-#if canImport(FirebaseAuth)
-        do {
-            _ = try await Auth.auth().createUser(withEmail: address, password: password)
-            errorMessage = nil
-        } catch {
-            throw fail(Self.translate(error, during: .signUp))
-        }
-#else
-        throw fail(Self.sdkMissing)
-#endif
-    }
-
-    /// Reporte le nom déclaré à l'inscription sur le compte Firebase. Le profil
-    /// public, lui, est écrit par `SocialStore` — les deux sont distincts et le
-    /// restent.
+    /// Reporte un nom sur le compte Firebase (celui qu'Apple donne à la
+    /// première autorisation). Le profil public, lui, est écrit par
+    /// `SocialStore` : les deux sont distincts et le restent.
     func updateDisplayName(_ name: String) async {
 #if canImport(FirebaseAuth)
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -222,6 +256,184 @@ final class AuthService: ObservableObject {
         request.displayName = trimmed
         try? await request.commitChanges()
 #endif
+    }
+
+    // MARK: - Sans compte
+
+    /// « C'est parti » : un compte sans email ni mot de passe, créé en
+    /// silence. Il a son identifiant et ses données sur le serveur comme
+    /// n'importe quel compte ; la personne n'a rien à saisir.
+    func startAnonymously() async throws {
+#if canImport(FirebaseAuth)
+        do {
+            _ = try await Auth.auth().signInAnonymously()
+            errorMessage = nil
+        } catch {
+            throw fail(Self.translate(error, during: .signIn))
+        }
+#else
+        throw fail(Self.sdkMissing)
+#endif
+    }
+
+    // MARK: - Sauvegarder mes films
+
+    enum SaveProvider { case apple, google }
+
+    /// Ce que donne « Sauvegarder mes films ».
+    enum SaveOutcome {
+        /// Les films sont rattachés à Apple ou Google.
+        case saved
+        /// La feuille Apple ou Google a été refermée.
+        case cancelled
+        /// Ce compte Apple ou Google a déjà une galerie : on demande avant
+        /// d'y ajouter les films du téléphone.
+        case merge(AccountMerge)
+    }
+
+    /// Rattache le compte du téléphone à Apple ou Google, sans changer
+    /// d'identifiant : la galerie reste où elle est, et se retrouvera sur un
+    /// autre téléphone.
+    ///
+    /// Si ce compte Apple ou Google sert déjà à un compte Cinechill, Firebase
+    /// refuse le rattachement. On ouvre alors ce compte à côté, sans quitter
+    /// celui du téléphone (`AccountMerge`) : la personne choisit ensuite de
+    /// réunir les deux galeries (`completeMerge`) ou de rester où elle est
+    /// (`cancelMerge`). Quand l'une des deux galeries est vide, il n'y a rien
+    /// à demander : on réunit tout de suite.
+    func saveFilms(with provider: SaveProvider) async throws -> SaveOutcome {
+#if canImport(FirebaseAuth)
+        guard let phone = Auth.auth().currentUser, Self.isUnsaved(phone) else { return .saved }
+        var apple: AppleSignInCoordinator.Result?
+        let credential: AuthCredential
+        do {
+            switch provider {
+            case .apple:
+                let result = try await AppleSignInCoordinator().run()
+                apple = result
+                credential = Self.credential(for: result)
+            case .google:
+#if canImport(GoogleSignIn)
+                guard let google = try await googleCredential() else { return .cancelled }
+                credential = google
+#else
+                throw Self.sdkMissing
+#endif
+            }
+        } catch let error as ASAuthorizationError {
+            guard error.code != .canceled else { return .cancelled }
+            throw fail(Self.appleFailure)
+        } catch let failure as AuthFailure {
+            throw fail(failure)
+        } catch {
+            throw fail(Self.translate(error, during: .link))
+        }
+
+        do {
+            let result = try await phone.link(with: credential)
+            if let apple { await adoptAppleName(apple, for: result.user) }
+            // Même utilisateur, même identifiant : l'écouteur de connexion ne
+            // se déclenche pas. On republie pour que les écrans voient que le
+            // compte n'est plus anonyme.
+            firebaseUser = Auth.auth().currentUser
+            errorMessage = nil
+            return .saved
+        } catch let error as NSError where error.code == AuthErrorCode.credentialAlreadyInUse.rawValue {
+            // Le jeton d'Apple ne sert qu'une fois : Firebase en rend un neuf
+            // pour entrer dans le compte existant.
+            let existing = error.userInfo[AuthErrors.userInfoUpdatedCredentialKey] as? AuthCredential ?? credential
+            return try await openExistingAccount(with: existing, keeping: phone)
+        } catch let failure as AuthFailure {
+            throw fail(failure)
+        } catch {
+            throw fail(Self.translate(error, during: .link))
+        }
+#else
+        throw fail(Self.sdkMissing)
+#endif
+    }
+
+#if canImport(FirebaseAuth)
+    private func openExistingAccount(with credential: AuthCredential, keeping phone: FirebaseAuth.User) async throws -> SaveOutcome {
+        let merge: AccountMerge
+        do {
+            merge = try await AccountMerge.open(with: credential, phone: phone)
+            try await merge.preview()
+        } catch {
+            AccountMerge.close()
+            throw fail(Self.mergeFailure)
+        }
+        guard merge.phoneFilms == 0 || merge.existingFilms == 0 else { return .merge(merge) }
+        try await completeMerge(merge)
+        return .saved
+    }
+#endif
+
+    /// « Réunir mes films » : le serveur ajoute les films du téléphone au
+    /// compte retrouvé, puis efface le compte du téléphone. L'app passe alors
+    /// dans le compte retrouvé.
+    func completeMerge(_ merge: AccountMerge) async throws {
+#if canImport(FirebaseAuth)
+        // Le compte du téléphone est effacé avant que l'app n'entre dans
+        // l'autre : entre les deux, elle n'a plus de session, et montrerait
+        // l'accueil un instant.
+        holdsUser = true
+        defer { publishUser() }
+        do {
+            try await merge.commit()
+            try await enter(merge)
+        } catch {
+            throw fail(Self.mergeFailure)
+        }
+#endif
+    }
+
+    /// « Annuler » : le compte du téléphone reste tel qu'il était.
+    ///
+    /// Après une réunion restée sans réponse, on s'assure d'abord que ce
+    /// compte existe encore. S'il est parti, ses films sont dans l'autre : on
+    /// y entre. Si on ne peut pas le savoir, on le dit et on ne bouge pas.
+    func cancelMerge(_ merge: AccountMerge) async throws {
+#if canImport(FirebaseAuth)
+        holdsUser = true
+        defer { publishUser() }
+        switch await merge.phoneState() {
+        case .alive:
+            AccountMerge.close()
+        case .gone:
+            do {
+                try await enter(merge)
+            } catch {
+                throw fail(Self.mergeFailure)
+            }
+        case .unknown:
+            throw fail(Self.mergeFailure)
+        }
+#endif
+    }
+
+#if canImport(FirebaseAuth)
+    private func enter(_ merge: AccountMerge) async throws {
+        try await Auth.auth().updateCurrentUser(merge.existing)
+        AccountMerge.close()
+        SessionRestore.forget(uid: merge.phone.uid)
+        errorMessage = nil
+    }
+
+    /// Montre le compte ouvert, une fois la réunion réglée.
+    private func publishUser() {
+        holdsUser = false
+        firebaseUser = Auth.auth().currentUser
+    }
+#endif
+
+    /// Calculée : un `static let` fige sa chaîne dans la langue du premier accès.
+    private static var mergeFailure: AuthFailure {
+        AuthFailure(
+            field: .form,
+            message: String(localized: "On n'a pas pu réunir tes films. Vérifie ta connexion et réessaie.", bundle: .app),
+            isRetryable: true
+        )
     }
 
     // MARK: - Mot de passe oublié
@@ -324,20 +536,9 @@ final class AuthService: ObservableObject {
 #if canImport(FirebaseAuth)
         do {
             let apple = try await AppleSignInCoordinator().run()
-            let credential = OAuthProvider.appleCredential(
-                withIDToken: apple.identityToken,
-                rawNonce: apple.rawNonce,
-                fullName: apple.fullName
-            )
-            let result = try await Auth.auth().signIn(with: credential)
+            let result = try await Auth.auth().signIn(with: Self.credential(for: apple))
             errorMessage = nil
-
-            if result.user.displayName?.isEmpty != false, let components = apple.fullName {
-                let name = PersonNameComponentsFormatter.localizedString(
-                    from: components, style: .default
-                )
-                await updateDisplayName(name)
-            }
+            await adoptAppleName(apple, for: result.user)
         } catch let error as ASAuthorizationError {
             // Un refus de la feuille n'est pas une panne : on ne laisse pas un
             // bandeau d'erreur derrière un geste volontaire.
@@ -349,14 +550,7 @@ final class AuthService: ObservableObject {
             // code 1000 se lit « unknown » mais n'a en pratique que deux causes :
             // la capacité Sign In with Apple absente de la cible, ou aucun
             // compte iCloud sur l'appareil.
-            throw fail(AuthFailure(
-                field: .form,
-                message: String(
-                    localized: "La connexion Apple a échoué. Vérifie que tu es connecté à iCloud sur cet appareil.",
-                    bundle: .app
-                ),
-                isRetryable: true
-            ))
+            throw fail(Self.appleFailure)
         } catch let failure as AuthFailure {
             throw fail(failure)
         } catch {
@@ -365,6 +559,36 @@ final class AuthService: ObservableObject {
 #else
         throw fail(Self.sdkMissing)
 #endif
+    }
+
+#if canImport(FirebaseAuth)
+    private static func credential(for apple: AppleSignInCoordinator.Result) -> AuthCredential {
+        OAuthProvider.appleCredential(
+            withIDToken: apple.identityToken,
+            rawNonce: apple.rawNonce,
+            fullName: apple.fullName
+        )
+    }
+
+    /// Apple ne transmet le nom qu'à la toute première autorisation : on le
+    /// reporte tout de suite sur le compte, faute de quoi il est perdu.
+    private func adoptAppleName(_ apple: AppleSignInCoordinator.Result, for user: FirebaseAuth.User) async {
+        guard user.displayName?.isEmpty != false, let components = apple.fullName else { return }
+        let name = PersonNameComponentsFormatter.localizedString(from: components, style: .default)
+        await updateDisplayName(name)
+    }
+#endif
+
+    /// Calculée : un `static let` fige sa chaîne dans la langue du premier accès.
+    private static var appleFailure: AuthFailure {
+        AuthFailure(
+            field: .form,
+            message: String(
+                localized: "La connexion Apple a échoué. Vérifie que tu es connecté à iCloud sur cet appareil.",
+                bundle: .app
+            ),
+            isRetryable: true
+        )
     }
 
     /// Retire à Cinechill l'autorisation « Se connecter avec Apple », juste
@@ -398,63 +622,17 @@ final class AuthService: ObservableObject {
         return true
     }
 
-    /// Déconnecte quand l'autorisation Apple a été retirée depuis les réglages
-    /// de l'iPhone (Identifiant Apple › Se connecter avec Apple). Sans ce
-    /// contrôle, la session Firebase restait ouverte au nom d'une
-    /// autorisation que la personne venait de reprendre. Appelé au retour au
-    /// premier plan, là où le retrait a eu lieu.
-    func verifyAppleCredential() async {
-#if canImport(FirebaseAuth)
-        guard let user = Auth.auth().currentUser,
-              let apple = user.providerData.first(where: { $0.providerID == "apple.com" })
-        else { return }
-        // `.notFound` n'est pas un retrait : seul `.revoked` en est un.
-        guard let state = try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: apple.uid),
-              state == .revoked,
-              Auth.auth().currentUser?.uid == user.uid
-        else { return }
-        try? signOut()
-#endif
-    }
-
     // MARK: - Google
 
     func signInWithGoogle() async throws {
 #if canImport(FirebaseAuth) && canImport(GoogleSignIn)
-        guard let clientID = FirebaseApp.app()?.options.clientID else {
-            throw fail(.form(String(localized: "La connexion avec Google n'est pas disponible pour le moment.", bundle: .app)))
-        }
-        guard let rootViewController = Self.rootViewController else {
-            throw fail(AuthFailure(
-                field: .form,
-                message: String(localized: "On n'a pas pu ouvrir la connexion avec Google.", bundle: .app),
-                isRetryable: true
-            ))
-        }
-
-        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
-
         do {
-            let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: rootViewController)
-            guard let idToken = result.user.idToken?.tokenString else {
-                throw AuthFailure(
-                    field: .form,
-                    message: String(localized: "Google n'a pas terminé la connexion.", bundle: .app),
-                    isRetryable: true
-                )
-            }
-            let credential = GoogleAuthProvider.credential(
-                withIDToken: idToken,
-                accessToken: result.user.accessToken.tokenString
-            )
+            guard let credential = try await googleCredential() else { return }
             _ = try await Auth.auth().signIn(with: credential)
             errorMessage = nil
         } catch let failure as AuthFailure {
             throw fail(failure)
         } catch {
-            // L'annulation de la feuille Google n'est pas une panne : on ne
-            // laisse pas un bandeau d'erreur derrière un geste volontaire.
-            if (error as NSError).code == GIDSignInError.Code.canceled.rawValue { return }
             throw fail(Self.translate(error, during: .signIn))
         }
 #else
@@ -462,28 +640,49 @@ final class AuthService: ObservableObject {
 #endif
     }
 
-    func signOut() throws {
-#if canImport(FirebaseAuth)
+#if canImport(FirebaseAuth) && canImport(GoogleSignIn)
+    /// La feuille Google, jusqu'au jeton que Firebase attend. `nil` quand la
+    /// personne l'a refermée : un geste volontaire, pas une panne.
+    private func googleCredential() async throws -> AuthCredential? {
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            throw AuthFailure.form(String(localized: "La connexion avec Google n'est pas disponible pour le moment.", bundle: .app))
+        }
+        guard let rootViewController = Self.rootViewController else {
+            throw AuthFailure(
+                field: .form,
+                message: String(localized: "On n'a pas pu ouvrir la connexion avec Google.", bundle: .app),
+                isRetryable: true
+            )
+        }
+
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+
+        let result: GIDSignInResult
         do {
-            // Avant la déconnexion : le téléphone se détache du compte sortant,
-            // qui ne recevra plus rien ici, et ses rappels programmés tombent.
-            if let user = Auth.auth().currentUser {
-                PushRegistration.shared.signingOut(user)
-            }
-            try Auth.auth().signOut()
-            errorMessage = nil
+            result = try await GIDSignIn.sharedInstance.signIn(withPresenting: rootViewController)
         } catch {
-            errorMessage = error.localizedDescription
+            // L'annulation de la feuille Google n'est pas une panne : on ne
+            // laisse pas un bandeau d'erreur derrière un geste volontaire.
+            if (error as NSError).code == GIDSignInError.Code.canceled.rawValue { return nil }
             throw error
         }
-#else
-        throw Self.sdkMissing
-#endif
+        guard let idToken = result.user.idToken?.tokenString else {
+            throw AuthFailure(
+                field: .form,
+                message: String(localized: "Google n'a pas terminé la connexion.", bundle: .app),
+                isRetryable: true
+            )
+        }
+        return GoogleAuthProvider.credential(
+            withIDToken: idToken,
+            accessToken: result.user.accessToken.tokenString
+        )
     }
+#endif
 
     // MARK: - Traduction
 
-    private enum Operation { case signIn, signUp, reset }
+    private enum Operation { case signIn, link, reset }
 
     /// Calculée : un `static let` fige sa chaîne dans la langue du premier accès.
     private static var sdkMissing: AuthFailure {
@@ -502,6 +701,16 @@ final class AuthService: ObservableObject {
         switch code {
         case AuthErrorCode.invalidEmail.rawValue:
             return AuthFailure(field: .email, message: String(localized: "Cette adresse n'est pas valide.", bundle: .app))
+
+        case AuthErrorCode.emailAlreadyInUse.rawValue where operation == .link,
+             AuthErrorCode.accountExistsWithDifferentCredential.rawValue where operation == .link:
+            // Google sur une adresse déjà inscrite par mot de passe : ce
+            // compte-là ne se retrouve qu'avec son mot de passe, depuis
+            // « J'ai déjà un compte ».
+            return AuthFailure(
+                field: .form,
+                message: String(localized: "Un compte Cinechill existe déjà avec cette adresse email.", bundle: .app)
+            )
 
         case AuthErrorCode.emailAlreadyInUse.rawValue:
             return AuthFailure(
@@ -522,14 +731,12 @@ final class AuthService: ObservableObject {
             )
 
         case AuthErrorCode.userNotFound.rawValue:
-            // À la réinitialisation, ce code ne remonte que si la protection
-            // contre l'énumération est désactivée en console — et dans ce cas
-            // proposer de créer un compte n'aurait pas de sens : on est venu
-            // récupérer le sien.
+            // Plus de « Créer un compte » à proposer : sans compte, on se sert
+            // de l'app depuis l'accueil. Ce code ne remonte d'ailleurs que si
+            // la protection contre l'énumération est désactivée en console.
             return AuthFailure(
                 field: .email,
-                message: String(localized: "Aucun compte pour cette adresse.", bundle: .app),
-                repair: operation == .reset ? nil : .signUp
+                message: String(localized: "Aucun compte pour cette adresse.", bundle: .app)
             )
 
         case AuthErrorCode.wrongPassword.rawValue,

@@ -8,6 +8,7 @@ import StoreKit
 
 struct MainTabView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
+    @EnvironmentObject private var authService: AuthService
     /// Transmis à la feuille des notifications : le profil et la liste des
     /// abonnés qu'elle ouvre le lisent, comme toutes les feuilles de l'app.
     @EnvironmentObject private var socialStore: SocialStore
@@ -147,6 +148,12 @@ struct MainTabView: View {
         .sheet(item: notificationPromptBinding, onDismiss: { popupQueue.finish(.notificationPrompt) }) { moment in
             NotificationPromptSheet(moment: moment)
         }
+        // « Sauvegarder mes films », offerte une fois, à 50 films.
+        .sheet(isPresented: saveFilmsBinding, onDismiss: { popupQueue.finish(.saveFilms) }) {
+            SaveFilmsSheet()
+                .environmentObject(authService)
+                .onAppear { SaveFilmsPrompt.markOffered() }
+        }
         // Chaque annonce demande son tour au guichet. Deux badges d'affilée
         // repassent par lui : le second attend la respiration.
         .onChange(of: badgesModel.currentCelebration?.id, initial: true) { old, new in
@@ -221,8 +228,9 @@ struct MainTabView: View {
         }
         // Les badges comptent des films : une saison rangée ne doit pas faire
         // croire à un palier franchi.
-        .onChange(of: libraryStore.galleryFilms.count) { _, _ in
+        .onChange(of: libraryStore.galleryFilms.count) { _, count in
             guard libraryStore.hasLoadedGalleryOnce else { return }
+            offerSaveIfDue(count)
             Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
         }
         .task {
@@ -248,6 +256,23 @@ struct MainTabView: View {
             guard !Task.isCancelled else { return }
             await doorStore.libraryChanged(libraryStore.galleryItems)
         }
+    }
+
+    private var saveFilmsBinding: Binding<Bool> {
+        Binding(
+            get: { popupQueue.current == .saveFilms },
+            set: { shown in if !shown { popupQueue.finish(.saveFilms) } }
+        )
+    }
+
+    /// Demande son tour au guichet. Écartée parce qu'une autre fenêtre vient
+    /// de partir, elle se représentera au film suivant : rien n'est marqué
+    /// tant qu'elle ne s'est pas montrée.
+    private func offerSaveIfDue(_ count: Int) {
+        guard !tour.isRunning,
+              SaveFilmsPrompt.isDue(filmCount: count, isAnonymous: authService.isAnonymous)
+        else { return }
+        popupQueue.request(.saveFilms)
     }
 
     /// Une écriture de la bibliothèque qui n'a pas abouti. Le bouton touché est

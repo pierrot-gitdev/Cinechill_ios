@@ -42,9 +42,8 @@ struct OnboardingFlowView: View {
     @ViewBuilder
     private func page(_ step: OnboardingTour.Step) -> some View {
         switch step {
-        case .welcome: OnboardingWelcomePage()
-        case .tastes: OnboardingTastesPage()
         case .platforms: OnboardingPlatformsPage()
+        case .tastes: OnboardingTastesPage()
         case .gestures: OnboardingGesturesPage()
         }
     }
@@ -81,23 +80,29 @@ struct OnboardingFlowView: View {
 
     @ViewBuilder
     private var topBar: some View {
-        // L'accueil n'en a pas : le mur d'affiches monte jusqu'en haut.
-        if let step = tour.step, step != .welcome {
+        if let step = tour.step {
             HStack(spacing: 6) {
-                Button(action: goBack) {
-                    OnboardingChevron()
-                        .stroke(Ink.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                        .frame(width: 10, height: 17)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                // Pas de retour depuis les plateformes : l'accueil est derrière
+                // le compte qui vient d'être créé. La place reste, pour que la
+                // barre ne bouge pas d'un écran à l'autre.
+                if step == .platforms {
+                    Color.clear.frame(width: 44, height: 44)
+                } else {
+                    Button(action: goBack) {
+                        OnboardingChevron()
+                            .stroke(Ink.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                            .frame(width: 10, height: 17)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableScaleStyle(scale: 0.9))
+                    .accessibilityLabel(String(localized: "Retour", bundle: .app))
                 }
-                .buttonStyle(PressableScaleStyle(scale: 0.9))
-                .accessibilityLabel(String(localized: "Retour", bundle: .app))
 
                 OnboardingProgressBar(progress: step.progress)
                     .accessibilityElement()
                     .accessibilityLabel(String(localized: "Progression", bundle: .app))
-                    .accessibilityValue(String(localized: "Étape \(step.rawValue) sur \(OnboardingTour.Step.allCases.count - 1)", bundle: .app))
+                    .accessibilityValue(String(localized: "Étape \(step.number) sur \(OnboardingTour.Step.allCases.count)", bundle: .app))
             }
             .padding(.leading, 6)
             .padding(.trailing, Metrics.margin)
@@ -109,7 +114,7 @@ struct OnboardingFlowView: View {
     // MARK: - Le bouton
 
     private var footer: some View {
-        let step = tour.step ?? .welcome
+        let step = tour.step ?? .platforms
         let isPlatforms = step == .platforms
         let hasPlatforms = !libraryStore.preferredPlatformIDs.isEmpty
 
@@ -153,7 +158,6 @@ struct OnboardingFlowView: View {
 
     private func ctaTitle(_ step: OnboardingTour.Step) -> String {
         switch step {
-        case .welcome: String(localized: "C'est parti", bundle: .app)
         case .gestures: String(localized: "À toi de jouer", bundle: .app)
         default: String(localized: "Continuer", bundle: .app)
         }

@@ -17,52 +17,70 @@ struct OnboardingWelcomePage: View {
 
     var body: some View {
         GeometryReader { proxy in
-            VStack(alignment: .leading, spacing: 0) {
-                // Le mur prend ce que le texte laisse, jusqu'à un peu plus de
-                // la moitié de l'écran : sur un petit écran ou en grand texte,
-                // c'est lui qui cède, jamais la phrase.
-                OnboardingPosterWall(columns: OnboardingFilms.wallColumns)
-                    .frame(minHeight: 160, maxHeight: proxy.size.height * 0.55)
-                    .layoutPriority(1)
-
+            // Le bas de l'écran porte trois lignes de plus que les autres
+            // pages (`FirstLaunchView`). Sur un petit écran en grand texte, le
+            // mur réduit au minimum ne suffit plus : la page défile alors,
+            // plutôt que de passer sous le bouton.
+            ViewThatFits(in: .vertical) {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 10) {
-                        CinechillMark()
-                            .frame(width: 26, height: 26)
-                        Text(verbatim: "Cinechill")
-                            .planFont(15, weight: .semibold)
-                            .foregroundStyle(Ink.ink)
-                    }
-                    .onboardingRise(isShown, delay: 0.35)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: "Cinechill"))
-
-                    Text(headline)
-                        .planTitle(38)
-                        .foregroundStyle(Ink.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 16)
-                        .onboardingRise(isShown, delay: 0.46)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text("Ne laisse plus ton plat refroidir pendant que tu choisis un film, en 60 sec Cinechill te propose la pépite que tu cherches.", bundle: .app)
-                        .planFont(15)
-                        .foregroundStyle(Ink.ink2)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 14)
-                        .onboardingRise(isShown, delay: 0.57)
+                    // Le mur prend ce que le texte laisse, jusqu'à un peu plus
+                    // de la moitié de l'écran : c'est lui qui cède, jamais la
+                    // phrase.
+                    OnboardingPosterWall(columns: OnboardingFilms.wallColumns)
+                        .frame(minHeight: 160, idealHeight: 160, maxHeight: proxy.size.height * 0.55)
+                        .layoutPriority(1)
+                    words
+                    Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 28)
-                .padding(.top, 26)
 
-                Spacer(minLength: 0)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        OnboardingPosterWall(columns: OnboardingFilms.wallColumns)
+                            .frame(height: 160)
+                        words
+                            .padding(.bottom, 24)
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
         }
         // Le mur monte sous la barre d'état : la salle ne s'arrête pas au bord
         // de la zone sûre.
         .ignoresSafeArea(edges: .top)
         .onAppear { isShown = true }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                CinechillMark()
+                    .frame(width: 26, height: 26)
+                Text(verbatim: "Cinechill")
+                    .planFont(15, weight: .semibold)
+                    .foregroundStyle(Ink.ink)
+            }
+            .onboardingRise(isShown, delay: 0.35)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "Cinechill"))
+
+            Text(headline)
+                .planTitle(38)
+                .foregroundStyle(Ink.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 16)
+                .onboardingRise(isShown, delay: 0.46)
+                .accessibilityAddTraits(.isHeader)
+
+            Text("Plus besoin de passer 30 minutes à chercher quoi regarder le soir. Cinechill te propose un film à ton goût, sur tes plateformes.", bundle: .app)
+                .planFont(15)
+                .foregroundStyle(Ink.ink2)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
+                .onboardingRise(isShown, delay: 0.57)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 26)
     }
 
     /// Le titre en deux tons : la seconde moitié prend le papier, l'encre la

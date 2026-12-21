@@ -16,7 +16,7 @@ phrase bancale. Trois traitements couvrent tous les cas rencontrés.
 |---|---|---|
 | Une explication qui suit | Deux-points | `Facultatif : laisse vide pour ne rien exclure.` |
 | Une seconde proposition | Une phrase de plus | `%@ l'avait déjà vu. Rien ne lui a été envoyé.` |
-| Une incise au milieu | Refonte de la phrase | `Ne laisse plus ton plat refroidir pendant que tu choisis un film, en 60 sec Cinechill te propose la pépite que tu cherches.` |
+| Une incise au milieu | Refonte de la phrase | `Plus besoin de passer 30 minutes à chercher quoi regarder le soir. Cinechill te propose un film à ton goût, sur tes plateformes.` |
 
 En français, le deux-points prend une espace avant. En anglais, non
 (`Optional: leave empty…`).

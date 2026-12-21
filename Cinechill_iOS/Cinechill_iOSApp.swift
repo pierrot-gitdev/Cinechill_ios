@@ -129,8 +129,10 @@ struct Cinechill_iOSApp: App {
                 // Les notifications ont pu être autorisées ou coupées dans les
                 // réglages de l'iPhone pendant l'absence.
                 if phase == .active {
+                    // L'accès Apple retiré dans les réglages de l'iPhone ne
+                    // déconnecte plus : un téléphone, un compte, et la
+                    // session reste ouverte sur ce compte.
                     Task {
-                        await authService.verifyAppleCredential()
                         await NotificationPermission.shared.refresh()
                         await PushRegistration.shared.sync()
                     }

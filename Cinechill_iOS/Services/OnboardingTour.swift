@@ -8,14 +8,15 @@ import SwiftUI
 import FirebaseAuth
 import FirebaseFirestore
 
-/// L'onboarding : cinq écrans plein écran, à la manière de Duolingo, avant
+/// L'onboarding : trois écrans plein écran, à la manière de Duolingo, avant
 /// d'entrer dans l'application.
 ///
-/// L'ordre est celui d'une promesse qu'on tient : ce que l'app fait pour toi
-/// (le film du soir), ce que CinéMatch choisit, ce qu'il lui faut d'abord
-/// (100 films vus), les plateformes qu'on lui donne, puis les quatre gestes de
-/// Découvrir, montrés sans qu'on ait à les faire. « À toi de jouer » ferme le
-/// parcours **sur Découvrir**, là où la galerie se remplit.
+/// L'accueil (le film du soir) vient avant, sans compte (`FirstLaunchView`) :
+/// « C'est parti » y crée le compte du téléphone, et le parcours reprend ici.
+/// D'abord les plateformes, la seule question de l'accueil qui attend une
+/// réponse ; puis ce qu'il faut à CinéMatch (50 films vus) ; puis les gestes
+/// de Découvrir, montrés sans qu'on ait à les faire. « À toi de jouer » ferme
+/// le parcours **sur Découvrir**, là où la galerie se remplit.
 ///
 /// Une barre de progression en haut, un seul bouton en bas, toujours à la
 /// même place : on avance d'un écran à l'autre sans chercher où appuyer. On
@@ -29,18 +30,18 @@ import FirebaseFirestore
 final class OnboardingTour {
 
     enum Step: Int, CaseIterable {
-        case welcome = 0
-        // L'écran « Trouve ton film avec Cinechill. », qui suivait l'accueil,
-        // a été retiré le 25 oct. 2026 : il proposait un film avant
-        // d'expliquer qu'il faut d'abord connaître les goûts. Le parcours
-        // commence par cette explication.
+        // L'accueil est sorti du parcours en décembre 2026 : il se montre
+        // avant le compte, que « C'est parti » crée.
+        case platforms = 0
         case tastes
-        case platforms
         case gestures
 
-        /// Le cran de la barre de progression : l'accueil n'en a pas, les
-        /// trois écrans suivants la remplissent.
-        var progress: Double { Double(rawValue) / Double(Step.allCases.count - 1) }
+        /// Le cran de la barre de progression : chaque écran en remplit un
+        /// tiers, le dernier la termine.
+        var progress: Double { Double(rawValue + 1) / Double(Step.allCases.count) }
+
+        /// Le numéro de l'écran, à partir de 1, pour VoiceOver.
+        var number: Int { rawValue + 1 }
     }
 
     /// L'écran courant, ou `nil` quand l'onboarding n'est pas affiché.
@@ -53,7 +54,7 @@ final class OnboardingTour {
 
     /// La version du parcours. Une visite de l'ancienne version restée en
     /// cours reprend au début : ses numéros d'étape ne veulent plus rien dire.
-    private static let version = 3
+    private static let version = 4
 
     private let defaults: UserDefaults
     private var uid: String?
@@ -95,7 +96,7 @@ final class OnboardingTour {
             return
         }
 
-        show(.welcome)
+        show(.platforms)
     }
 
     private func show(_ step: Step) {
@@ -160,8 +161,8 @@ final class OnboardingTour {
         /// Une valeur qu'on ne sait plus lire vaut reprise au début, jamais
         /// absence d'onboarding.
         var resumePoint: Step {
-            guard version == OnboardingTour.version else { return .welcome }
-            return Step(rawValue: step) ?? .welcome
+            guard version == OnboardingTour.version else { return .platforms }
+            return Step(rawValue: step) ?? .platforms
         }
     }
 

@@ -98,22 +98,6 @@
         }
       }
     },
-    " [Créer un compte](cinechill-auth://signup) ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " [Create an account](cinechill-auth://signup)?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " [Créer un compte](cinechill-auth://signup) ?"
-          }
-        }
-      }
-    },
     " [Mot de passe oublié ?](cinechill-auth://reset)" : {
       "localizations" : {
         "en" : {
@@ -4518,22 +4502,6 @@
         }
       }
     },
-    "Avant ton premier CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before your first CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avant ton premier CinéMatch"
-          }
-        }
-      }
-    },
     "Avec %@" : {
       "localizations" : {
         "en" : {
@@ -4546,6 +4514,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avec %@"
+          }
+        }
+      }
+    },
+    "Avec 50 films dans ta galerie, CinéMatch peut te proposer ton film du soir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With 50 movies in your gallery, CinéMatch can suggest your movie for tonight."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec 50 films dans ta galerie, CinéMatch peut te proposer ton film du soir."
           }
         }
       }
@@ -6502,6 +6486,39 @@
         }
       }
     },
+    "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with Apple or Google. You'll find your gallery and watchlist on another phone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone."
+          }
+        }
+      }
+    },
+    "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with Google. You'll find your gallery and watchlist on another phone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone."
+          }
+        }
+      }
+    },
     "Connecte-toi d'abord" : {
       "localizations" : {
         "en" : {
@@ -6726,54 +6743,6 @@
         }
       }
     },
-    "Création…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Creating…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Création…"
-          }
-        }
-      }
-    },
-    "Créer mon compte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create my account"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer mon compte"
-          }
-        }
-      }
-    },
-    "Créer un compte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create an account"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer un compte"
-          }
-        }
-      }
-    },
     "D'%@" : {
       "localizations" : {
         "en" : {
@@ -6786,22 +6755,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "D'%@"
-          }
-        }
-      }
-    },
-    "D'abord, on doit connaître tes goûts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First, we need to know your taste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "D'abord, on doit connaître tes goûts."
           }
         }
       }
@@ -7262,22 +7215,6 @@
         }
       }
     },
-    "Déjà un compte ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already have an account?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déjà un compte ?"
-          }
-        }
-      }
-    },
     "déjà vu" : {
       "localizations" : {
         "en" : {
@@ -7530,6 +7467,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dire ce qui m'a déçu"
+          }
+        }
+      }
+    },
+    "Dis-nous quels films tu as déjà vus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell us which movies you've already seen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis-nous quels films tu as déjà vus."
           }
         }
       }
@@ -7998,6 +7951,22 @@
         }
       }
     },
+    "En continuant, tu acceptes les [conditions d'utilisation](%@) et la [politique de confidentialité](%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By continuing, you accept the [terms of use](%1$@) and the [privacy policy](%2$@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En continuant, tu acceptes les [conditions d'utilisation](%1$@) et la [politique de confidentialité](%2$@)."
+          }
+        }
+      }
+    },
     "En cours" : {
       "localizations" : {
         "en" : {
@@ -8026,22 +7995,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours…"
-          }
-        }
-      }
-    },
-    "En créant un compte, tu acceptes les [conditions d'utilisation](%@) et la [politique de confidentialité](%@)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By creating an account, you accept the [terms of use](%1$@) and the [privacy policy](%2$@)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En créant un compte, tu acceptes les [conditions d'utilisation](%1$@) et la [politique de confidentialité](%2$@)."
           }
         }
       }
@@ -9902,38 +9855,6 @@
         }
       }
     },
-    "Indique ton prénom." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your first name."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indique ton prénom."
-          }
-        }
-      }
-    },
-    "Inscription" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign up"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inscription"
-          }
-        }
-      }
-    },
     "Interstellar" : {
       "localizations" : {
         "en" : {
@@ -11310,6 +11231,38 @@
         }
       }
     },
+    "J'ai déjà un compte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I already have an account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai déjà un compte"
+          }
+        }
+      }
+    },
+    "Juste après, on te montre comment les ajouter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next, we'll show you how to add them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juste après, on te montre comment les ajouter."
+          }
+        }
+      }
+    },
     "%lld saisons vues sur %lld" : {
       "localizations" : {
         "en" : {
@@ -11806,22 +11759,6 @@
         }
       }
     },
-    "Ne laisse plus ton plat refroidir pendant que tu choisis un film, en 60 sec Cinechill te propose la pépite que tu cherches." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop letting your dinner go cold while you pick a movie: in 60 seconds, Cinechill finds the gem you're looking for."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne laisse plus ton plat refroidir pendant que tu choisis un film, en 60 sec Cinechill te propose la pépite que tu cherches."
-          }
-        }
-      }
-    },
     "Ne plus proposer %@" : {
       "localizations" : {
         "en" : {
@@ -11834,22 +11771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ne plus proposer %@"
-          }
-        }
-      }
-    },
-    "Nom" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last name"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nom"
           }
         }
       }
@@ -12446,22 +12367,6 @@
         }
       }
     },
-    "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We pick based on the movies you've seen. Add 50 to your gallery to unlock CinéMatch."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On choisit d'après les films que tu as vus. Ajoutes-en 50 à ta galerie pour ouvrir CinéMatch."
-          }
-        }
-      }
-    },
     "On compte encore tes films : d'autres artistes peuvent arriver." : {
       "localizations" : {
         "en" : {
@@ -12878,6 +12783,22 @@
         }
       }
     },
+    "On n'a pas pu réunir tes films. Vérifie ta connexion et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't combine your movies. Check your connection and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu réunir tes films. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
     "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie." : {
       "localizations" : {
         "en" : {
@@ -13130,6 +13051,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On peut quand même te proposer cinq séries."
+          }
+        }
+      }
+    },
+    "On peut y ajouter les %lld films de ce téléphone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "We can add the movie from this phone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "We can add the %lld movies from this phone."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On peut y ajouter le film de ce téléphone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On peut y ajouter les %lld films de ce téléphone."
+                }
+              }
+            }
           }
         }
       }
@@ -13758,22 +13719,6 @@
         }
       }
     },
-    "Pas encore de compte ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No account yet?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas encore de compte ?"
-          }
-        }
-      }
-    },
     "Pas encore vus" : {
       "localizations" : {
         "en" : {
@@ -14042,6 +13987,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plateformes"
+          }
+        }
+      }
+    },
+    "Plus besoin de passer 30 minutes à chercher quoi regarder le soir. Cinechill te propose un film à ton goût, sur tes plateformes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No more spending 30 minutes deciding what to watch at night. Cinechill suggests a movie you'll like, on your streaming services."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus besoin de passer 30 minutes à chercher quoi regarder le soir. Cinechill te propose un film à ton goût, sur tes plateformes."
           }
         }
       }
@@ -14670,6 +14631,22 @@
         }
       }
     },
+    "Pour les retrouver si tu changes de téléphone ou si tu le perds." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So you can get them back if you change phones or lose yours."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les retrouver si tu changes de téléphone ou si tu le perds."
+          }
+        }
+      }
+    },
     "Pour l'instant, on ne lit que les vidéos TikTok." : {
       "localizations" : {
         "en" : {
@@ -14794,22 +14771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Première Bobine"
-          }
-        }
-      }
-    },
-    "Prénom" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First name"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prénom"
           }
         }
       }
@@ -16119,6 +16080,22 @@
         }
       }
     },
+    "Retrouve ta galerie et ta watchlist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get your gallery and watchlist back."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrouve ta galerie et ta watchlist."
+          }
+        }
+      }
+    },
     "Revenir" : {
       "localizations" : {
         "en" : {
@@ -16359,6 +16336,22 @@
         }
       }
     },
+    "Réunir mes films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combine my movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réunir mes films"
+          }
+        }
+      }
+    },
     "sa décennie" : {
       "localizations" : {
         "en" : {
@@ -16387,6 +16380,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sa galerie"
+          }
+        }
+      }
+    },
+    "Sa galerie contient %lld films." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its gallery has 1 movie."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its gallery has %lld movies."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sa galerie contient 1 film."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sa galerie contient %lld films."
+                }
+              }
+            }
           }
         }
       }
@@ -16803,6 +16836,70 @@
         }
       }
     },
+    "Sauvegarder mes films" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save my movies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarder mes films"
+          }
+        }
+      }
+    },
+    "Sauvegardé avec Apple" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved with Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegardé avec Apple"
+          }
+        }
+      }
+    },
+    "Sauvegardé avec Google" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved with Google"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegardé avec Google"
+          }
+        }
+      }
+    },
+    "Sauvegardé avec ton email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved with your email"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegardé avec ton email"
+          }
+        }
+      }
+    },
     "Science-fiction" : {
       "localizations" : {
         "en" : {
@@ -16863,22 +16960,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter"
-          }
-        }
-      }
-    },
-    "Se déconnecter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se déconnecter"
           }
         }
       }
@@ -17571,6 +17652,22 @@
         }
       }
     },
+    "Supprimer mes données" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete my data"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer mes données"
+          }
+        }
+      }
+    },
     "Supprimer mon compte" : {
       "localizations" : {
         "en" : {
@@ -17583,6 +17680,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer mon compte"
+          }
+        }
+      }
+    },
+    "Supprimer tes données" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete your data"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer tes données"
           }
         }
       }
@@ -17775,6 +17888,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ta décennie"
+          }
+        }
+      }
+    },
+    "Ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta galerie"
           }
         }
       }
@@ -18031,6 +18160,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tes derniers films vus"
+          }
+        }
+      }
+    },
+    "Tes données" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes données"
           }
         }
       }
@@ -18851,6 +18996,22 @@
         }
       }
     },
+    "Tu as déjà un compte Cinechill" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have a Cinechill account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as déjà un compte Cinechill"
+          }
+        }
+      }
+    },
     "Tu as déjà vu %lld de ses saisons." : {
       "localizations" : {
         "en" : {
@@ -19231,22 +19392,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as vu toutes ses saisons."
-          }
-        }
-      }
-    },
-    "Tu auras ensuite trois étapes plus courtes à valider." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Then you'll have three shorter steps to complete."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu auras ensuite trois étapes plus courtes à valider."
           }
         }
       }
@@ -19796,22 +19941,6 @@
         }
       }
     },
-    "Tu retrouveras ta galerie et ta watchlist à la prochaine connexion." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll find your gallery and your watchlist again next time you sign in."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu retrouveras ta galerie et ta watchlist à la prochaine connexion."
-          }
-        }
-      }
-    },
     "Tu t'engages pour combien de temps ?" : {
       "localizations" : {
         "en" : {
@@ -19872,6 +20001,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un autre style"
+          }
+        }
+      }
+    },
+    "Un compte Cinechill existe déjà avec cette adresse email." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Cinechill account already exists with this email address."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un compte Cinechill existe déjà avec cette adresse email."
           }
         }
       }
