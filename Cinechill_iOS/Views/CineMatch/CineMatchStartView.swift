@@ -409,7 +409,9 @@ struct CineMatchStartView: View {
     }
 
     private func prefetchStarterPosters() {
-        PosterImageCache.shared.prefetch((viewModel.starterPage?.films ?? []).map(\.posterURL))
+        PosterImageCache.shared.prefetch(
+            (viewModel.starterPage?.films ?? []).map { $0.posterURL(isWide: typeSize.isAccessibilitySize) }
+        )
     }
 
     /// La grille d'affiches des films de départ et des seconds films. `step`
@@ -491,7 +493,9 @@ struct CineMatchStartView: View {
                 .padding(.top, 6)
                 .background(CineMatchInk.ground)
             }
-            .onAppear { PosterImageCache.shared.prefetch(near.films.map(\.posterURL)) }
+            .onAppear {
+                PosterImageCache.shared.prefetch(near.films.map { $0.posterURL(isWide: typeSize.isAccessibilitySize) })
+            }
         }
     }
 
@@ -795,13 +799,15 @@ struct CineMatchPosterTile: View {
     /// La hauteur du titre sous l'affiche suit la taille du texte : à 30 pt
     /// fixes, deux lignes agrandies étaient coupées à mi-hauteur.
     @ScaledMetric(relativeTo: .caption) private var captionHeight: CGFloat = 30
+    /// Au texte agrandi, les grilles passent à deux colonnes.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
 
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
-                PosterImageView(url: film.posterURL, contentMode: .fill)
+                PosterImageView(url: film.posterURL(isWide: typeSize.isAccessibilitySize), contentMode: .fill)
                     .aspectRatio(2 / 3, contentMode: .fit)
                     .clipShape(shape)
                     .overlay(shape.strokeBorder(Ink.ink.opacity(0.18), lineWidth: 1))

@@ -136,9 +136,10 @@ nonisolated struct CineMatchGalleryFilm: Identifiable, Hashable, Sendable {
     let releaseDate: String?
     let genreIDs: [Int]
 
-    /// La grille des films de départ, sur trois colonnes : `w342` suffit,
-    /// `w500` pesait deux fois plus.
-    var posterURL: URL? { url(size: "w342") }
+    /// La grille des films de départ. Sur trois colonnes, l'affiche fait 108 à
+    /// 120 points : `w342` suffit, `w500` pesait deux fois plus. Sur deux
+    /// colonnes, au texte agrandi, elle passe 180 points : `w342` y serait floue.
+    func posterURL(isWide: Bool) -> URL? { url(size: isWide ? "w500" : "w342") }
 
     /// Les trois petites affiches d'une tuile de styles, une cinquantaine de
     /// points chacune.

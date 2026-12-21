@@ -74,7 +74,9 @@ final class SearchViewModel {
     /// La requête à laquelle les résultats correspondent, citée mot pour mot
     /// dans l'état vide.
     private(set) var settledQuery: String = ""
-    private(set) var isSearching = false
+    /// Les sources qui n'ont pas encore répondu à la requête en cours.
+    private var pending: Set<Source> = []
+    var isSearching: Bool { !pending.isEmpty }
     /// Les échecs restent affichés jusqu'à la réponse suivante, et les derniers
     /// résultats avec eux : effacés à chaque touche, ils clignoteraient.
     private(set) var titlesError: String?
@@ -211,8 +213,14 @@ final class SearchViewModel {
 
     /// Les résultats correspondent-ils bien à ce qui est tapé ? Pendant la
     /// frappe, l'écran ne doit pas annoncer « aucun résultat ».
+    ///
+    /// Chaque onglet n'attend que ses sources. Films, séries et artistes
+    /// attendent les titres et les artistes ensemble : l'onglet se devine
+    /// d'après les deux, et « Aucun résultat » ne doit pas passer avant la
+    /// bascule.
     var isSettled: Bool {
-        !isSearching && settledQuery == trimmedQuery
+        let needed: Set<Source> = scope == .profiles ? [.profiles] : [.titles, .artists]
+        return pending.isDisjoint(with: needed) && settledQuery == trimmedQuery
     }
 
     var showsNoResults: Bool {
@@ -268,7 +276,7 @@ final class SearchViewModel {
             titlesError = nil
             artistsError = nil
             profilesError = nil
-            isSearching = false
+            pending = []
             // Champ vidé : on reste où l'on est, et la recherche suivante
             // repart de là.
             chosenScope = scope
@@ -276,56 +284,88 @@ final class SearchViewModel {
             return
         }
 
-        isSearching = true
-        searchTask = Task { [weak self, titleClient] in
+        pending = [.titles, .artists, .profiles]
+        searchTask = Task { [weak self] in
             try? await Task.sleep(for: Self.debounce)
-            guard !Task.isCancelled else { return }
-
-            async let foundTitles = Self.fetchTitles(needle, skip: profilesOnly, client: titleClient)
-            async let foundArtists = Self.fetchArtists(needle, skip: profilesOnly)
-            async let foundProfiles = Self.fetchProfiles(needle, store: store)
-            let titleOutcome = await foundTitles
-            let artistOutcome = await foundArtists
-            let profileOutcome = await foundProfiles
-
             guard !Task.isCancelled, let self else { return }
-            // Les artistes d'abord : l'onglet se devine d'après eux aussi.
-            switch artistOutcome {
-            case .success(let found):
-                self.artists = found
-                self.artistsError = nil
-            case .failure(let message):
-                self.artistsError = message
-            }
-            switch titleOutcome {
-            case .success(let items):
-                self.titles = items
-                self.titlesError = nil
+
+            // Chaque source s'affiche dès qu'elle répond : les profils ne
+            // retiennent plus les films, ni les films les profils.
+            async let profilesShown: Void = self.loadProfiles(needle, typed: typed, store: store)
+            async let artistsShown: Void = self.loadArtists(needle, skip: profilesOnly)
+            let titleOutcome = await self.loadTitles(needle, skip: profilesOnly)
+            await artistsShown
+
+            if !Task.isCancelled {
                 // Rien sur l'onglet affiché : la bascule part avec les
                 // résultats, sans passer par « Aucun résultat ».
-                if self.count(for: self.scope) == 0 {
+                if case .success(let items) = titleOutcome, self.count(for: self.scope) == 0 {
                     self.move(to: self.guessedScope(for: items, query: needle))
                 }
-            case .failure(let message):
-                self.titlesError = message
+                self.settledQuery = typed
+                self.pending.subtract([.titles, .artists])
+                if case .success(let items) = titleOutcome {
+                    await self.followTitles(items, needle: needle)
+                }
             }
-            switch profileOutcome {
-            case .success(let found):
-                self.profiles = found
-                self.profilesError = nil
-            case .failure(let message):
-                self.profilesError = message
-            }
-            self.settledQuery = typed
-            self.isSearching = false
-
-            guard case .success(let items) = titleOutcome,
-                  self.guessedScope(for: items, query: needle) != self.scope else { return }
-            try? await Task.sleep(for: Self.switchPause)
-            guard !Task.isCancelled else { return }
-            // Relu après la pause : un onglet a pu être touché, un filtre posé.
-            self.move(to: self.guessedScope(for: items, query: needle))
+            // Attendue jusqu'au bout : un `async let` laissé en route serait annulé.
+            await profilesShown
         }
+    }
+
+    /// Les sources d'une recherche.
+    private enum Source {
+        case titles, artists, profiles
+    }
+
+    /// Montre les titres trouvés. L'issue revient à l'appelant : l'onglet se
+    /// devine d'après elle, une fois les artistes arrivés.
+    private func loadTitles(_ needle: String, skip: Bool) async -> Outcome<[MediaItem]> {
+        let outcome = await Self.fetchTitles(needle, skip: skip, client: titleClient)
+        guard !Task.isCancelled else { return outcome }
+        switch outcome {
+        case .success(let items):
+            titles = items
+            titlesError = nil
+        case .failure(let message):
+            titlesError = message
+        }
+        return outcome
+    }
+
+    private func loadArtists(_ needle: String, skip: Bool) async {
+        let outcome = await Self.fetchArtists(needle, skip: skip)
+        guard !Task.isCancelled else { return }
+        switch outcome {
+        case .success(let found):
+            artists = found
+            artistsError = nil
+        case .failure(let message):
+            artistsError = message
+        }
+    }
+
+    private func loadProfiles(_ needle: String, typed: String, store: SocialStore) async {
+        let outcome = await Self.fetchProfiles(needle, store: store)
+        guard !Task.isCancelled else { return }
+        switch outcome {
+        case .success(let found):
+            profiles = found
+            profilesError = nil
+        case .failure(let message):
+            profilesError = message
+        }
+        settledQuery = typed
+        pending.remove(.profiles)
+    }
+
+    /// L'autre format domine : l'onglet y passe après une courte pause.
+    private func followTitles(_ items: [MediaItem], needle: String) async {
+        guard guessedScope(for: items, query: needle) != scope else { return }
+        try? await Task.sleep(for: Self.switchPause)
+        guard !Task.isCancelled else { return }
+        // Relu après la pause : un onglet a pu être touché, un filtre posé.
+        move(to: guessedScope(for: items, query: needle))
     }
 
     /// L'issue d'une source : la liste, ou le message à afficher.
