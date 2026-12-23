@@ -39,7 +39,8 @@ nonisolated struct WatchTime: Hashable, Sendable {
                     * max(0, season.airedEpisodes ?? season.episodes ?? 0)
                 seriesMinutes += minutes
             } else {
-                minutes = max(0, entry.runtime ?? 0)
+                // Vu trois fois, il compte trois fois.
+                minutes = max(0, entry.runtime ?? 0) * entry.viewCount
                 movieMinutes += minutes
             }
             guard minutes == 0 else { continue }

@@ -125,10 +125,10 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
     }
 
     private func fetch<T: Decodable & Sendable>(_ type: T.Type, from url: URL, ttl: TimeInterval? = nil) async throws -> T {
-        // La langue voyage dans un en-tête, pas dans l'URL : sans elle dans
-        // la clé, le cache resservirait les genres français à qui vient de
-        // passer l'app en anglais.
-        let key = "\(AppLanguage.current.tmdbTag)|\(url.absoluteString)"
+        // La langue et le pays voyagent dans des en-têtes, pas dans l'URL :
+        // sans eux dans la clé, le cache resservirait les genres français à
+        // qui vient de passer l'app en anglais.
+        let key = "\(AppLanguage.current.tmdbTag)|\(WatchRegion.current)|\(url.absoluteString)"
 
         // Une réponse gardée sert tout de suite, même passé sa durée : la
         // périmée est relue en arrière-plan pour la fois suivante. L'écran ne

@@ -573,7 +573,7 @@ struct WatchlistView: View {
     /// lancer : c'est plus utile que la provenance, que l'avatar porte déjà.
     @ViewBuilder
     private func detailLine(for item: WatchlistItem, expiry: WatchlistExpiry?) -> some View {
-        let line = seasonLine(for: item) ?? item.entry.recommendedByText ?? item.entry.socialSourceText
+        let line = seasonLine(for: item) ?? rewatchLine(for: item) ?? item.entry.recommendedByText ?? item.entry.socialSourceText
         let layout = isLargeType
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: 0))
@@ -597,6 +597,15 @@ struct WatchlistView: View {
             .planFont(10.5)
             .monospacedDigit()
         }
+    }
+
+    /// Un film déjà vu se reconnaît dans la liste : « Déjà vu 2 fois ».
+    private func rewatchLine(for item: WatchlistItem) -> String? {
+        guard item.entry.isRewatch else { return nil }
+        let count = libraryStore.viewCount(of: item.entry.mediaItem)
+        return count > 1
+            ? String(localized: "Déjà vu \(count) fois", bundle: .app)
+            : String(localized: "Déjà vu", bundle: .app)
     }
 
     private func keepChip(for item: WatchlistItem) -> some View {
@@ -647,7 +656,9 @@ struct WatchlistView: View {
         // que vers la gauche, pour la retirer.
         guard !item.isAwaitingEpisode else { return nil }
         guard item.entry.isSeason else {
-            return PlanRowAction(label: String(localized: "Vu", bundle: .app), tint: Ink.ink) {
+            return PlanRowAction(label: item.entry.isRewatch
+                ? String(localized: "Revu", bundle: .app)
+                : String(localized: "Vu", bundle: .app), tint: Ink.ink) {
                 libraryStore.addToGallery(item.entry.mediaItem)
             }
         }

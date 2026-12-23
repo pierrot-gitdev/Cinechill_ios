@@ -303,9 +303,11 @@ nonisolated enum SearchCountry {
     static var sortedOthers: [String] { sorted(others) }
 
     /// Ceux dont un mot commence par ce qui est tapé.
-    static func matching(_ text: String) -> [String] {
+    static func matching(_ text: String) -> [String] { matching(text, in: common + others) }
+
+    static func matching(_ text: String, in codes: [String]) -> [String] {
         let needle = fold(text.trimmingCharacters(in: .whitespaces))
-        return sorted(common + others).filter { code in
+        return sorted(codes).filter { code in
             let name = fold(name(code))
             return name.hasPrefix(needle)
                 || name.split(whereSeparator: { " -".contains($0) }).contains { $0.hasPrefix(needle) }
@@ -316,7 +318,7 @@ nonisolated enum SearchCountry {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: AppLanguage.current.locale)
     }
 
-    private static func sorted(_ codes: [String]) -> [String] {
+    static func sorted(_ codes: [String]) -> [String] {
         let locale = AppLanguage.current.locale
         return codes.map { (code: $0, name: name($0)) }
             .sorted { $0.name.compare($1.name, options: [.diacriticInsensitive, .caseInsensitive], locale: locale) == .orderedAscending }

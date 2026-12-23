@@ -254,6 +254,9 @@ struct GalleryView: View {
         // sa place, et le cœur ne bouge qu'une fois Firestore revenu.
         let loved = entry.isLoved
         let isPending = libraryStore.isLovePending(id: entry.id)
+        let isCounting = libraryStore.isViewCountPending(id: entry.id)
+        let isQueued = libraryStore.isInWatchlist(entry.mediaItem)
+        let isMoving = libraryStore.pendingStatus(for: entry.mediaItem) != nil
         return NavigationLink(value: entry.mediaItem) {
             PosterTile(
                 posterPath: entry.posterPath,
@@ -277,13 +280,31 @@ struct GalleryView: View {
                         .transition(.opacity)
                 }
             }
+            // En face du cœur : les deux se lisent ensemble sans se toucher,
+            // même sur les plus petites affiches.
+            .overlay(alignment: .topTrailing) {
+                if isCounting || isMoving, posterWidth >= 48 {
+                    CinechillSpinner(size: 14)
+                        .padding(3)
+                        .transition(.opacity)
+                } else if entry.isRewatched, posterWidth >= 48 {
+                    RewatchBadge(count: entry.viewCount)
+                        .transition(.opacity)
+                }
+            }
             .animation(Metrics.shift, value: loved)
             .animation(Metrics.shift, value: isPending)
+            .animation(Metrics.shift, value: entry.viewCount)
+            .animation(Metrics.shift, value: isCounting || isMoving)
         }
         .accessibilityValue(
-            isPending
+            isPending || isCounting || isMoving
                 ? String(localized: "Enregistrement…", bundle: .app)
-                : loved ? String(localized: "coup de cœur", bundle: .app) : ""
+                : [
+                    entry.isRewatched ? String(localized: "vu \(entry.viewCount) fois", bundle: .app) : nil,
+                    loved ? String(localized: "coup de cœur", bundle: .app) : nil,
+                    isQueued ? String(localized: "à revoir", bundle: .app) : nil,
+                ].compactMap(\.self).joined(separator: ", ")
         )
         .accessibilityAction(named: loved
             ? String(localized: "Retirer le coup de cœur", bundle: .app)
@@ -313,6 +334,30 @@ struct GalleryView: View {
             }
             // Pas de second ordre tant que le premier n'est pas revenu.
             .disabled(isPending)
+
+            Button {
+                Haptics.impact(.light)
+                if isQueued {
+                    libraryStore.removeFromWatchlist(entry.mediaItem)
+                } else {
+                    libraryStore.rewatch(entry.mediaItem)
+                }
+            } label: {
+                if isQueued {
+                    Label(String(localized: "Retirer de ma watchlist", bundle: .app), systemImage: "bookmark.slash")
+                } else {
+                    Label(String(localized: "Revoir", bundle: .app), systemImage: "arrow.counterclockwise")
+                }
+            }
+            .disabled(isMoving)
+
+            Button {
+                Haptics.impact(.light)
+                libraryStore.setViewCount(entry.mediaItem, to: entry.viewCount + 1)
+            } label: {
+                Label(String(localized: "Vu une fois de plus", bundle: .app), systemImage: "plus")
+            }
+            .disabled(isCounting || entry.viewCount >= GalleryEntry.viewCounts.upperBound)
 
             Button {
                 composerItem = entry.mediaItem

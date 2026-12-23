@@ -52,6 +52,10 @@ final class HomeViewModel {
         self.rowsClient = rowsClient
     }
 
+    /// Le pays pour lequel l'écran a été chargé : les films en salle et le
+    /// filtre par plateforme en dépendent.
+    private(set) var loadedRegion: String?
+
     /// Le compte pour lequel l'écran a été chargé.
     private var accountID: String?
 
@@ -106,6 +110,8 @@ final class HomeViewModel {
         loading = true
         errorMessage = nil
         let account = accountID
+        let region = WatchRegion.current
+        if loadedRegion != region { loadedPopularProviderIDs = nil }
 
         // Les rangées sont indépendantes du socle et partent en parallèle ;
         // « populaire » attend les plateformes, que seul le socle connaît.
@@ -128,7 +134,11 @@ final class HomeViewModel {
             await loadAll(awaitingPlatforms: platforms)
             return
         }
+        loadedRegion = region
         hasLoadedOnce = true
+        // Le pays a changé pendant le chargement, dont la demande a été
+        // écartée par `loading` : ce qui vient d'arriver est à l'ancien.
+        if WatchRegion.current != region { await loadAll(awaitingPlatforms: platforms) }
     }
 
     /// Charge le socle de l'écran. La liste « populaire » n'est volontairement
@@ -187,14 +197,16 @@ final class HomeViewModel {
         guard rowsRefresh == nil else { return }
         let account = accountID
         let language = AppLanguage.current.tmdbTag
+        let region = WatchRegion.current
         rowsRefresh = Task { [weak self, rowsClient] in
             let fresh = try? await rowsClient.fetchHomeRows(force: true)
             guard let self, !Task.isCancelled else { return }
             self.rowsRefresh = nil
-            // Un autre compte, ou une autre langue : ces rangées ne sont plus
+            // Un autre compte, une autre langue, un autre pays : ces rangées ne sont plus
             // les siennes.
             guard let fresh, self.accountID == account,
-                  AppLanguage.current.tmdbTag == language else { return }
+                  AppLanguage.current.tmdbTag == language,
+                  WatchRegion.current == region else { return }
             self.applyRows(fresh)
         }
     }

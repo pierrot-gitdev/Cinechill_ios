@@ -67,12 +67,15 @@ nonisolated struct TMDBWatchProvider: Decodable, Sendable {
     let providerName: String
     let logoPath: String?
     let displayPriority: Int?
+    /// Le rang de la plateforme pays par pays : `displayPriority` les mélange.
+    let displayPriorities: [String: Int]?
 
     enum CodingKeys: String, CodingKey {
         case providerID = "provider_id"
         case providerName = "provider_name"
         case logoPath = "logo_path"
         case displayPriority = "display_priority"
+        case displayPriorities = "display_priorities"
     }
 }
 
@@ -142,8 +145,8 @@ nonisolated struct TMDBDetailWatchProviderItem: Decodable, Sendable {
             1932: "https://www.canalplus.com",
             1899: "https://www.max.com",
             384: "https://www.max.com",
-            531: "https://www.paramountplus.com/fr",
-            234: "https://www.arte.tv/fr",
+            531: "https://www.paramountplus.com",
+            234: "https://www.arte.tv",
             1100: "https://www.tf1plus.fr",
             444: "https://www.molotov.tv"
         ]

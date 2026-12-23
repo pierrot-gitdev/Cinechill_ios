@@ -23,6 +23,8 @@ final class MediaCatalog {
     /// de genres et de plateformes viennent de TMDB traduits : ils sont à
     /// refaire dès que la langue change, pas seulement au premier écran.
     private var loadedLanguage: AppLanguage?
+    /// Le pays des plateformes chargées. Chaque pays a les siennes.
+    private(set) var loadedRegion: String?
 
     /// Le client par défaut est construit dans le corps de l'initialiseur, et
     /// non en valeur par défaut de paramètre : ces expressions sont
@@ -42,7 +44,15 @@ final class MediaCatalog {
         // chargée qu'une fois les genres et les plateformes arrivés. Les
         // plateformes seules ne suffisaient pas : des genres ratés ne se
         // retentaient jamais.
-        guard loadedLanguage != language || platforms.isEmpty || genreNames.isEmpty else { return }
+        let region = WatchRegion.current
+        guard loadedLanguage != language || loadedRegion != region
+            || platforms.isEmpty || genreNames.isEmpty else { return }
+        if loadedRegion != region {
+            // Les plateformes de l'ancien pays ne restent pas à cocher
+            // pendant que les nouvelles arrivent.
+            platforms = []
+            loadedRegion = region
+        }
         loadedLanguage = language
 
         if let genres = try? await client.movieGenres() {
@@ -52,7 +62,9 @@ final class MediaCatalog {
             )
         }
         if let providers = try? await client.movieProviders() {
-            platforms = StreamingPlatform.curated(from: providers)
+            // Un autre pays a pu être choisi pendant la lecture.
+            guard WatchRegion.current == region else { return await loadIfNeeded() }
+            platforms = StreamingPlatform.curated(from: providers, region: region)
         }
         if platforms.isEmpty || genreNames.isEmpty { loadedLanguage = nil }
     }

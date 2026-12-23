@@ -136,6 +136,7 @@ struct Cinechill_iOSApp: App {
                         await NotificationPermission.shared.refresh()
                         await PushRegistration.shared.sync()
                     }
+                    Task { await WatchRegionStore.shared.refresh() }
                 }
             }
             // Les notifications se rédigent dans la langue de l'app : le serveur

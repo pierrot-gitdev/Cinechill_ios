@@ -14,12 +14,15 @@ struct PlatformSettingsView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(MediaCatalog.self) private var catalog
     @State private var loadFailed = false
+    @State private var region = WatchRegionStore.shared
 
     var body: some View {
         SettingsSubpage(
             title: String(localized: "Mes plateformes", bundle: .app),
             note: String(localized: "On ne te proposera que des films disponibles sur tes plateformes.", bundle: .app)
         ) {
+            WatchRegionRow()
+
             if catalog.platforms.isEmpty {
                 CatalogLoadingRow(
                     loading: String(localized: "Chargement des plateformes…", bundle: .app),
@@ -37,7 +40,7 @@ struct PlatformSettingsView: View {
                 )
             }
         }
-        .task { await load() }
+        .task(id: region.current) { await load() }
     }
 
     private func load() async {

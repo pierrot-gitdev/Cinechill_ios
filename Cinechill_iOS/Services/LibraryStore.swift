@@ -32,7 +32,16 @@ final class LibraryStore: ObservableObject {
     /// Vide ne veut pas dire « toutes » mais « pas encore déclaré » : chaque
     /// écran qui s'en sert doit alors cesser de filtrer plutôt que de tout
     /// exclure. C'est ce qui rend « Disponible chez vous » signifiant.
+    ///
+    /// Lue avec les plateformes du pays courant (`usePlatforms`) : le compte
+    /// garde aussi celles qui n'y existent pas, voir `storedPlatformIDs`.
     @Published private(set) var preferredPlatformIDs: Set<String> = []
+    /// La sélection telle qu'elle est enregistrée, tous pays confondus.
+    private var storedPlatformIDs: Set<String> = [] {
+        didSet { refreshPreferredPlatforms() }
+    }
+    /// Les plateformes du pays courant, données par `MediaCatalog`.
+    private var localPlatforms: [StreamingPlatform] = []
     /// Genres que l'utilisateur ne veut jamais voir proposés.
     @Published private(set) var bannedGenreIDs: Set<Int> = []
     /// Le badge choisi comme signature du profil.
@@ -69,6 +78,13 @@ final class LibraryStore: ObservableObject {
     /// tuile. La valeur visée ne sert qu'à savoir quand l'attente prend fin ;
     /// l'affichage n'en dérive rien (voir `isLoved`), il lit `isLovePending`.
     @Published private var pendingLoveByItemID: [String: Bool] = [:]
+    /// Le nombre de vues visé par une écriture en cours, film par film. Même
+    /// règle que le cœur : le compteur ne bouge qu'au retour de Firestore.
+    @Published private var pendingViewCountByItemID: [String: Int] = [:]
+    /// Ce qui quitte la seule watchlist, la galerie gardant le film : « je
+    /// l'ai revu », ou « retirer » sur un film à revoir. L'attente prend fin à
+    /// la sortie de la watchlist, puisque la galerie, elle, ne bouge pas.
+    private var pendingRewatchExits: Set<String> = []
     /// L'épisode à lancer visé par une écriture en cours, saison par saison.
     /// Même règle que le statut : la ligne ne passe à l'épisode suivant qu'une
     /// fois Firestore revenu, et l'attente se montre en place d'ici là.
@@ -171,6 +187,51 @@ final class LibraryStore: ObservableObject {
             galleryItems.filter { $0.mediaType == .tv && $0.tmdbId == tvId },
             watchlistItems.filter { $0.mediaType == .tv && $0.tmdbId == tvId }
         )
+    }
+
+    /// Un film déjà vu, remis dans la watchlist par « Revoir ». Il est alors
+    /// des deux côtés.
+    func isToRewatch(_ item: MediaItem) -> Bool {
+        watchlistEntry(for: item)?.isRewatch == true
+    }
+
+    /// Combien de fois un film de la galerie a été vu. `0` hors de la galerie.
+    func viewCount(of item: MediaItem) -> Int {
+        galleryItems.first { $0.id == item.id }?.viewCount ?? 0
+    }
+
+    func isViewCountPending(id: String) -> Bool {
+        pendingViewCountByItemID[id] != nil
+    }
+
+    /// Remet un film vu dans la watchlist, sans toucher à la galerie : son
+    /// cœur, sa date et son compteur y restent.
+    func rewatch(_ item: MediaItem) {
+        guard isInGallery(item), !isInWatchlist(item), pendingStatusByItemID[item.id] == nil else { return }
+        setStatus(.toWatch, for: item, options: ["rewatch": true])
+    }
+
+    /// Corrige le nombre de vues d'un film de la galerie.
+    func setViewCount(_ item: MediaItem, to count: Int) {
+        guard GalleryEntry.viewCounts.contains(count), isInGallery(item),
+              pendingViewCountByItemID[item.id] == nil else { return }
+        pendingViewCountByItemID[item.id] = count
+
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await callSetViewCount(itemID: item.id, count: count)
+                // Même filet de sécurité que le cœur.
+                try? await Task.sleep(for: .seconds(4))
+                await MainActor.run { self.clearPendingViewCount(for: item.id, ifStill: count) }
+            } catch {
+                await MainActor.run {
+                    self.clearPendingViewCount(for: item.id, ifStill: count)
+                    self.errorMessage = error.localizedDescription
+                    self.writeFailure = UUID()
+                }
+            }
+        }
     }
 
     /// L'entrée de watchlist d'une saison, si elle y est.
@@ -375,8 +436,11 @@ final class LibraryStore: ObservableObject {
         setStatus(.toWatch, for: item)
     }
 
+    /// Sort le film de la galerie, et de la watchlist s'il attendait d'être
+    /// revu : `everywhere` le demande au serveur, qui sinon ne retire que
+    /// l'attente.
     func removeFromGallery(_ item: MediaItem) {
-        setStatus(.none, for: item)
+        setStatus(.none, for: item, options: ["everywhere": true])
     }
 
     func removeFromWatchlist(_ item: MediaItem) {
@@ -385,10 +449,25 @@ final class LibraryStore: ObservableObject {
 
     func setPreferredPlatforms(_ ids: Set<String>) {
         guard let uid = Auth.auth().currentUser?.uid else { return }
-        preferredPlatformIDs = ids
+        // Canal + coché en France reste au compte pendant un séjour où il
+        // n'existe pas, et revient avec le pays.
+        let stored = ids.union(StreamingPlatform.unavailable(storedPlatformIDs, in: localPlatforms))
+        storedPlatformIDs = stored
         writePreferences(uid: uid, document: "home", data: [
-            "preferredPlatformIDs": Array(ids).sorted(),
+            "preferredPlatformIDs": Array(stored).sorted(),
         ])
+    }
+
+    /// Les plateformes du pays ont été chargées, ou le pays a changé.
+    func usePlatforms(_ platforms: [StreamingPlatform]) {
+        guard !platforms.isEmpty else { return }
+        localPlatforms = platforms
+        refreshPreferredPlatforms()
+    }
+
+    private func refreshPreferredPlatforms() {
+        let ids = StreamingPlatform.resolve(storedPlatformIDs, in: localPlatforms)
+        if preferredPlatformIDs != ids { preferredPlatformIDs = ids }
     }
 
     func setBannedGenres(_ ids: Set<Int>) {
@@ -569,16 +648,26 @@ final class LibraryStore: ObservableObject {
 }
 
 private extension LibraryStore {
-    func setStatus(_ status: MediaStatus, for item: MediaItem, extras: [String: Any] = [:]) {
+    func setStatus(
+        _ status: MediaStatus,
+        for item: MediaItem,
+        extras: [String: Any] = [:],
+        options: [String: Any] = [:]
+    ) {
         #if DEBUG
         if isFixture(item.id) { return }
         #endif
         pendingStatusByItemID[item.id] = status
+        if status != .toWatch, isToRewatch(item), options["everywhere"] == nil {
+            pendingRewatchExits.insert(item.id)
+        } else {
+            pendingRewatchExits.remove(item.id)
+        }
 
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await callSetMediaStatus(status: status, item: item, extras: extras)
+                try await callSetMediaStatus(status: status, item: item, extras: extras, options: options)
                 // Filet de sécurité. Normalement c'est le listener qui met fin à l'attente,
                 // mais il ne se déclenche pas si le document était déjà dans l'état demandé :
                 // l'indicateur tournerait alors sans fin pour une action pourtant réussie.
@@ -598,6 +687,9 @@ private extension LibraryStore {
     private func resolvePendingStatuses() {
         guard !pendingStatusByItemID.isEmpty else { return }
         pendingStatusByItemID = pendingStatusByItemID.filter { id, target in
+            if pendingRewatchExits.contains(id) {
+                return watchlistItems.contains { $0.id == id }
+            }
             switch target {
             case .seen:
                 return !galleryItems.contains { $0.id == id }
@@ -618,6 +710,36 @@ private extension LibraryStore {
         pendingLoveByItemID = pendingLoveByItemID.filter { id, target in
             guard let entry = galleryItems.first(where: { $0.id == id }) else { return false }
             return entry.isLoved != target
+        }
+    }
+
+    private func resolvePendingViewCounts() {
+        guard !pendingViewCountByItemID.isEmpty else { return }
+        pendingViewCountByItemID = pendingViewCountByItemID.filter { id, target in
+            guard let entry = galleryItems.first(where: { $0.id == id }) else { return false }
+            return entry.viewCount != target
+        }
+    }
+
+    private func clearPendingViewCount(for id: String, ifStill target: Int) {
+        guard pendingViewCountByItemID[id] == target else { return }
+        pendingViewCountByItemID.removeValue(forKey: id)
+    }
+
+    func callSetViewCount(itemID: String, count: Int) async throws {
+        guard let url = APIEndpoints.setViewCount() else { throw URLError(.badURL) }
+        guard let user = Auth.auth().currentUser else { throw URLError(.userAuthenticationRequired) }
+        let token = try await user.getIDToken()
+
+        var request = await URLRequest(backend: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["itemId": itemID, "count": count])
+
+        let (_, response) = try await URLSession.shared.data(for: request)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
         }
     }
 
@@ -785,7 +907,7 @@ private extension LibraryStore {
                 self.profileListener?.remove()
                 self.galleryItems = []
                 self.watchlistItems = []
-                self.preferredPlatformIDs = []
+                self.storedPlatformIDs = []
                 self.bannedGenreIDs = []
                 self.displayedBadgeID = nil
                 self.hasLoadedGalleryOnce = false
@@ -793,6 +915,8 @@ private extension LibraryStore {
                 self.hasLoadedPreferencesOnce = false
                 self.pendingStatusByItemID = [:]
                 self.pendingLoveByItemID = [:]
+                self.pendingViewCountByItemID = [:]
+                self.pendingRewatchExits = []
                 self.pendingNextEpisodeByItemID = [:]
                 self.pendingRenewalByItemID = [:]
                 self.lastRenewal = nil
@@ -831,11 +955,22 @@ private extension LibraryStore {
                     self.hasLoadedGalleryOnce = true
                     self.resolvePendingStatuses()
                     self.resolvePendingLoves()
+                    self.resolvePendingViewCounts()
                     // Le film du « Je le regarde » est rangé, d'ici ou d'ailleurs :
                     // la question du lendemain n'a plus d'objet.
-                    LocalReminders.cancelVerdict(ifAnyOf: Set(self.galleryItems.map(\.id)))
+                    // Sauf s'il attend d'être revu : il était en galerie
+                    // avant ce soir.
+                    self.cancelAnsweredVerdict()
                 }
             }
+    }
+
+    /// Les deux listes chargées : sans la watchlist, on ne sait pas encore
+    /// quels films attendent d'être revus.
+    private func cancelAnsweredVerdict() {
+        guard hasLoadedGalleryOnce, hasLoadedWatchlistOnce else { return }
+        let toRewatch = Set(watchlistItems.filter(\.isRewatch).map(\.id))
+        LocalReminders.cancelVerdict(ifAnyOf: galleryIDs.subtracting(toRewatch))
     }
 
     func startWatchlistListener(uid: String) {
@@ -859,6 +994,7 @@ private extension LibraryStore {
                     self.resolvePendingNextEpisodes()
                     self.resolvePendingRenewals()
                     self.hasLoadedWatchlistOnce = true
+                    self.cancelAnsweredVerdict()
                 }
             }
     }
@@ -880,12 +1016,12 @@ private extension LibraryStore {
                     // filtre de l'accueil inopérant et « Disponible chez vous »
                     // vide de sens.
                     guard let snapshot, snapshot.exists else {
-                        self.preferredPlatformIDs = []
+                        self.storedPlatformIDs = []
                         self.hasLoadedPreferencesOnce = true
                         return
                     }
                     let ids = snapshot.data()?["preferredPlatformIDs"] as? [String] ?? []
-                    self.preferredPlatformIDs = Set(ids).subtracting(StreamingPlatform.retiredProviderIDs)
+                    self.storedPlatformIDs = Set(ids).subtracting(StreamingPlatform.retiredProviderIDs)
                     self.hasLoadedPreferencesOnce = true
                 }
             }
@@ -953,7 +1089,8 @@ private extension LibraryStore {
             runtime: data["runtime"] as? Int,
             director: data["director"] as? String,
             collectionId: data["collectionId"] as? Int,
-            collectionTotal: data["collectionTotal"] as? Int
+            collectionTotal: data["collectionTotal"] as? Int,
+            viewCount: max(1, data["viewCount"] as? Int ?? 1)
         )
     }
 
@@ -990,7 +1127,8 @@ private extension LibraryStore {
             seasonFacts: mediaType == .tv ? SeasonFacts(document: data) : nil,
             nextEpisode: data["nextEpisode"] as? Int,
             socialSources: socialSources(from: data["socialSources"]),
-            expiresAt: (data["expiresAt"] as? Timestamp)?.dateValue()
+            expiresAt: (data["expiresAt"] as? Timestamp)?.dateValue(),
+            isRewatch: data["rewatch"] as? Bool ?? false
         )
     }
 
@@ -1067,7 +1205,7 @@ private extension WatchlistEntry {
             id: id, tmdbId: tmdbId, mediaType: mediaType, title: title, posterPath: posterPath,
             overview: overview, voteAverage: voteAverage, genreIds: genreIds, releaseDate: releaseDate,
             addedAt: addedAt, recommendedBy: recommendedBy, seasonFacts: seasonFacts,
-            nextEpisode: nextEpisode, socialSources: socialSources, expiresAt: expiresAt
+            nextEpisode: nextEpisode, socialSources: socialSources, expiresAt: expiresAt, isRewatch: isRewatch
         )
     }
 }

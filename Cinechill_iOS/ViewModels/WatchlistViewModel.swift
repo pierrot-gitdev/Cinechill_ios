@@ -58,6 +58,8 @@ final class WatchlistViewModel {
     private var enrichment: [Int: EnrichedCandidateRow] = [:]
     /// Saisons seulement, par identifiant de bibliothèque.
     private var seasonEnrichment: [String: SeasonEnrichment] = [:]
+    /// Le pays pour lequel ces fiches ont été lues.
+    private var enrichedRegion = WatchRegion.current
     private var preferredProviderIDs: Set<Int> = []
     private var platformNames: [Int: String] = [:]
     private var rejectedTonight: Set<String> = []
@@ -109,6 +111,13 @@ final class WatchlistViewModel {
         preferredPlatformIDs: Set<String>,
         platforms: [StreamingPlatform]
     ) -> Bool {
+        // Un autre pays : durées et plateformes sont à relire.
+        let movedCountry = enrichedRegion != WatchRegion.current
+        if movedCountry {
+            enrichedRegion = WatchRegion.current
+            enrichment = [:]
+            seasonEnrichment = [:]
+        }
         // Les identifiants de plateformes préférées sont déjà les identifiants
         // TMDB, stockés en chaînes (voir `StreamingPlatform.curated`).
         let preferred = Set(preferredPlatformIDs.compactMap(Int.init))
@@ -120,7 +129,7 @@ final class WatchlistViewModel {
         let unchanged = entries == self.entries
             && preferred == preferredProviderIDs
             && names == platformNames
-        guard !unchanged else { return false }
+        guard !unchanged || movedCountry else { return false }
 
         self.entries = entries
         self.preferredProviderIDs = preferred
@@ -202,7 +211,9 @@ final class WatchlistViewModel {
 
     /// La langue en fait partie : la bande-annonce et le synopsis restaient
     /// dans l'ancienne langue jusqu'à l'expiration du cache.
-    private func cacheKey(_ id: Int) -> String { "enrich-\(id)-\(AppLanguage.current.tmdbTag)" }
+    private func cacheKey(_ id: Int) -> String { "enrich-\(id)-\(AppLanguage.current.tmdbTag)-\(WatchRegion.current)" }
+
+    private func seasonCacheKey(_ id: String) -> String { "\(id)-\(WatchRegion.current)" }
 
     /// Les saisons, par leur propre point d'accès et leur propre cache. Même
     /// affichage progressif que les films : chaque lot enrichit l'écran visible.
@@ -212,7 +223,7 @@ final class WatchlistViewModel {
 
         var uncached: [WatchlistEntry] = []
         for entry in missing {
-            if let cached = await seasonCache.read(for: entry.id), !cached.isExpired,
+            if let cached = await seasonCache.read(for: seasonCacheKey(entry.id)), !cached.isExpired,
                let row = try? JSONDecoder().decode(SeasonEnrichment.self, from: cached.data) {
                 seasonEnrichment[entry.id] = row
             } else {
@@ -234,7 +245,7 @@ final class WatchlistViewModel {
                 let key = "tv-\(row.tvId)-s\(row.season)"
                 seasonEnrichment[key] = row
                 if let data = try? JSONEncoder().encode(row) {
-                    await seasonCache.store(data, for: key)
+                    await seasonCache.store(data, for: seasonCacheKey(key))
                 }
             }
             rebuild()

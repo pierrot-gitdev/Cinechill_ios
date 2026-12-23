@@ -3590,6 +3590,54 @@
         }
       }
     },
+    "à revoir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to rewatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à revoir"
+          }
+        }
+      }
+    },
+    "À revoir, dans ta watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To rewatch, in your watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À revoir, dans ta watchlist"
+          }
+        }
+      }
+    },
+    "Ajoute le film à ta watchlist. Il reste dans ta galerie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds the film to your watchlist. It stays in your gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute le film à ta watchlist. Il reste dans ta galerie."
+          }
+        }
+      }
+    },
     "Animation et famille" : {
       "localizations" : {
         "en" : {
@@ -4402,6 +4450,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aussi dans la vidéo"
+          }
+        }
+      }
+    },
+    "Automatique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
           }
         }
       }
@@ -6927,6 +6991,22 @@
         }
       }
     },
+    "%@, d'après ton App Store" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, from your App Store"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, d'après ton App Store"
+          }
+        }
+      }
+    },
     "Date" : {
       "localizations" : {
         "en" : {
@@ -7259,6 +7339,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà vu · coup de cœur"
+          }
+        }
+      }
+    },
+    "Déjà vu %lld fois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Already seen %lld time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Already seen %lld times"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà vu %lld fois"
           }
         }
       }
@@ -9055,6 +9163,34 @@
         }
       }
     },
+    "%lld fois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld times"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld fois"
+          }
+        }
+      }
+    },
     "Forrest Gump" : {
       "localizations" : {
         "en" : {
@@ -10031,6 +10167,22 @@
         }
       }
     },
+    "Je l'ai revu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I rewatched it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je l'ai revu"
+          }
+        }
+      }
+    },
     "Je l'ai vu" : {
       "localizations" : {
         "en" : {
@@ -10287,6 +10439,38 @@
         }
       }
     },
+    "Le film ne comptera plus comme vu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The film will no longer count as seen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le film ne comptera plus comme vu."
+          }
+        }
+      }
+    },
+    "Le film reste dans ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The film stays in your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le film reste dans ta galerie"
+          }
+        }
+      }
+    },
     "L'ÉPISODE N'EST PAS SORTI" : {
       "localizations" : {
         "en" : {
@@ -10299,6 +10483,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'ÉPISODE N'EST PAS SORTI"
+          }
+        }
+      }
+    },
+    "Les films disponibles changent d'un pays à l'autre, même sur Netflix. Choisis celui où tu regardes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available films change from one country to another, even on Netflix. Pick the one you watch from."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les films disponibles changent d'un pays à l'autre, même sur Netflix. Choisis celui où tu regardes."
           }
         }
       }
@@ -10699,22 +10899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le film que tu viens d'ajouter est dans ta galerie."
-          }
-        }
-      }
-    },
-    "Le film quitte ta galerie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The movie leaves your gallery"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le film quitte ta galerie"
           }
         }
       }
@@ -11259,6 +11443,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Juste après, on te montre comment les ajouter."
+          }
+        }
+      }
+    },
+    "Nombre de fois où tu l'as vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number of times you've seen it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre de fois où tu l'as vu"
+          }
+        }
+      }
+    },
+    "Retirer de ma watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from my watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de ma watchlist"
+          }
+        }
+      }
+    },
+    "Revoir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir"
+          }
+        }
+      }
+    },
+    "Revu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewatched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revu"
           }
         }
       }
@@ -15648,38 +15896,6 @@
         }
       }
     },
-    "Remettre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bring back"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remettre"
-          }
-        }
-      }
-    },
-    "Remettre dans ma watchlist" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move back to my watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remettre dans ma watchlist"
-          }
-        }
-      }
-    },
     "Remettre dans mon hall of fame" : {
       "localizations" : {
         "en" : {
@@ -15692,22 +15908,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remettre dans mon hall of fame"
-          }
-        }
-      }
-    },
-    "Remettre dans ta watchlist" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move back to your watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remettre dans ta watchlist"
           }
         }
       }
@@ -18352,6 +18552,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ton meilleur mois"
+          }
+        }
+      }
+    },
+    "Ton pays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your country"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton pays"
           }
         }
       }
@@ -21005,6 +21221,34 @@
         }
       }
     },
+    "vu %lld fois" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "seen %lld time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "seen %lld times"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vu %lld fois"
+          }
+        }
+      }
+    },
     "Vu sur %@" : {
       "localizations" : {
         "en" : {
@@ -21065,6 +21309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vu, sans plus"
+          }
+        }
+      }
+    },
+    "Vu une fois de plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seen one more time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vu une fois de plus"
           }
         }
       }

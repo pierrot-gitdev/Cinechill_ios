@@ -103,6 +103,11 @@ enum GalleryTile: Identifiable, Hashable {
         return String(localized: "\(seasons.count) saisons", bundle: .app)
     }
 
+    /// Combien de fois un film a été vu. Une série n'a pas de compteur.
+    var viewCount: Int {
+        if case .film(let entry) = self { entry.viewCount } else { 1 }
+    }
+
     /// Ce qu'ouvre un tap : la fiche du film, la fiche de la saison seule, ou
     /// le dossier de la série quand plusieurs saisons se sont fondues.
     var destination: MediaItem? {

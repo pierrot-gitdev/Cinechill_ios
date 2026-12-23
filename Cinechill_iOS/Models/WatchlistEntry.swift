@@ -70,6 +70,8 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     /// Le jour où le serveur retirera l'entrée. `nil` tant que le compte n'a
     /// pas de délai : rien ne s'affiche alors. Voir `WatchlistExpiry`.
     let expiresAt: Date?
+    /// Un film déjà vu, qu'on veut revoir : il est aussi dans la galerie.
+    let isRewatch: Bool
 
     init(
         id: String,
@@ -86,7 +88,8 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         seasonFacts: SeasonFacts? = nil,
         nextEpisode: Int? = nil,
         socialSources: [SocialSource] = [],
-        expiresAt: Date? = nil
+        expiresAt: Date? = nil,
+        isRewatch: Bool = false
     ) {
         self.id = id
         self.tmdbId = tmdbId
@@ -103,6 +106,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         self.nextEpisode = nextEpisode
         self.socialSources = socialSources
         self.expiresAt = expiresAt
+        self.isRewatch = isRewatch
     }
 
     init(item: MediaItem, addedAt: Date = .now) {
@@ -121,6 +125,7 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
         self.nextEpisode = nil
         self.socialSources = []
         self.expiresAt = nil
+        self.isRewatch = false
     }
 
     var mediaItem: MediaItem {

@@ -27,6 +27,7 @@ struct HomeView: View {
     @EnvironmentObject private var authService: AuthService
     @Environment(\.isSelectedTab) private var isSelectedTab
 
+    @State private var region = WatchRegionStore.shared
     @State private var showPlatformSheet = false
     @State private var showProfile = false
     /// Le temps d'un « Réessayer » : `loadAll` efface l'erreur dès son départ,
@@ -161,6 +162,15 @@ struct HomeView: View {
                 try? await Task.sleep(for: .milliseconds(800))
                 guard !Task.isCancelled else { return }
                 await homeModel.refreshPopular(using: libraryStore.preferredPlatformIDs)
+            }
+            // Un autre pays : d'autres films en salle, d'autres catalogues.
+            .task(id: RegionKey(
+                loaded: homeModel.hasLoadedOnce, visible: isSelectedTab, region: region.current
+            )) {
+                guard homeModel.hasLoadedOnce, isSelectedTab,
+                      homeModel.loadedRegion != region.current else { return }
+                await catalog.loadIfNeeded()
+                await homeModel.loadAll(preferredPlatformIDs: libraryStore.preferredPlatformIDs)
             }
             .task(id: libraryStore.bannedGenreIDs) {
                 homeModel.applyBannedGenres(libraryStore.bannedGenreIDs)
@@ -720,6 +730,12 @@ struct TheaterCardView: View {
 }
 
 /// Ce qui relance le filtre de « Populaire ».
+private struct RegionKey: Equatable {
+    let loaded: Bool
+    let visible: Bool
+    let region: String
+}
+
 private struct PopularFilterKey: Equatable {
     let loaded: Bool
     let visible: Bool

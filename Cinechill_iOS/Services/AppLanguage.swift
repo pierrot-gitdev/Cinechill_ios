@@ -160,6 +160,9 @@ nonisolated extension URLRequest {
     /// L'en-tête plutôt qu'un paramètre : il vaut pour les `GET` comme pour les
     /// `POST`, et il n'oblige aucun corps de requête à se rallonger d'un champ.
     ///
+    /// Elle annonce aussi le pays : les plateformes d'un film, et tout ce qui
+    /// se filtre sur elles, n'ont de sens que pour un pays donné.
+    ///
     /// Elle joint aussi l'attestation de l'app. C'est ce qui distingue notre
     /// application d'un client fabriqué, et c'est la seule protection des points
     /// d'entrée que le backend laisse ouverts : le jeton utilisateur dit qui
@@ -173,6 +176,7 @@ nonisolated extension URLRequest {
     init(backend url: URL) async {
         self.init(url: url)
         setValue(AppLanguage.current.tmdbTag, forHTTPHeaderField: "Accept-Language")
+        setValue(WatchRegion.current, forHTTPHeaderField: "X-Watch-Region")
         if let attestation = await AppAttestation.token() {
             setValue(attestation, forHTTPHeaderField: "X-Firebase-AppCheck")
         }

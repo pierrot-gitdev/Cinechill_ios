@@ -29,6 +29,15 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
     let director: String?
     let collectionId: Int?
     let collectionTotal: Int?
+    /// Combien de fois le film a été vu, une fois au moins. Le serveur n'écrit
+    /// le champ qu'à partir de deux.
+    let viewCount: Int
+
+    /// Ce que le serveur accepte.
+    static let viewCounts = 1 ... 99
+
+    /// Vu plusieurs fois : l'affiche porte alors le badge.
+    var isRewatched: Bool { viewCount > 1 }
 
     var isLoved: Bool { lovedAt != nil }
 
@@ -53,7 +62,8 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         runtime: Int? = nil,
         director: String? = nil,
         collectionId: Int? = nil,
-        collectionTotal: Int? = nil
+        collectionTotal: Int? = nil,
+        viewCount: Int = 1
     ) {
         self.id = id
         self.tmdbId = tmdbId
@@ -72,6 +82,7 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         self.director = director
         self.collectionId = collectionId
         self.collectionTotal = collectionTotal
+        self.viewCount = viewCount
     }
 
     init(item: MediaItem, addedAt: Date = .now) {
@@ -92,6 +103,7 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
         self.director = nil
         self.collectionId = nil
         self.collectionTotal = nil
+        self.viewCount = 1
     }
 
     var mediaItem: MediaItem {

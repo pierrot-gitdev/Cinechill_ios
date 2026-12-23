@@ -11,7 +11,7 @@ import FirebaseAuth
 /// en main, les découper en plusieurs requêtes paierait chaque fois la même
 /// lecture.
 nonisolated struct HomeRows: Sendable, Equatable {
-    /// Films sortis en salle en France sur les huit dernières semaines,
+    /// Films sortis en salle dans le pays de la personne sur les huit dernières semaines,
     /// ordonnés par correspondance avec vos goûts.
     let inTheaters: [MediaItem]
     /// Films en mouvement cette semaine, dans l'ordre du classement.
@@ -70,7 +70,7 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
             throw HomeRowsClientError.notAuthenticated
         }
         let language = AppLanguage.current.tmdbTag
-        let key = "\(user.uid)|\(language)"
+        let key = "\(user.uid)|\(language)|\(WatchRegion.current)"
         if !force, let kept = await Self.cache.read(for: key), !kept.isExpired,
            let rows = try? await Self.rows(from: kept.data) {
             return rows
@@ -110,7 +110,7 @@ nonisolated struct BackendHomeRowsClient: HomeRowsFetching, Sendable {
 
     func keptHomeRows() async -> KeptHomeRows? {
         guard let user = Auth.auth().currentUser else { return nil }
-        let key = "\(user.uid)|\(AppLanguage.current.tmdbTag)"
+        let key = "\(user.uid)|\(AppLanguage.current.tmdbTag)|\(WatchRegion.current)"
         guard let kept = await Self.cache.read(for: key),
               let rows = try? await Self.rows(from: kept.data) else { return nil }
         return KeptHomeRows(rows: rows, isExpired: kept.isExpired)

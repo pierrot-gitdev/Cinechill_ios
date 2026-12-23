@@ -30,6 +30,7 @@ struct FilmDetailView: View {
     @EnvironmentObject private var socialStore: SocialStore
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// L'artiste du hall dont on ouvre la page depuis la fiche.
     @State private var openedArtist: CastPerson?
@@ -37,9 +38,9 @@ struct FilmDetailView: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var showComposer = false
-    /// « Remettre dans ma watchlist » sur un film adoré : le cœur partirait
-    /// avec la galerie, on le demande avant.
-    @State private var confirmsBackToWatchlist = false
+    /// Le moins, à une seule vue : le film n'aurait plus été vu du tout. Il
+    /// quitterait la galerie, on le demande avant.
+    @State private var confirmsRemoval = false
     @State private var outcome: SuggestionOutcome?
     /// La saga proposée après un « Vu », s'il y en a une. Elle ne se propose
     /// qu'une fois par visite de la fiche : on ne la repose pas à chaque
@@ -597,6 +598,10 @@ struct FilmDetailView: View {
     ///   pour un film en attente, « Recommander à un ami » pour un film vu.
     ///   Recommander devient l'action principale d'un film vu : c'est ce
     ///   qu'on peut encore en faire, et un bouton-icône ne le disait pas.
+    ///
+    /// Un film vu peut aussi se revoir : « Revoir » l'ajoute à la watchlist
+    /// sans le sortir de la galerie. Il a alors ses deux lignes, et l'action
+    /// au plein devient « Je l'ai revu », qui ajoute une vue au compteur.
     private var decisionFloor: some View {
         VStack(spacing: 0) {
             PlanEdge()
@@ -604,7 +609,8 @@ struct FilmDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 if currentStatus != .none {
                     VStack(alignment: .leading, spacing: 2) {
-                        placementLine
+                        if currentStatus == .seen { seenLine }
+                        if currentStatus == .toWatch || isToRewatch { placementLine }
                         if let entry = watchlistEntry, let expiry = entry.expiry() {
                             expiryLine(expiry, entry: entry)
                         }
@@ -621,15 +627,109 @@ struct FilmDetailView: View {
         .animation(Metrics.shift, value: currentStatus)
         .animation(Metrics.shift, value: pendingTarget)
         .animation(Metrics.shift, value: watchlistEntry?.expiresAt)
+        .animation(Metrics.shift, value: isToRewatch)
         .alert(
-            String(localized: "Remettre dans ta watchlist", bundle: .app),
-            isPresented: $confirmsBackToWatchlist
+            String(localized: "Retirer de ta galerie", bundle: .app),
+            isPresented: $confirmsRemoval
         ) {
-            Button(String(localized: "Remettre", bundle: .app)) { moveBackToWatchlist() }
+            Button(String(localized: "Retirer", bundle: .app), role: .destructive) {
+                libraryStore.removeFromGallery(displayItem)
+            }
             Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
         } message: {
-            Text("Le film quitte ta galerie, et ton coup de cœur avec lui.", bundle: .app)
+            if libraryStore.isLoved(displayItem) {
+                Text("Le film quitte ta galerie, et ton coup de cœur avec lui.", bundle: .app)
+            } else {
+                Text("Le film ne comptera plus comme vu.", bundle: .app)
+            }
         }
+    }
+
+    // MARK: - Déjà vu, et combien de fois
+
+    private var isToRewatch: Bool { libraryStore.isToRewatch(displayItem) }
+
+    /// « Vu, dans ta galerie », et le compteur de vues à droite. Il passe
+    /// dessous quand les deux ne tiennent pas sur la ligne.
+    private var seenLine: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                placementLabel(seen: true)
+                Spacer(minLength: 8)
+                viewCounter
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                placementLabel(seen: true)
+                viewCounter.padding(.leading, 8)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var viewCounter: some View {
+        let count = max(1, libraryStore.viewCount(of: displayItem))
+        let isWriting = libraryStore.isViewCountPending(id: displayItem.id)
+            || (pendingTarget == LibraryStore.MediaStatus.none && !isToRewatch)
+        let label = String(localized: "\(count) fois", bundle: .app)
+
+        return HStack(spacing: 0) {
+            counterButton("minus") {
+                if count > 1 { changeViewCount(to: count - 1) } else { confirmsRemoval = true }
+            }
+
+            // Le compte garde sa place pendant l'écriture : les deux boutons
+            // ne glissent pas sous le doigt.
+            Text(label)
+                .planFont(13, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(Ink.ink)
+                .fixedSize()
+                .opacity(isWriting ? 0 : 1)
+                .overlay { if isWriting { CinechillSpinner(size: 13) } }
+                .frame(minWidth: 46)
+
+            counterButton("plus") { changeViewCount(to: count + 1) }
+                .disabled(count >= GalleryEntry.viewCounts.upperBound)
+        }
+        .disabled(isWriting || isPending)
+        // Les cibles de 44 pt débordent de la ligne sans la faire grandir.
+        .padding(.vertical, -6)
+        .padding(.trailing, -8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Nombre de fois où tu l'as vu", bundle: .app))
+        .accessibilityValue(isWriting ? String(localized: "Enregistrement…", bundle: .app) : label)
+        .accessibilityAdjustableAction { direction in
+            guard !isWriting, !isPending else { return }
+            switch direction {
+            case .increment: changeViewCount(to: count + 1)
+            case .decrement: if count > 1 { changeViewCount(to: count - 1) }
+            @unknown default: break
+            }
+        }
+        .accessibilityAction(named: String(localized: "Retirer de ma galerie", bundle: .app)) {
+            confirmsRemoval = true
+        }
+    }
+
+    private func counterButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .planFont(11, weight: .semibold)
+                .foregroundStyle(Ink.ink)
+                .frame(width: 28, height: 28)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                        .strokeBorder(Ink.ruleSet, lineWidth: 1)
+                )
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.94))
+    }
+
+    private func changeViewCount(to count: Int) {
+        Haptics.impact(.light)
+        libraryStore.setViewCount(displayItem, to: count)
     }
 
     /// Où est le film, et le chemin du retour. Le point dit la même chose
@@ -639,12 +739,12 @@ struct FilmDetailView: View {
     private var placementLine: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 10) {
-                placementLabel
+                placementLabel(seen: false)
                 Spacer(minLength: 8)
                 placementReturn
             }
             VStack(alignment: .leading, spacing: 4) {
-                placementLabel
+                placementLabel(seen: false)
                 placementReturn
             }
         }
@@ -652,7 +752,7 @@ struct FilmDetailView: View {
     }
 
     private var watchlistEntry: WatchlistEntry? {
-        guard currentStatus == .toWatch else { return nil }
+        guard currentStatus == .toWatch || isToRewatch else { return nil }
         return libraryStore.watchlistEntry(for: displayItem)
     }
 
@@ -684,22 +784,25 @@ struct FilmDetailView: View {
         watchlistEntry.map { libraryStore.isRenewing($0) } ?? false
     }
 
-    private var placementLabel: some View {
+    private func placementLabel(seen: Bool) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Group {
-                if currentStatus == .seen { PlanLight() } else { PlanLightOutline() }
+                if seen { PlanLight() } else { PlanLightOutline() }
             }
             .accessibilityHidden(true)
 
-            Text(currentStatus == .seen
+            Text(seen
                  ? String(localized: "Vu, dans ta galerie", bundle: .app)
-                 : String(localized: "Dans ta watchlist", bundle: .app))
+                 : isToRewatch
+                     ? String(localized: "À revoir, dans ta watchlist", bundle: .app)
+                     : String(localized: "Dans ta watchlist", bundle: .app))
                 .planFont(13)
                 .foregroundStyle(Ink.ink2)
                 .fixedSize()
         }
     }
 
+    /// Sortir de la watchlist. Un film à revoir reste dans la galerie.
     @ViewBuilder
     private var placementReturn: some View {
         if isPending, pendingTarget != .seen {
@@ -708,21 +811,9 @@ struct FilmDetailView: View {
         } else {
             Button {
                 Haptics.impact(.light)
-                if currentStatus == .seen {
-                    // Le coup de cœur part avec la galerie : on le dit
-                    // avant, seulement quand il y en a un à perdre.
-                    if libraryStore.isLoved(displayItem) {
-                        confirmsBackToWatchlist = true
-                    } else {
-                        moveBackToWatchlist()
-                    }
-                } else {
-                    libraryStore.removeFromWatchlist(displayItem)
-                }
+                libraryStore.removeFromWatchlist(displayItem)
             } label: {
-                Text(currentStatus == .seen
-                     ? String(localized: "Remettre dans ma watchlist", bundle: .app)
-                     : String(localized: "Retirer", bundle: .app))
+                Text("Retirer", bundle: .app)
                     .planFont(13, weight: .medium)
                     .foregroundStyle(Ink.ink)
                     .fixedSize()
@@ -735,8 +826,8 @@ struct FilmDetailView: View {
             }
             .buttonStyle(PressableScaleStyle(scale: 0.96))
             .disabled(isPending || isRenewing)
-            .accessibilityHint(currentStatus == .seen
-                               ? String(localized: "Le film quitte ta galerie", bundle: .app)
+            .accessibilityHint(isToRewatch
+                               ? String(localized: "Le film reste dans ta galerie", bundle: .app)
                                : "")
         }
     }
@@ -774,11 +865,84 @@ struct FilmDetailView: View {
             // Le coup de cœur et la recommandation n'existent que pour un film
             // vu : « on n'aime et on ne recommande que ce qu'on a vu » n'est
             // jamais énoncé, c'est simplement vrai à l'écran.
-            HStack(spacing: Metrics.gutter) {
-                loveButton
-                recommendButton
+            //
+            // En texte très agrandi, l'action au plein prend sa ligne : à
+            // trois sur la même, chacune finissait en deux lettres.
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: Metrics.gutter) {
+                    HStack(spacing: Metrics.gutter) {
+                        loveButton
+                        seenSideButton
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    seenMainButton
+                }
+            } else {
+                HStack(spacing: Metrics.gutter) {
+                    loveButton
+                    seenSideButton
+                    seenMainButton
+                }
             }
         }
+    }
+
+    /// Au trait : « Revoir », ou « Recommander » quand le film attend déjà
+    /// d'être revu.
+    @ViewBuilder
+    private var seenSideButton: some View {
+        if isToRewatch {
+            DetailFloorButton(
+                title: String(localized: "Recommander", bundle: .app),
+                style: .line
+            ) { showComposer = true }
+        } else {
+            rewatchButton
+        }
+    }
+
+    /// Au plein : recommander, ou dire qu'on l'a revu.
+    @ViewBuilder
+    private var seenMainButton: some View {
+        if isToRewatch {
+            DetailFloorButton(
+                title: String(localized: "Je l'ai revu", bundle: .app),
+                style: .paper,
+                isWaiting: pendingTarget == .seen
+            ) { markSeen() }
+            .disabled(isPending || isRenewing)
+        } else {
+            recommendButton
+        }
+    }
+
+    /// « Revoir » : le film rejoint la watchlist et reste dans la galerie. Sa
+    /// largeur est celle de son mot, la recommandation prend le reste.
+    private var rewatchButton: some View {
+        let isWaiting = pendingTarget == .toWatch
+        return Button {
+            Haptics.impact(.medium)
+            libraryStore.rewatch(displayItem)
+        } label: {
+            Text("Revoir", bundle: .app)
+                .planFont(14)
+                .foregroundStyle(Ink.ink)
+                .fixedSize()
+                .opacity(isWaiting ? 0 : 1)
+                .overlay { if isWaiting { CinechillSpinner(size: 14) } }
+                .padding(.horizontal, 16)
+                .frame(minHeight: Metrics.control)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                        .strokeBorder(Ink.ruleSet, lineWidth: 1)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.96))
+        .disabled(isPending)
+        .transition(.opacity)
+        .accessibilityHint(String(localized: "Ajoute le film à ta watchlist. Il reste dans ta galerie.", bundle: .app))
+        .accessibilityValue(isWaiting ? String(localized: "Enregistrement…", bundle: .app) : "")
     }
 
     /// L'action principale d'un film vu : le seul aplat clair du plancher,
@@ -788,14 +952,14 @@ struct FilmDetailView: View {
             Haptics.impact(.light)
             showComposer = true
         } label: {
-            HStack(spacing: 9) {
-                CinechillHallIconView(.recommander)
-                    .frame(width: 17, height: 17)
-                Text("Recommander à un ami", bundle: .app)
-                    .planFont(14.5, weight: .semibold)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            // À côté de « Revoir », la phrase entière ne tient pas partout :
+            // elle se raccourcit au lieu de se couper.
+            ViewThatFits(in: .horizontal) {
+                recommendLabel(String(localized: "Recommander à un ami", bundle: .app), showsIcon: true)
+                recommendLabel(String(localized: "Recommander", bundle: .app), showsIcon: true)
+                recommendLabel(String(localized: "Recommander", bundle: .app), showsIcon: false)
             }
+            .padding(.horizontal, 8)
             .foregroundStyle(Ink.ground)
             .frame(maxWidth: .infinity)
             .frame(minHeight: Metrics.control)
@@ -804,6 +968,18 @@ struct FilmDetailView: View {
         }
         .buttonStyle(PressableScaleStyle(scale: 0.97))
         .transition(.opacity)
+    }
+
+    private func recommendLabel(_ title: String, showsIcon: Bool) -> some View {
+        HStack(spacing: 9) {
+            if showsIcon {
+                CinechillHallIconView(.recommander)
+                    .frame(width: 17, height: 17)
+            }
+            Text(title)
+                .planFont(14.5, weight: .semibold)
+                .lineLimit(1)
+        }
     }
 
     /// Le coup de cœur, à côté de la recommandation. Le cœur tracé dit « rien
@@ -868,6 +1044,8 @@ struct FilmDetailView: View {
 
     private func markSeen() {
         Haptics.impact(.medium)
+        // Revu, il a déjà eu droit à la question de la saga.
+        let isFirstTime = currentStatus != .seen
         // La fiche est le seul écran à connaître le réalisateur et la saga :
         // c'est ici qu'ils entrent en galerie, pour les badges « Signature »
         // et « L'Intégrale ».
@@ -877,11 +1055,7 @@ struct FilmDetailView: View {
             collectionID: detail?.collectionID,
             collectionTotal: detail?.collectionCount
         )
-        offerSagaIfAny()
-    }
-
-    private func moveBackToWatchlist() {
-        libraryStore.addToWatchlist(displayItem)
+        if isFirstTime { offerSagaIfAny() }
     }
 
     /// « Tu l'as vu. Et le reste de la saga ? » La question ne se pose qu'une

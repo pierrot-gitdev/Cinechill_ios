@@ -115,6 +115,8 @@ struct PosterCell: View {
     let title: String
     var inGallery: Bool = false
     var inWatchlist: Bool = false
+    /// Le badge « vu 3 fois » de la galerie, à partir de deux.
+    var viewCount: Int = 1
     /// L'année, juste sous le titre, quand elle aide à reconnaître le film.
     /// Le titre ne réserve alors plus ses deux lignes : elle le suit de près.
     var year: String?
@@ -130,6 +132,9 @@ struct PosterCell: View {
                 .overlay(alignment: .topTrailing) {
                     LibraryMark(inGallery: inGallery, inWatchlist: inWatchlist)
                         .padding(6)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if viewCount > 1 { RewatchBadge(count: viewCount) }
                 }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -155,6 +160,7 @@ struct PosterCell: View {
         title
             + (year.map { ", \($0)" } ?? "")
             + (inGallery ? String(localized: ", déjà vu", bundle: .app) : "")
+            + (viewCount > 1 ? ", " + String(localized: "vu \(viewCount) fois", bundle: .app) : "")
             + (inWatchlist ? String(localized: ", dans ta watchlist", bundle: .app) : "")
     }
 }
@@ -208,6 +214,44 @@ struct PosterPlate: View {
                 in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
             )
             .padding(5)
+    }
+}
+
+/// « 3 » et le logo : le film a été vu trois fois.
+///
+/// Le nombre, puis le C de Cinechill, sur la plaque de nuit des autres
+/// étiquettes d'affiche. En haut à droite, le coin que ni le cœur (en bas à
+/// droite) ni « Saison 2 » (à gauche) n'occupent dans la galerie.
+struct RewatchBadge: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Text(verbatim: "\(count)")
+                .planFont(11, weight: .semibold)
+                .monospacedDigit()
+                .foregroundStyle(Ink.ink)
+            CinechillMark()
+                .frame(width: 17, height: 17)
+                // Le dessin laisse de l'air autour du C : on le reprend.
+                .padding(-2)
+                // Une seule image par badge : le logo est fait de flous et de
+                // dégradés, et une bande en porte des dizaines.
+                .drawingGroup()
+        }
+        .fixedSize()
+        .padding(.leading, 5)
+        .padding(.trailing, 3)
+        .padding(.vertical, 2)
+        .background(
+            Ink.ground.opacity(0.86),
+            in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+        )
+        // Sur la plus petite affiche de la galerie, un texte agrandi la
+        // couvrirait entière.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .padding(3)
+        .accessibilityHidden(true)
     }
 }
 

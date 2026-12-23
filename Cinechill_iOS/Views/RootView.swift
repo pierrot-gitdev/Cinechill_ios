@@ -32,6 +32,9 @@ struct RootView: View {
     /// leur permet d'exister, et donc de charger, avant que le moindre onglet ne soit monté.
     @State private var catalog = MediaCatalog()
     @State private var homeModel: HomeViewModel
+    /// Le pays des plateformes. Il change dans « Mes plateformes », ou avec le
+    /// compte App Store.
+    @State private var region = WatchRegionStore.shared
 
     /// Vit dans le fichier `App` pour survivre au changement de langue, qui rebâtit cette vue.
     @Binding var splashFinished: Bool
@@ -88,6 +91,14 @@ struct RootView: View {
             _ = GIDSignIn.sharedInstance.handle(url)
 #endif
         }
+        // Le même Prime Video ne porte pas le même identifiant partout : la
+        // bibliothèque lit la sélection avec les plateformes du pays.
+        .onChange(of: catalog.platforms, initial: true) { _, platforms in
+            libraryStore.usePlatforms(platforms)
+        }
+        .onChange(of: region.current) { _, _ in
+            Task { await catalog.loadIfNeeded() }
+        }
         .animation(.easeOut(duration: 0.25), value: splashFinished)
         .animation(.easeOut(duration: 0.25), value: authService.isInitializing)
         // Par compte, et pas seulement à la connexion : sans ça, le compte
@@ -117,6 +128,7 @@ struct RootView: View {
     /// précis où l'écran apparaît.
     private func preloadHome() async {
         guard authService.isAuthenticated else { return }
+        await WatchRegionStore.shared.waitForFirstAnswer()
 
         async let repertoire: Void = catalog.loadIfNeeded()
 

@@ -11,7 +11,7 @@ enum APIEndpoints {
         }
         if !providerIDs.isEmpty {
             items.append(URLQueryItem(name: "providerIds", value: providerIDs.map(String.init).joined(separator: ",")))
-            items.append(URLQueryItem(name: "watchRegion", value: "FR"))
+            items.append(URLQueryItem(name: "watchRegion", value: WatchRegion.current))
         }
         return buildURL(baseURL: baseURL, functionName: "getpopularmovies", queryItems: items)
     }
@@ -116,13 +116,19 @@ enum APIEndpoints {
     static func movieProviders() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
         return buildURL(baseURL: baseURL, functionName: "getmovieproviders", queryItems: [
-            URLQueryItem(name: "watchRegion", value: "FR"),
+            URLQueryItem(name: "watchRegion", value: WatchRegion.current),
         ])
     }
 
     static func setMediaStatus() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
         return buildURL(baseURL: baseURL, functionName: "setmediastatus", queryItems: [])
+    }
+
+    /// Combien de fois un film de la galerie a été vu.
+    static func setViewCount() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "setviewcount", queryItems: [])
     }
 
     static func setGalleryLove() -> URL? {

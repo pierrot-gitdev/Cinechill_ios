@@ -293,7 +293,7 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
             "company": situation.company.rawValue,
             "duration": situation.duration.rawValue,
             "platformIds": situation.platformIDs.sorted(),
-            "watchRegion": "FR",
+            "watchRegion": WatchRegion.current,
             "engagement": situation.engagement.rawValue,
         ]
     }

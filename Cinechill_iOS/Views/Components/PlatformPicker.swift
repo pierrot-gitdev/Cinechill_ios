@@ -87,6 +87,7 @@ struct PlatformPickerSheet: View {
     @Environment(MediaCatalog.self) private var catalog
     /// Le chargement a échoué : sans cet état, la roue tournait pour toujours.
     @State private var loadFailed = false
+    @State private var region = WatchRegionStore.shared
 
     private var selection: Binding<Set<String>> {
         Binding(
@@ -129,6 +130,8 @@ struct PlatformPickerSheet: View {
                             .foregroundStyle(Ink.ink2)
                             .fixedSize(horizontal: false, vertical: true)
 
+                        WatchRegionRow()
+
                         if catalog.platforms.isEmpty, loadFailed {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Impossible de charger les plateformes.", bundle: .app)
@@ -166,10 +169,11 @@ struct PlatformPickerSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .task { await load() }
+        .task(id: region.current) { await load() }
     }
 
     private func load() async {
+        loadFailed = false
         await catalog.loadIfNeeded()
         loadFailed = catalog.platforms.isEmpty
     }

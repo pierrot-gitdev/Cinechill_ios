@@ -29,7 +29,8 @@ struct GalleryBandGridView: View {
                         NavigationLink(value: destination) {
                             PosterCell(
                                 posterPath: tile.posterPath,
-                                title: tile.title
+                                title: tile.title,
+                                viewCount: tile.viewCount
                             )
                             .overlay(alignment: .topLeading) {
                                 if let plate = tile.plate {

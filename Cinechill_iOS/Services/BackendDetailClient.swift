@@ -43,8 +43,9 @@ struct BackendDetailClient: Sendable {
         guard let url = APIEndpoints.movieDetails(id: id) else {
             throw BackendDetailClientError.invalidURL
         }
-        // La langue voyage dans un en-tête : elle fait partie de la clé.
-        let key = "\(id)|\(AppLanguage.current.tmdbTag)"
+        // La langue et le pays voyagent dans des en-têtes : ils font partie
+        // de la clé.
+        let key = "\(id)|\(AppLanguage.current.tmdbTag)|\(WatchRegion.current)"
         if let kept = await Self.recent.value(for: key) { return kept }
 
         var request = await URLRequest(backend: url)

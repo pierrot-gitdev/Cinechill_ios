@@ -211,7 +211,7 @@ struct TVClient: Sendable {
     private static let recentSeasons = MemoryCache<TVSeasonDetail>()
 
     func series(id: Int) async throws -> TVSeriesDetail {
-        let key = "\(id)|\(AppLanguage.current.tmdbTag)"
+        let key = "\(id)|\(AppLanguage.current.tmdbTag)|\(WatchRegion.current)"
         if let kept = await Self.recentSeries.value(for: key) { return kept }
         let dto: TVSeriesDTO = try await get(APIEndpoints.tvDetails(id: id))
         let series = dto.model
@@ -220,7 +220,7 @@ struct TVClient: Sendable {
     }
 
     func season(tvId: Int, season: Int) async throws -> TVSeasonDetail {
-        let key = "\(tvId)|\(season)|\(AppLanguage.current.tmdbTag)"
+        let key = "\(tvId)|\(season)|\(AppLanguage.current.tmdbTag)|\(WatchRegion.current)"
         if let kept = await Self.recentSeasons.value(for: key) { return kept }
         let dto: TVSeasonDTO = try await get(APIEndpoints.tvSeason(id: tvId, season: season))
         let detail = dto.model
