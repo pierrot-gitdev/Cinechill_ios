@@ -341,8 +341,6 @@ struct SeriesDetailView: View {
             let waitingEpisode = entry.flatMap { libraryStore.pendingNextEpisode(for: $0) } != nil
 
             VStack(spacing: 0) {
-                PlanEdge()
-
                 // Deux lignes permises : « Saison 12 · épisode 10 le 14 déc. »
                 // en capitales espacées ne tient pas sur un iPhone SE en grand texte.
                 Text(floorLabel(season, entry: entry))
@@ -416,7 +414,10 @@ struct SeriesDetailView: View {
                 .padding(.bottom, 10)
                 .disabled(waitingStatus || waitingEpisode)
             }
-            .background(Ink.ground)
+            // Le voile laisse passer le toucher, le plancher non : un doigt à côté
+            // d'un bouton n'ouvre pas ce qui défile derrière.
+            .contentShape(Rectangle())
+            .background { PlanFloorVeil() }
             .animation(Metrics.shift, value: entry?.nextEpisode)
             .animation(Metrics.shift, value: waitingStatus)
         }

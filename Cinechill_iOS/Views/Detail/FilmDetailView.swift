@@ -604,8 +604,6 @@ struct FilmDetailView: View {
     /// au plein devient « Je l'ai revu », qui ajoute une vue au compteur.
     private var decisionFloor: some View {
         VStack(spacing: 0) {
-            PlanEdge()
-
             VStack(alignment: .leading, spacing: 10) {
                 if currentStatus != .none {
                     VStack(alignment: .leading, spacing: 2) {
@@ -623,7 +621,10 @@ struct FilmDetailView: View {
             .padding(.top, 12)
             .padding(.bottom, 10)
         }
-        .background(Ink.ground)
+        // Le voile laisse passer le toucher, le plancher non : un doigt à côté
+        // d'un bouton n'ouvre pas ce qui défile derrière.
+        .contentShape(Rectangle())
+        .background { PlanFloorVeil() }
         .animation(Metrics.shift, value: currentStatus)
         .animation(Metrics.shift, value: pendingTarget)
         .animation(Metrics.shift, value: watchlistEntry?.expiresAt)

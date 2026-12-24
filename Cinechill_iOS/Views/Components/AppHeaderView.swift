@@ -7,17 +7,16 @@ import SwiftUI
 
 /// L'en-tête — direction « Le Seuil ».
 ///
-/// Comme la barre du bas, elle n'a pas de conteneur : le mark, le titre de la vue et les actions
-/// flottent sur le contenu, et un filet d'un point les sépare de lui. Un plafond en haut, un
-/// plancher en bas, le contenu entre les deux — c'est le plan de salle appliqué à l'écran.
+/// Il n'a pas de conteneur : le mark, le titre de la vue et les actions flottent sur le contenu,
+/// et un filet d'un point les sépare de lui.
 ///
 /// Le titre de la vue est la nouveauté fonctionnelle : l'ancienne barre affichait le mot-symbole
 /// « Cinéchill » à l'identique sur les cinq écrans et ne disait donc jamais où l'on se trouvait.
 /// Le nom de la marque est déjà sur l'icône de l'app et dans le splash ; ici, la place revient à
 /// l'information utile.
 struct AppHeaderView: View {
-    /// Le nom de la vue courante. Il double le libellé de l'onglet actif, à dessein : dans
-    /// « Le Seuil », ce libellé est écrit petit et disparaît dès qu'on change d'onglet.
+    /// Le nom de la vue courante. Il double le libellé de l'onglet ouvert, à dessein : dans
+    /// la barre, ce libellé est écrit petit.
     let title: String
     var onProfileTap: () -> Void
     /// Le fond du voile. CinéMatch a sa propre nuit : l'en-tête la reprend,
@@ -153,8 +152,7 @@ struct AppHeaderView: View {
         withAnimation(.easeOut(duration: 0.18)) { showNotifications = true }
     }
 
-    /// Le plafond : exactement le même filet que le seuil de la barre du bas, aux mêmes
-    /// valeurs. C'est cette égalité qui fait lire les deux comme les parois d'un même volume.
+    /// Le plafond : le filet de `PlanHeader`, aux mêmes valeurs.
     private var ceiling: some View {
         LinearGradient(
             stops: [
@@ -322,7 +320,7 @@ enum PlanHeaderLeading {
 /// d'iOS, un bouton flottant sur la fiche film, et une barre translucide sur le
 /// profil.
 ///
-/// Ici, le filet est **exactement** celui de `AppHeaderView` et de `AppTabBar`,
+/// Ici, le filet est **exactement** celui de `AppHeaderView`,
 /// aux mêmes valeurs. C'est cette égalité, et rien d'autre, qui fait lire
 /// l'application comme un seul volume : le mark n'est pas repris, parce qu'à ce
 /// stade on sait déjà où l'on est — la place revient à l'information utile.

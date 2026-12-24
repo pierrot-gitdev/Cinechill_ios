@@ -88,8 +88,10 @@ struct CineMatchHomeView: View {
             let stripWidth = max(0, proxy.size.width - 2 * Metrics.margin)
 
             ZStack(alignment: .topLeading) {
-                SalonBackdrop(room: room)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+                // Le sol continue sous la barre de verre, jusqu'au bas de
+                // l'écran. La pièce, elle, se mesure au-dessus.
+                SalonBackdrop(room: room, below: proxy.safeAreaInsets.bottom)
+                    .frame(width: proxy.size.width, height: proxy.size.height + proxy.safeAreaInsets.bottom)
                     .accessibilityHidden(true)
 
                 scenarioStrip(width: stripWidth)
@@ -109,7 +111,7 @@ struct CineMatchHomeView: View {
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
         // Le mur monte derrière la barre d'état : la pièce ne s'arrête pas au
-        // bord de la zone sûre. Le bas, lui, s'arrête sur la barre d'onglets.
+        // bord de la zone sûre. En bas, seul le sol passe sous la barre.
         .ignoresSafeArea(edges: .top)
         .overlay(alignment: .top) {
             VStack(alignment: .leading, spacing: 0) {
@@ -525,8 +527,8 @@ private struct ScenarioPlatformLogo: View {
 /// de la télé. L'écran garde 146 pt de haut au moins pour ses deux lignes.
 ///
 /// L'origine est le haut de l'écran physique, barre d'état comprise ; le bas
-/// est le haut de la barre d'onglets, qui dans l'app est une sœur du contenu et
-/// ne le recouvre pas.
+/// est le haut de la barre d'onglets, dont la place est prise sur la zone sûre.
+/// Le sol se peint au-delà (`SalonPainter.below`).
 nonisolated struct SalonGeometry: Equatable {
     let width: CGFloat
     let height: CGFloat
@@ -681,10 +683,11 @@ nonisolated struct SalonMenuMetrics: Equatable {
 /// télé 16:9 sur son pied avec son voyant, canapé vu de dos.
 private struct SalonBackdrop: View {
     let room: SalonGeometry
+    let below: CGFloat
 
     var body: some View {
         Canvas(opaque: true) { context, _ in
-            SalonPainter(context: context, room: room).paint()
+            SalonPainter(context: context, room: room, below: below).paint()
         }
     }
 }
@@ -701,6 +704,9 @@ struct SalonPainter {
     /// l'accueil ; dans la porte, l'embrasure peut être plus large que le
     /// salon réduit, et le décor la remplit sans raccord.
     var bleed: CGFloat = 0
+    /// Ce que le sol prolonge sous la pièce : la hauteur que recouvre la barre
+    /// d'onglets.
+    var below: CGFloat = 0
     /// Le menu peint est celui des séries : la porte des séries découvre
     /// l'accueil des séries.
     var series = false
@@ -807,7 +813,7 @@ struct SalonPainter {
         // un cran dessous. Seuls le mur et le sol ont pris la nuit : le meuble,
         // la télé et le canapé gardent leurs teintes.
         context.fill(Path(CGRect(x: -bleed, y: -bleed, width: wide, height: floorY + bleed)), with: .color(CineMatchInk.ground))
-        context.fill(Path(CGRect(x: -bleed, y: floorY, width: wide, height: max(0, ch - floorY) + bleed)), with: vertical(floorY, ch, [0x12161F, 0x0A0C12]))
+        context.fill(Path(CGRect(x: -bleed, y: floorY, width: wide, height: max(0, ch - floorY) + bleed + below)), with: vertical(floorY, ch, [0x12161F, 0x0A0C12]))
         let plH = px(7)
         context.fill(Path(CGRect(x: -bleed, y: floorY - plH, width: wide, height: plH)), with: .color(Color(hex: 0x151924)))
         line(-bleed, floorY - plH + 0.5, cw + bleed, floorY - plH + 0.5, tint(0xD3DAE5, 0.08))
@@ -817,7 +823,7 @@ struct SalonPainter {
         let tvCenter = CGPoint(x: cw / 2, y: tt + th / 2)
         let reach = hypot(cw / 2 + bleed, max(tvCenter.y + bleed, ch + bleed - tvCenter.y))
         context.fill(
-            Path(CGRect(x: -bleed, y: -bleed, width: wide, height: ch + 2 * bleed)),
+            Path(CGRect(x: -bleed, y: -bleed, width: wide, height: ch + 2 * bleed + below)),
             with: .radialGradient(
                 Gradient(stops: [
                     .init(color: tint(0x000000, 0), location: 0.22),

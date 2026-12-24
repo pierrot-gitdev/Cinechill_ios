@@ -363,8 +363,6 @@ struct SeasonDetailView: View {
         let isQueued = queuedEntry != nil
 
         return VStack(spacing: 0) {
-            PlanEdge()
-
             HStack(spacing: Metrics.gutter) {
                 if isReleased {
                     DetailFloorButton(
@@ -405,7 +403,10 @@ struct SeasonDetailView: View {
             .padding(.bottom, 10)
             .disabled(pending != nil)
         }
-        .background(Ink.ground)
+        // Le voile laisse passer le toucher, le plancher non : un doigt à côté
+        // d'un bouton n'ouvre pas ce qui défile derrière.
+        .contentShape(Rectangle())
+        .background { PlanFloorVeil() }
         .animation(Metrics.shift, value: isSeen)
         .animation(Metrics.shift, value: isQueued)
     }

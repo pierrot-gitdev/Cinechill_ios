@@ -53,6 +53,9 @@ struct MainTabView: View {
     /// La décision d'onboarding est prise. Avant, un toucher de notification
     /// attend : il ouvrirait une fiche que le parcours recouvrirait aussitôt.
     @State private var tourChecked = false
+    /// La zone sûre du bas, sans le clavier : la barre se cale dessus. 34 pt est
+    /// celle des iPhone à trait d'accueil, le temps de la première mesure.
+    @State private var bottomSafeArea: CGFloat = 34
 
     private static let tabCount = 5
 
@@ -70,13 +73,12 @@ struct MainTabView: View {
         // le `ZStack` prendrait la taille de son plus grand enfant, et un seul
         // onglet au contenu plus large que l'écran suffirait à faire déborder
         // la mise en page de tous les autres.
-        // La barre est un frère du contenu dans un `VStack`, et non un
-        // `safeAreaInset` : celui-ci ne réduit pas le cadre de mise en page mais
-        // seulement la zone sûre, que tout `ignoresSafeArea` en descendant
-        // annule — d'où le bas des écrans systématiquement rogné. En frère, la
-        // place prise par la barre est retirée de la hauteur disponible, et
-        // l'occultation devient structurellement impossible.
-        VStack(spacing: 0) {
+        // La barre de verre flotte par-dessus : le contenu descend jusqu'au bas
+        // de l'écran et défile dessous. Sa place est réservée dans la zone sûre
+        // de chaque pile de navigation (`tabBarClearance`, lu par `tabRoot`) :
+        // les fonds la recouvrent, les listes et les boutons s'arrêtent
+        // au-dessus, sur l'écran racine comme sur ceux qu'on empile.
+        ZStack(alignment: .bottom) {
             GeometryReader { proxy in
                 ZStack {
                     ForEach(0 ..< Self.tabCount, id: \.self) { tab in
@@ -84,6 +86,7 @@ struct MainTabView: View {
                             content(for: tab)
                                 .environment(\.isSelectedTab, selectedTab == tab)
                                 .environment(\.tabIndex, tab)
+                                .environment(\.tabBarClearance, AppTabBar.clearance(safeArea: bottomSafeArea))
                                 .frame(width: proxy.size.width, height: proxy.size.height)
                                 .opacity(selectedTab == tab ? 1 : 0)
                                 .allowsHitTesting(selectedTab == tab)
@@ -94,9 +97,10 @@ struct MainTabView: View {
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .background(PlanGround())
+            .ignoresSafeArea(.container, edges: .bottom)
+            .background(PlanGround().ignoresSafeArea())
 
-            AppTabBar(selectedTab: selectedTab, onSelect: selectFromBar)
+            tabBar
         }
         // Pendant l'onboarding, l'application est là, dessous, mais ni le doigt
         // ni VoiceOver ne l'atteignent.
@@ -256,6 +260,25 @@ struct MainTabView: View {
             guard !Task.isCancelled else { return }
             await doorStore.libraryChanged(libraryStore.galleryItems)
         }
+    }
+
+    /// La barre et la nuit derrière elle. Le clavier passe devant, il ne les
+    /// pousse pas. CinéMatch a son propre bas d'écran (le sol du salon, la
+    /// salle) : la nuit bleue de l'app y ferait une bande d'une autre couleur.
+    private var tabBar: some View {
+        ZStack(alignment: .bottom) {
+            TabBarFade()
+                .opacity(selectedTab == 1 ? 0 : 1)
+            AppTabBar(selectedTab: selectedTab, onSelect: selectFromBar)
+                .offset(y: AppTabBar.drop(safeArea: bottomSafeArea))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomSafeArea = $0 }
+                .allowsHitTesting(false)
+        }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     private var saveFilmsBinding: Binding<Bool> {

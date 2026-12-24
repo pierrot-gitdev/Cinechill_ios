@@ -99,6 +99,9 @@ struct CineMatchGateView: View {
     /// agrandie fausserait sa propre mesure.
     @State private var sceneFrame: CGRect = .zero
     @State private var roomFrame: CGRect = .zero
+    /// Ce qui reste sous l'accueil, derrière la barre d'onglets : le salon doit
+    /// le remplir aussi à la fin du travelling.
+    @State private var roomBottomInset: CGFloat = 0
     @State private var headerBottom: CGFloat = SalonGeometry.typicalChromeBottom
     /// La hauteur du bloc de texte du bas, mesurée. Elle grandit avec la taille
     /// du texte (Dynamic Type) : la scène se réduit d'autant au lieu de passer
@@ -150,6 +153,10 @@ struct CineMatchGateView: View {
                     } action: { frame in
                         guard !isOpening else { return }
                         roomFrame = frame
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+                        guard !isOpening else { return }
+                        roomBottomInset = inset
                     }
             }
             .ignoresSafeArea(edges: .top)
@@ -232,7 +239,10 @@ struct CineMatchGateView: View {
 
     /// Le raccord avec l'accueil, dès que la scène et l'accueil sont mesurés.
     private var entry: DoorEntry? {
-        DoorEntry(sceneFrame: sceneFrame, roomFrame: roomFrame, headerBottom: headerBottom)
+        DoorEntry(
+            sceneFrame: sceneFrame, roomFrame: roomFrame,
+            bottomInset: roomBottomInset, headerBottom: headerBottom
+        )
     }
 
     /// Les battants s'écartent, puis le seuil se propose.
@@ -1039,15 +1049,18 @@ private struct DoorEntry {
     /// - Parameters:
     ///   - sceneFrame: la scène de la porte, avant agrandissement.
     ///   - roomFrame: le cadre de l'accueil, barre d'état comprise.
+    ///   - bottomInset: ce que l'écran compte encore sous ce cadre.
     ///   - headerBottom: le bas de l'en-tête.
-    ///   Les trois en coordonnées globales.
-    init?(sceneFrame: CGRect, roomFrame: CGRect, headerBottom: CGFloat) {
+    ///   Les cadres en coordonnées globales.
+    init?(sceneFrame: CGRect, roomFrame: CGRect, bottomInset: CGFloat, headerBottom: CGFloat) {
         guard sceneFrame.width > 0, sceneFrame.height > 0,
               roomFrame.width > 0, roomFrame.height > 0 else { return nil }
         let s = sceneFrame.width / 390
         let zoom = max(
             roomFrame.width / (Self.clearWidth * s),
-            roomFrame.height / (Self.clearHeight * s)
+            // L'embrasure est centrée sur l'accueil : pour couvrir ce qui
+            // dépasse en bas, elle grandit d'autant des deux côtés.
+            (roomFrame.height + 2 * bottomInset) / (Self.clearHeight * s)
         )
         guard zoom.isFinite, zoom > 1.01 else { return nil }
 

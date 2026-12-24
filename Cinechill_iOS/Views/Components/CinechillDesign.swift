@@ -153,8 +153,29 @@ struct PlanEdge: View {
     }
 }
 
-/// Le filet qui s'évanouit à ses extrémités — celui de `AppHeaderView` et de
-/// `AppTabBar`. Il sépare sans jamais fermer, et c'est son égalité d'un écran à
+/// Le voile sous les actions d'une fiche. Le contenu s'éteint juste au-dessus
+/// d'elles et continue de défiler derrière, jusque sous la barre d'onglets.
+struct PlanFloorVeil: View {
+    /// Ce que le fondu prend au-dessus du plancher.
+    private static let rise: CGFloat = 28
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [Ink.ground.opacity(0), Ink.ground.opacity(0.96)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: Self.rise)
+            Ink.ground.opacity(0.96)
+        }
+        .padding(.top, -Self.rise)
+        .ignoresSafeArea(.container, edges: .bottom)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Le filet qui s'évanouit à ses extrémités, celui de `AppHeaderView`. Il sépare sans jamais fermer, et c'est son égalité d'un écran à
 /// l'autre qui fait lire l'application comme un seul volume.
 struct PlanRail: View {
     var tint: Color = Ink.ink.opacity(0.22)
@@ -226,7 +247,7 @@ enum CineMatchInk {
 /// la position de la vue dans la fenêtre. Une barre collante, un plafond ou
 /// une ligne de liste peints avec `PlanGround` reprennent donc exactement la
 /// valeur du fond derrière eux, et ne font pas de bande. Le bas de l'écran,
-/// la barre d'onglets et les planchers de décision tombent sur la nuit à plat :
+/// derrière la barre d'onglets et les planchers de décision, tombe sur la nuit à plat :
 /// `Ink.ground` y reste juste.
 ///
 /// Pour un fond d'écran entier : `PlanGround().ignoresSafeArea()`.

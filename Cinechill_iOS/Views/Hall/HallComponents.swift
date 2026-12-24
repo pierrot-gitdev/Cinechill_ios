@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Les destinations du Hall, atteintes depuis le profil.
 ///
-/// Le social n'ajoute aucun onglet : « Le Seuil » tient cinq positions
+/// Le social n'ajoute aucun onglet : la barre tient cinq positions
 /// calculées, et une sixième casserait autant le rythme de la barre que la
 /// taille des cibles. Ces trois routes se greffent donc sur le profil, qui
 /// existait déjà.
