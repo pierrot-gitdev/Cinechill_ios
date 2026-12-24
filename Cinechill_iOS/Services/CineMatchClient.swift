@@ -77,6 +77,9 @@ protocol CineMatchFetching: Sendable {
     /// « À voir plus tard » : le film proposé est entré dans la watchlist. Ce
     /// n'est ni un refus ni un lancement.
     func recordLater(tmdbID: Int, format: MediaFormat, evening: String?) async throws
+    /// Un synopsis ouvert ou une bande-annonce lancée depuis les cinq.
+    func recordInterest(_ interest: CineMatchInterest, tmdbID: Int, format: MediaFormat,
+                        evening: String?) async throws
     /// Le début d'une soirée, son abandon (et l'écran où il a eu lieu), ou
     /// « Rien ne me tente ».
     func recordEvening(_ event: CineMatchEveningEvent, step: String?, format: MediaFormat,
@@ -241,6 +244,13 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
     func recordLater(tmdbID: Int, format: MediaFormat, evening: String?) async throws {
         _ = try await post(to: APIEndpoints.sessionOutcome(), body: Self.adding(evening, to: [
             "kind": "later", "tmdbId": tmdbID, "format": format.rawValue,
+        ]))
+    }
+
+    func recordInterest(_ interest: CineMatchInterest, tmdbID: Int, format: MediaFormat,
+                        evening: String?) async throws {
+        _ = try await post(to: APIEndpoints.sessionOutcome(), body: Self.adding(evening, to: [
+            "kind": interest.rawValue, "tmdbId": tmdbID, "format": format.rawValue,
         ]))
     }
 

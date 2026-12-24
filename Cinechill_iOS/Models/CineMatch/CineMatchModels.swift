@@ -321,3 +321,11 @@ nonisolated struct CineMatchReplacement: Equatable, Sendable {
 nonisolated enum CineMatchExposureKind: String, Sendable {
     case five, daily, poster
 }
+
+/// Ce que la personne ouvre sur un titre proposé, avant de le lancer ou de
+/// l'écarter. Bien plus fréquent qu'un lancement : c'est ce qui dit, soirée
+/// après soirée, si les propositions intéressent.
+nonisolated enum CineMatchInterest: String, Sendable {
+    case synopsis
+    case trailer
+}

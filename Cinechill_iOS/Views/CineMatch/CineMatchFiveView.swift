@@ -1427,6 +1427,7 @@ struct CineMatchFiveView: View {
     /// ouvre YouTube, comme avant.
     private func openTrailer(_ film: CineMatchFilm) {
         guard !isLaunched else { return }
+        viewModel.recordInterest(.trailer, in: film)
         guard film.trailerKey?.isEmpty == false else {
             openTrailerOutside(film)
             return
@@ -1456,6 +1457,7 @@ struct CineMatchFiveView: View {
     }
 
     private func openSynopsis(_ film: CineMatchFilm) {
+        viewModel.recordInterest(.synopsis, in: film)
         synopsis = SynopsisContent(
             id: film.id,
             eyebrow: eyebrow(for: film),

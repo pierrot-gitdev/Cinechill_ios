@@ -195,6 +195,10 @@ final class CineMatchViewModel {
     /// L'exposition des cinq, accumulée carte par carte, envoyée par
     /// `flushExposure`.
     private var pendingFiveExposure: [Int] = []
+
+    /// Les synopsis et bandes-annonces déjà déclarés : chacun part une fois
+    /// par titre et par soirée.
+    private var recordedInterests: Set<String> = []
     /// La requête en cours. `goBack()` et `backToHome()` l'annulent : sa
     /// réponse, si elle arrive quand même, ne touche plus à l'écran.
     private var inflight: Task<Void, Never>?
@@ -553,6 +557,17 @@ final class CineMatchViewModel {
         let client = client
         let format: MediaFormat = film.isSeries ? .series : .film
         Task { try? await client.recordLater(tmdbID: film.id, format: format, evening: evening) }
+    }
+
+    /// Un synopsis ouvert ou une bande-annonce lancée, sur l'un des cinq. La
+    /// proposition du jour n'est pas comptée.
+    func recordInterest(_ interest: CineMatchInterest, in film: CineMatchFilm) {
+        guard step == .five else { return }
+        let evening = eveningID
+        guard recordedInterests.insert("\(evening) \(film.id) \(interest.rawValue)").inserted else { return }
+        let client = client
+        let format = format
+        Task { try? await client.recordInterest(interest, tmdbID: film.id, format: format, evening: evening) }
     }
 
     /// « Je le garde, en fait » : un refus est retiré au serveur aussi, sinon
