@@ -5,13 +5,12 @@
 
 import SwiftUI
 
-/// La galerie — « La Frise ».
+/// La galerie : la collection en rangées d'affiches, à ranger par époque, par
+/// genre, par date d'ajout ou par note, et à filtrer.
 ///
-/// La collection est découpée en bandes, et **la taille des affiches encode le
-/// volume de la bande**. La mise en page est donc elle-même le graphique : on
-/// fait défiler et on voit la forme de sa cinéphilie, y compris ses trous.
-/// C'est ce qui remplace un scroll de vignettes uniformes, sans intérêt passé
-/// la centaine de films.
+/// Toutes les affiches ont la même taille. Elles ont longtemps grandi avec le
+/// volume de leur rangée : la collection se lisait comme un graphique, mais les
+/// petites rangées n'étaient plus lisibles. Le compte, à droite, le dit.
 struct GalleryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: GalleryViewModel
@@ -30,6 +29,10 @@ struct GalleryView: View {
     /// on le demande d'abord, comme la fiche.
     @State private var pendingRemoval: MediaItem?
     @State private var outcome: SuggestionOutcome?
+    @State private var sheet: LibrarySheet?
+    @State private var confirmsRemoval = false
+    /// Les affiches par ligne quand les doigts se sont posés.
+    @State private var pinchStart: Int?
 
     var body: some View {
         NavigationStack {
@@ -64,7 +67,9 @@ struct GalleryView: View {
                     .environmentObject(authService)
                     .environmentObject(socialStore)
             }
+            .librarySheets(model, sheet: $sheet)
             .overlay(alignment: .bottom) { outcomeBanner }
+            .overlay(alignment: .bottom) { selectionBar }
         }
         .sheet(item: $composerItem) { item in
             SuggestionComposerSheet(item: item) { result in
@@ -104,11 +109,31 @@ struct GalleryView: View {
         } message: { _ in
             Text("Le film quitte ta galerie, et ton coup de cœur avec lui.", bundle: .app)
         }
-        .onChange(of: libraryStore.galleryItems) { _, _ in syncModel() }
+        .alert(removalQuestion, isPresented: $confirmsRemoval) {
+            Button(String(localized: "Retirer", bundle: .app), role: .destructive) { removeSelection() }
+            Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
+        } message: {
+            let loved = model.selectedEntries.filter(\.isLoved).count
+            if loved == 1 {
+                Text("Ton coup de cœur part aussi.", bundle: .app)
+            } else if loved > 1 {
+                Text("Tes coups de cœur partent aussi.", bundle: .app)
+            }
+        }
+        .onChange(of: libraryStore.galleryItems) { _, items in
+            // Plus rien à cocher : la barre d'onglets revient.
+            if items.isEmpty { model.stopSelecting() }
+            syncModel()
+        }
+        .onChange(of: isSelectedTab) { _, isSelected in
+            if !isSelected { model.stopSelecting() }
+        }
         .onChange(of: catalog.genreNames) { _, _ in syncModel() }
     }
 
     @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isSelectedTab) private var isSelectedTab
 
     private func syncModel() {
         model.update(entries: libraryStore.galleryItems, genreNames: catalog.genreNames)
@@ -126,259 +151,351 @@ struct GalleryView: View {
     private var content: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                GallerySignatureView(signature: model.signature)
+                // La recherche et la sélection portent sur la liste : ce qui la
+                // précède leur laisse la place.
+                if !model.isSearching, !model.isSelecting {
+                    GallerySignatureView(
+                        signature: model.signature,
+                        watchMinutes: libraryStore.watchTime.totalMinutes,
+                        selectedGenres: model.filters.genres(),
+                        onGenre: { model.filters.toggleOnly(genre: $0) },
+                        onOthers: { sheet = .filters }
+                    )
+                }
 
                 Section {
-                    LazyVStack(alignment: .leading, spacing: 18) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        if model.bands.isEmpty {
+                            LibraryNoMatch(isSearching: model.filters.isSearching) {
+                                model.clearFilters()
+                                model.stopSearching()
+                            }
+                        }
                         ForEach(model.bands) { band in
                             bandView(band)
                         }
                     }
-                    .padding(.top, 14)
-                    .padding(.bottom, 26)
+                    .padding(.top, 6)
+                    .padding(.bottom, model.isSelecting ? LibrarySelectionBar.clearance + 26 : 26)
                 } header: {
-                    axisPicker
+                    LibraryToolbar(
+                        model: model,
+                        sheet: $sheet,
+                        searchLabel: String(localized: "Chercher dans ta galerie", bundle: .app)
+                    )
                 }
             }
             .foldsTabBar()
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(pinch, including: model.isGrid ? .all : .subviews)
+        .accessibilityActions {
+            if model.isGrid {
+                if model.columns < GalleryViewModel.gridColumns.upperBound {
+                    Button(String(localized: "Affiches plus petites", bundle: .app)) { setColumns(model.columns + 1) }
+                }
+                if model.columns > GalleryViewModel.gridColumns.lowerBound {
+                    Button(String(localized: "Affiches plus grandes", bundle: .app)) { setColumns(model.columns - 1) }
+                }
+            }
         }
         // Ease-out : le changement d'axe répond à un appui, la réponse doit
         // partir vite et se poser doucement.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: model.axis)
     }
 
-    /// Le voile de la nuit remplace `ultraThinMaterial` : c'était le seul
-    /// matériau translucide d'un écran par ailleurs entièrement bâti sur des
-    /// filets.
-    private var axisPicker: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 7) {
-                ForEach(GalleryAxis.allCases) { axis in
-                    PlanChip(title: axis.label, isOn: model.axis == axis) {
-                        model.axis = axis
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.vertical, 12)
+    // MARK: - Grille
 
-            PlanEdge()
-        }
-        .background(PlanGround())
+    /// Écarter les doigts agrandit les affiches, les rapprocher en montre plus.
+    /// Un cran de plus à chaque quart de taille, dans les deux sens.
+    private var pinch: some Gesture {
+        MagnifyGesture(minimumScaleDelta: 0.05)
+            .onChanged { value in
+                let start = pinchStart ?? model.columns
+                if pinchStart == nil { pinchStart = start }
+                let steps = Int((log(value.magnification) / log(1.3)).rounded())
+                setColumns(start - steps)
+            }
+            .onEnded { _ in pinchStart = nil }
+    }
+
+    private func setColumns(_ count: Int) {
+        let before = model.columns
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { model.setColumns(count) }
+        // Un cran se sent : les doigts cachent ce qu'ils changent.
+        if model.columns != before { Haptics.selection() }
+    }
+
+    private var gridColumns: [GridItem] {
+        // Le texte agrandi garde des affiches où la plaque se lit.
+        let count = typeSize.isAccessibilitySize ? model.columns - 1 : model.columns
+        let minimum = Wide.gridPoster * 3 / CGFloat(model.columns)
+        return GridItem.posters(widthClass, count: count, minimum: minimum, alignment: .top)
+    }
+
+    private var posterWidth: CGFloat? {
+        if model.isGrid { return nil }
+        return widthClass.isWide ? GalleryViewModel.posterWidth * 1.45 : GalleryViewModel.posterWidth
     }
 
     private func bandView(_ band: GalleryBand) -> some View {
-        let posterWidth = model.posterWidth(for: band) * (widthClass.isWide ? 1.45 : 1)
-
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             NavigationLink(destination: GalleryBandGridView(band: band)) {
-                // Le sous-titre passe sous le titre quand la ligne ne tient
-                // plus (texte agrandi, anglais sur un petit écran).
-                HStack(alignment: .firstTextBaseline, spacing: 9) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 9) {
-                            bandTitle(band)
-                            bandSubtitle(band)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            bandTitle(band)
-                            bandSubtitle(band)
-                        }
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Text(verbatim: band.count.formatted(.number.locale(AppLanguage.current.locale)))
-                        .planLabel()
-                        .monospacedDigit()
-                        .foregroundStyle(Ink.ink2)
-                        .fixedSize()
-                }
-                .contentShape(Rectangle())
+                LibraryShelfHeader(
+                    title: band.title,
+                    subtitle: band.subtitle,
+                    count: band.count,
+                    opens: !model.isSelecting
+                )
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, Metrics.margin)
+            // Pendant une sélection, on reste sur la page où l'on coche.
+            .allowsHitTesting(!model.isSelecting)
+            .accessibilityHint(String(localized: "Tout voir", bundle: .app))
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 8) {
-                    ForEach(band.tiles) { tile in
-                        tileView(tile, width: posterWidth)
+            LibraryShelf(isGrid: model.isGrid, columns: gridColumns) {
+                ForEach(band.tiles) { tile in
+                    tileView(tile)
+                }
+            }
+        }
+    }
+
+    /// Une tuile. Un film garde son menu ; une série, qui peut réunir plusieurs
+    /// saisons, ouvre son dossier et n'en a pas : une action de masse sur trois
+    /// saisons d'un appui long serait un piège. La sélection, elle, les compte
+    /// une par une.
+    @ViewBuilder
+    private func tileView(_ tile: GalleryTile) -> some View {
+        if model.isSelecting {
+            let ids = tile.entries.map(\.id)
+            let isOn = model.selection.isSuperset(of: ids)
+            Button { model.toggleSelection(ids) } label: {
+                poster(tile)
+                    .overlay {
+                        LibrarySelectionMark(isOn: isOn)
+                            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
                     }
-                }
-                .padding(.horizontal, Metrics.margin)
             }
-            .scrollClipDisabled()
-        }
-    }
-
-    /// Une tuile de la frise. Un film garde son menu ; une série, qui peut
-    /// réunir plusieurs saisons, ouvre son dossier et n'en a pas — une action
-    /// de masse sur trois saisons d'un appui long serait un piège.
-    @ViewBuilder
-    private func tileView(_ tile: GalleryTile, width posterWidth: CGFloat) -> some View {
-        switch tile {
-        case .series:
-            if let destination = tile.destination {
-                NavigationLink(value: destination) {
-                    PosterTile(posterPath: tile.posterPath, title: tile.title, width: posterWidth)
-                        .overlay(alignment: .bottomLeading) {
-                            if let plate = tile.plate, posterWidth >= 66 {
-                                PosterPlate(text: plate)
-                            }
-                        }
+            .buttonStyle(PressableScaleStyle(scale: 0.96))
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+        } else {
+            switch tile {
+            case .series:
+                if let destination = tile.destination {
+                    NavigationLink(value: destination) { poster(tile) }
+                        .buttonStyle(PressableScaleStyle(scale: 0.96))
+                        .accessibilityValue(state(of: tile))
                 }
-                .buttonStyle(PressableScaleStyle(scale: 0.96))
+            case .film(let entry):
+                filmTile(entry, tile)
             }
-        case .film(let entry):
-            filmTile(entry, width: posterWidth)
         }
     }
 
-    private func bandTitle(_ band: GalleryBand) -> some View {
-        Text(band.title)
-            .planTitle(16)
-            .foregroundStyle(Ink.ink)
-            .monospacedDigit()
-            .fixedSize()
+    /// À cinq par ligne sur un téléphone, « 3 saisons » ne tient plus : on
+    /// montre l'affiche entière plutôt qu'une étiquette coupée.
+    private var showsPlate: Bool {
+        !model.isGrid || widthClass.isWide || typeSize.isAccessibilitySize || model.columns < 5
     }
 
-    @ViewBuilder
-    private func bandSubtitle(_ band: GalleryBand) -> some View {
-        if let subtitle = band.subtitle {
-            Text(subtitle)
-                .planLabel()
-                .foregroundStyle(Ink.ink2)
+    private func isMoving(_ tile: GalleryTile) -> Bool {
+        tile.entries.contains {
+            libraryStore.isViewCountPending(id: $0.id) || libraryStore.pendingStatus(for: $0.mediaItem) != nil
         }
     }
 
-    private func filmTile(_ entry: GalleryEntry, width posterWidth: CGFloat) -> some View {
+    private func isLovePending(_ tile: GalleryTile) -> Bool {
+        tile.entries.contains { libraryStore.isLovePending(id: $0.id) }
+    }
+
+    private func poster(_ tile: GalleryTile) -> some View {
         // Le cœur confirmé seulement : pendant l'écriture, le faisceau prend
         // sa place, et le cœur ne bouge qu'une fois Firestore revenu.
-        let loved = entry.isLoved
-        let isPending = libraryStore.isLovePending(id: entry.id)
-        let isCounting = libraryStore.isViewCountPending(id: entry.id)
-        let isQueued = libraryStore.isInWatchlist(entry.mediaItem)
-        let isMoving = libraryStore.pendingStatus(for: entry.mediaItem) != nil
-        return NavigationLink(value: entry.mediaItem) {
-            PosterTile(
-                posterPath: entry.posterPath,
-                title: entry.title,
-                width: posterWidth
-            )
+        let isPending = isLovePending(tile)
+        let isMoving = isMoving(tile)
+        return LibraryPoster(posterPath: tile.posterPath, title: tile.title, width: posterWidth)
+            // En haut à gauche : la plaque et le cœur ne se touchent jamais.
+            .overlay(alignment: .topLeading) {
+                if showsPlate, let plate = tile.plate { PosterPlate(text: plate) }
+            }
             // Sans ce signe, « Coup de cœur » dans le menu ne changeait rien à
-            // l'écran : seule la vibration confirmait le geste.
+            // l'écran.
             .overlay(alignment: .bottomTrailing) {
-                if isPending, posterWidth >= 48 {
+                if isPending {
                     CinechillSpinner(size: 14)
                         .padding(3)
                         .transition(.opacity)
-                } else if loved, posterWidth >= 48 {
+                } else if tile.isLoved {
                     Image(decorative: "ArtefactCoeur")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 14, height: 14)
+                        .frame(width: 16, height: 16)
                         .shadow(color: Ink.ground.opacity(0.8), radius: 2)
-                        .padding(3)
+                        .padding(4)
                         .transition(.opacity)
                 }
             }
-            // En face du cœur : les deux se lisent ensemble sans se toucher,
-            // même sur les plus petites affiches.
             .overlay(alignment: .topTrailing) {
-                if isCounting || isMoving, posterWidth >= 48 {
+                if isMoving {
                     CinechillSpinner(size: 14)
                         .padding(3)
                         .transition(.opacity)
-                } else if entry.isRewatched, posterWidth >= 48 {
-                    RewatchBadge(count: entry.viewCount)
+                } else if tile.viewCount > 1 {
+                    RewatchBadge(count: tile.viewCount)
                         .transition(.opacity)
                 }
             }
-            .animation(Metrics.shift, value: loved)
+            .animation(Metrics.shift, value: tile.isLoved)
             .animation(Metrics.shift, value: isPending)
-            .animation(Metrics.shift, value: entry.viewCount)
-            .animation(Metrics.shift, value: isCounting || isMoving)
-        }
-        .accessibilityValue(
-            isPending || isCounting || isMoving
-                ? String(localized: "Enregistrement…", bundle: .app)
-                : [
-                    entry.isRewatched ? String(localized: "vu \(entry.viewCount) fois", bundle: .app) : nil,
-                    loved ? String(localized: "coup de cœur", bundle: .app) : nil,
-                    isQueued ? String(localized: "à revoir", bundle: .app) : nil,
-                ].compactMap(\.self).joined(separator: ", ")
-        )
-        .accessibilityAction(named: loved
-            ? String(localized: "Retirer le coup de cœur", bundle: .app)
-            : String(localized: "Coup de cœur", bundle: .app)
-        ) {
-            libraryStore.setLove(entry.mediaItem, loved: !loved)
-        }
-        .buttonStyle(PressableScaleStyle(scale: 0.96))
-        // Le raccourci de recommandation. Coût visuel au
-        // repos : zéro — c'est ce qui permet de le proposer
-        // sans encombrer « La Frise ».
-        .contextMenu {
-            // Le coup de cœur, même logique que le raccourci de
-            // recommandation : coût visuel au repos, zéro.
-            Button {
-                Haptics.impact(.light, intensity: 0.8)
-                libraryStore.setLove(
-                    entry.mediaItem,
-                    loved: !libraryStore.isLoved(entry.mediaItem)
-                )
-            } label: {
-                if libraryStore.isLoved(entry.mediaItem) {
-                    Label(String(localized: "Retirer le coup de cœur", bundle: .app), systemImage: "heart.slash")
-                } else {
-                    Label(String(localized: "Coup de cœur", bundle: .app), systemImage: "heart")
-                }
-            }
-            // Pas de second ordre tant que le premier n'est pas revenu.
-            .disabled(isPending)
+            .animation(Metrics.shift, value: tile.viewCount)
+            .animation(Metrics.shift, value: isMoving)
+    }
 
-            Button {
-                Haptics.impact(.light)
-                if isQueued {
-                    libraryStore.removeFromWatchlist(entry.mediaItem)
-                } else {
-                    libraryStore.rewatch(entry.mediaItem)
-                }
-            } label: {
-                if isQueued {
-                    Label(String(localized: "Retirer de ma watchlist", bundle: .app), systemImage: "bookmark.slash")
-                } else {
-                    Label(String(localized: "Revoir", bundle: .app), systemImage: "arrow.counterclockwise")
-                }
-            }
-            .disabled(isMoving)
+    /// Ce que l'affiche montre, pour VoiceOver.
+    private func state(of tile: GalleryTile) -> String {
+        if isLovePending(tile) || isMoving(tile) { return String(localized: "Enregistrement…", bundle: .app) }
+        let isQueued = tile.entries.count == 1 && libraryStore.isInWatchlist(tile.entries[0].mediaItem)
+        return [
+            tile.plate,
+            tile.viewCount > 1 ? String(localized: "vu \(tile.viewCount) fois", bundle: .app) : nil,
+            tile.isLoved ? String(localized: "coup de cœur", bundle: .app) : nil,
+            isQueued ? String(localized: "à revoir", bundle: .app) : nil,
+        ].compactMap(\.self).joined(separator: ", ")
+    }
 
-            Button {
-                Haptics.impact(.light)
-                libraryStore.setViewCount(entry.mediaItem, to: entry.viewCount + 1)
-            } label: {
-                Label(String(localized: "Vu une fois de plus", bundle: .app), systemImage: "plus")
-            }
-            .disabled(isCounting || entry.viewCount >= GalleryEntry.viewCounts.upperBound)
+    private func filmTile(_ entry: GalleryEntry, _ tile: GalleryTile) -> some View {
+        NavigationLink(value: entry.mediaItem) { poster(tile) }
+            .accessibilityValue(state(of: tile))
+            .buttonStyle(PressableScaleStyle(scale: 0.96))
+            // Les mêmes actions à l'appui long et dans le rotor de VoiceOver.
+            // Coût visuel au repos : zéro.
+            .contextMenu { actions(for: entry) }
+            .accessibilityActions { actions(for: entry) }
+    }
 
-            Button {
-                composerItem = entry.mediaItem
-            } label: {
-                Label(String(localized: "Recommander", bundle: .app), systemImage: "paperplane")
-            }
+    @ViewBuilder
+    private func actions(for entry: GalleryEntry) -> some View {
+        let isPending = libraryStore.isLovePending(id: entry.id)
+        let isCounting = libraryStore.isViewCountPending(id: entry.id)
+        let isMoving = libraryStore.pendingStatus(for: entry.mediaItem) != nil
+        let isQueued = libraryStore.isInWatchlist(entry.mediaItem)
 
-            Button(role: .destructive) {
-                Haptics.impact(.light)
-                if libraryStore.isLoved(entry.mediaItem) {
-                    pendingRemoval = entry.mediaItem
-                } else {
-                    libraryStore.removeFromGallery(entry.mediaItem)
-                }
-            } label: {
-                Label(String(localized: "Retirer de ma galerie", bundle: .app), systemImage: "xmark")
+        // Le coup de cœur, même logique que le raccourci de
+        // recommandation : coût visuel au repos, zéro.
+        Button {
+            Haptics.impact(.light, intensity: 0.8)
+            libraryStore.setLove(
+                entry.mediaItem,
+                loved: !libraryStore.isLoved(entry.mediaItem)
+            )
+        } label: {
+            if libraryStore.isLoved(entry.mediaItem) {
+                Label(String(localized: "Retirer le coup de cœur", bundle: .app), systemImage: "heart.slash")
+            } else {
+                Label(String(localized: "Coup de cœur", bundle: .app), systemImage: "heart")
             }
         }
+        // Pas de second ordre tant que le premier n'est pas revenu.
+        .disabled(isPending)
+
+        Button {
+            Haptics.impact(.light)
+            if isQueued {
+                libraryStore.removeFromWatchlist(entry.mediaItem)
+            } else {
+                libraryStore.rewatch(entry.mediaItem)
+            }
+        } label: {
+            if isQueued {
+                Label(String(localized: "Retirer de ma watchlist", bundle: .app), systemImage: "bookmark.slash")
+            } else {
+                Label(String(localized: "Revoir", bundle: .app), systemImage: "arrow.counterclockwise")
+            }
+        }
+        .disabled(isMoving)
+
+        Button {
+            Haptics.impact(.light)
+            libraryStore.setViewCount(entry.mediaItem, to: entry.viewCount + 1)
+        } label: {
+            Label(String(localized: "Vu une fois de plus", bundle: .app), systemImage: "plus")
+        }
+        .disabled(isCounting || entry.viewCount >= GalleryEntry.viewCounts.upperBound)
+
+        Button {
+            composerItem = entry.mediaItem
+        } label: {
+            Label(String(localized: "Recommander", bundle: .app), systemImage: "paperplane")
+        }
+
+        Button(role: .destructive) {
+            Haptics.impact(.light)
+            if libraryStore.isLoved(entry.mediaItem) {
+                pendingRemoval = entry.mediaItem
+            } else {
+                libraryStore.removeFromGallery(entry.mediaItem)
+            }
+        } label: {
+            Label(String(localized: "Retirer de ma galerie", bundle: .app), systemImage: "xmark")
+        }
+        .disabled(isMoving)
+    }
+
+    // MARK: - Sélection
+
+    @ViewBuilder
+    private var selectionBar: some View {
+        if model.isSelecting {
+            let entries = model.selectedEntries
+            // Tous déjà à cœur : l'action les retire.
+            let unloves = !entries.isEmpty && entries.allSatisfy(\.isLoved)
+            LibrarySelectionBar(
+                count: entries.count,
+                actions: [
+                    LibrarySelectionAction(
+                        title: unloves
+                            ? String(localized: "Retirer le cœur", bundle: .app)
+                            : String(localized: "Coup de cœur", bundle: .app),
+                        icon: unloves ? "heart.slash" : "heart",
+                        run: { loveSelection(!unloves) }
+                    ),
+                    LibrarySelectionAction(
+                        title: String(localized: "Revoir", bundle: .app), icon: "arrow.counterclockwise",
+                        isEnabled: entries.contains { !libraryStore.isInWatchlist($0.mediaItem) },
+                        run: { rewatchSelection() }
+                    ),
+                    LibrarySelectionAction(
+                        title: String(localized: "Retirer", bundle: .app), icon: "xmark", isDestructive: true,
+                        run: { confirmsRemoval = true }
+                    ),
+                ],
+                onDone: { model.stopSelecting() }
+            )
+        }
+    }
+
+    private func loveSelection(_ loved: Bool) {
+        for entry in model.selectedEntries where entry.isLoved != loved {
+            libraryStore.setLove(entry.mediaItem, loved: loved)
+        }
+        model.stopSelecting()
+    }
+
+    private func rewatchSelection() {
+        for entry in model.selectedEntries where !libraryStore.isInWatchlist(entry.mediaItem) {
+            libraryStore.rewatch(entry.mediaItem)
+        }
+        model.stopSelecting()
+    }
+
+    private var removalQuestion: String {
+        String(localized: "Retirer \(model.selectedEntries.count) titres de ta galerie ?", bundle: .app)
+    }
+
+    private func removeSelection() {
+        for entry in model.selectedEntries { libraryStore.removeFromGallery(entry.mediaItem) }
+        model.stopSelecting()
     }
 
     // MARK: - Vide

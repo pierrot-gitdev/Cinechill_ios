@@ -8,20 +8,32 @@ import SwiftUI
 
 @Observable
 @MainActor
-final class GalleryViewModel {
-    /// Hauteur d'affiche de la bande la plus fournie, et de la plus maigre.
-    /// C'est cet écart qui fait que la mise en page *est* le graphique.
-    private static let maxPosterHeight: CGFloat = 118
-    private static let minPosterHeight: CGFloat = 54
-    /// Adoucit la courbe : sans elle, une bande à deux films face à une bande
-    /// à quarante deviendrait illisible.
-    private static let volumeEasing: Double = 0.75
+final class GalleryViewModel: LibraryBrowsing {
+    /// Toutes les affiches des rangées ont la même taille : le volume d'une
+    /// bande se lit à son compte. Sur 375 pt, la cinquième se laisse deviner,
+    /// et dit que la rangée continue.
+    static let posterWidth: CGFloat = 78
     /// Nombre de genres nommés dans la signature avant l'agrégat « autres ».
     private static let namedGenreCount = 5
 
     var axis: GalleryAxis = .era {
         didSet { rebuild() }
     }
+
+    var filters = LibraryFilterSet() {
+        didSet { if filters != oldValue { rebuild() } }
+    }
+
+    /// Affiches en grille plutôt qu'en rangées.
+    var isGrid = false
+
+    /// Affiches par ligne dans la grille : le pincement les fait varier.
+    static let gridColumns = 3 ... 5
+    private(set) var columns = 3
+
+    var isSearching = false
+    var isSelecting = false
+    var selection: Set<String> = []
 
     /// La galerie est-elle la mienne ? Celle d'un autre profil dit « sa
     /// décennie », pas « ta décennie ».
@@ -34,39 +46,153 @@ final class GalleryViewModel {
     private(set) var bands: [GalleryBand] = []
     private(set) var signature = GallerySignature.empty
 
+    /// Tout ce qui est en galerie, et ce que les filtres en gardent.
     private var entries: [GalleryEntry] = []
+    private var shown: [GalleryEntry] = []
+    private var facts: [String: LibraryFacts] = [:]
     private var genreNames: [Int: String] = [:]
+    /// La langue des titres de bandes déjà écrits.
+    private var language = AppLanguage.current
 
     func update(entries: [GalleryEntry], genreNames: [Int: String]) {
-        guard entries != self.entries || genreNames != self.genreNames else { return }
+        guard entries != self.entries || genreNames != self.genreNames || language != AppLanguage.current
+        else { return }
         self.entries = entries
         self.genreNames = genreNames
+        language = AppLanguage.current
+        facts = Dictionary(entries.map { ($0.id, makeFacts(of: $0)) }, uniquingKeysWith: { first, _ in first })
+        selection.formIntersection(entries.map(\.id))
         rebuild()
     }
 
-    /// La taille des affiches d'une bande, proportionnelle à son volume.
-    func posterWidth(for band: GalleryBand) -> CGFloat {
-        posterHeight(for: band) * 2 / 3
+    func setColumns(_ count: Int) {
+        columns = min(max(count, Self.gridColumns.lowerBound), Self.gridColumns.upperBound)
     }
 
-    private func posterHeight(for band: GalleryBand) -> CGFloat {
-        let maxCount = bands.map(\.count).max() ?? 0
-        guard maxCount > 0 else { return Self.maxPosterHeight }
-        let ratio = Double(band.count) / Double(maxCount)
-        let eased = pow(ratio, Self.volumeEasing)
-        return Self.minPosterHeight
-            + (Self.maxPosterHeight - Self.minPosterHeight) * CGFloat(eased)
+    /// Les entrées cochées, dans l'ordre de la galerie.
+    var selectedEntries: [GalleryEntry] {
+        entries.filter { selection.contains($0.id) }
+    }
+
+    // MARK: - Filtres
+
+    private(set) var matchCount = 0
+
+    var isFiltered: Bool { !filters.active.isEmpty }
+
+    func clearFilters() { filters.clear() }
+
+    private func makeFacts(of entry: GalleryEntry) -> LibraryFacts {
+        var facts = LibraryFacts(title: entry.title)
+        facts.isSeries = entry.isSeason
+        facts.isLoved = entry.isLoved
+        facts.isRewatched = entry.isRewatched
+        facts.isDisliked = entry.isDisliked
+        facts.genreIDs = entry.genreIds
+        facts.decade = releaseYear(of: entry).map { $0 / 10 * 10 }
+        // Une soirée de série n'a pas de durée comparable à celle d'un film.
+        facts.length = entry.isSeason ? nil : LengthBand(minutes: entry.runtime)
+        return facts
+    }
+
+    /// Des titres : trois saisons d'une série n'en font qu'un.
+    private func titleCount(_ entries: [GalleryEntry]) -> Int {
+        Set(entries.map { $0.isSeason ? "series-\($0.tmdbId)" : $0.id }).count
+    }
+
+    var axisLabel: String { axis.label }
+
+    var axisOptions: [LibraryOption] {
+        GalleryAxis.allCases.map { value in
+            LibraryOption(id: value.id, title: value.label, isOn: value == axis) { [weak self] in
+                self?.axis = value
+            }
+        }
+    }
+
+    private var quickFilters: [(LibraryFilter, String)] {
+        [
+            (.loved, String(localized: "Coups de cœur", bundle: .app)),
+            (.films, String(localized: "Films", bundle: .app)),
+            (.series, String(localized: "Séries", bundle: .app)),
+            (.rewatched, String(localized: "Vus plusieurs fois", bundle: .app)),
+            (.disliked, String(localized: "Pas aimés", bundle: .app)),
+        ]
+    }
+
+    /// Calculées au rangement et non à chaque dessin : elles repassent sur
+    /// toute la galerie.
+    private(set) var quickCounts: [LibraryFilter: Int] = [:]
+
+    private func countQuickFilters() -> [LibraryFilter: Int] {
+        Dictionary(uniqueKeysWithValues: quickFilters.map { filter, _ in
+            (filter, titleCount(entries.filter { entry in
+                guard let facts = self.facts[entry.id] else { return false }
+                return facts.satisfies(filter) && filters.matches(facts, ignoring: filter)
+            }))
+        })
+    }
+
+    var quickOptions: [LibraryOption] {
+        quickFilters.compactMap { filter, title in
+            let count = quickCounts[filter] ?? 0
+            guard count > 0 || filters.contains(filter) else { return nil }
+            return option(filter, title, count: count)
+        }
+    }
+
+    var activeOptions: [LibraryOption] {
+        filters.active.compactMap { filter in
+            switch filter {
+            case .genre(let id):
+                option(filter, genreNames[id] ?? String(localized: "Genre \(id)", bundle: .app))
+            case .decade(let decade): option(filter, Self.decadeTitle(decade))
+            case .length(let band): option(filter, band.title)
+            default: nil
+            }
+        }
+    }
+
+    var filterSections: [LibraryFilterSection] {
+        let present = facts.values
+        let quick = quickFilters
+            .filter { filter, _ in filters.contains(filter) || present.contains { $0.satisfies(filter) } }
+            .map { filter, title in option(filter, title) }
+        let genres = Set(present.flatMap(\.genreIDs)).union(filters.genres())
+            .compactMap { id in genreNames[id].map { (id: id, name: $0) } }
+            .sorted { $0.name < $1.name }
+            .map { option(.genre($0.id), $0.name) }
+        let decades = Set(present.compactMap(\.decade)).sorted(by: >)
+            .map { option(.decade($0), Self.decadeTitle($0)) }
+        let bands = Set(present.compactMap(\.length))
+        let lengths = LengthBand.allCases.filter { bands.contains($0) }
+            .map { option(.length($0), $0.title) }
+        return [
+            LibraryFilterSection(title: String(localized: "Montrer", bundle: .app), options: quick),
+            LibraryFilterSection(title: String(localized: "Genre", bundle: .app), options: genres),
+            LibraryFilterSection(title: String(localized: "Époque", bundle: .app), options: decades),
+            LibraryFilterSection(title: String(localized: "Durée", bundle: .app), options: lengths),
+        ].filter { !$0.options.isEmpty }
+    }
+
+    private static func decadeTitle(_ decade: Int) -> String {
+        String(localized: "Années \(String(decade))", bundle: .app)
     }
 
     // MARK: - Construction
 
     private func rebuild() {
+        shown = filters.isEmpty ? entries : entries.filter { entry in
+            facts[entry.id].map { filters.matches($0) } ?? false
+        }
+        matchCount = titleCount(shown)
+        quickCounts = isOwn ? countQuickFilters() : [:]
         bands = buildBands()
         signature = buildSignature()
     }
 
     private func buildBands() -> [GalleryBand] {
-        guard !entries.isEmpty else { return [] }
+        guard !shown.isEmpty else { return [] }
 
         let raw: [GalleryBand]
         switch axis {
@@ -78,7 +204,9 @@ final class GalleryViewModel {
 
         // Seule la bande dominante est annotée — au-delà, l'annotation cesse
         // d'être une information pour devenir du bruit.
-        guard let dominant = raw.max(by: { $0.count < $1.count }), raw.count > 1 else {
+        // Et seulement sur la galerie entière : parmi les seuls coups de cœur,
+        // « ta décennie » serait faux.
+        guard filters.isEmpty, let dominant = raw.max(by: { $0.count < $1.count }), raw.count > 1 else {
             return raw
         }
         return raw.map { band in
@@ -108,7 +236,7 @@ final class GalleryViewModel {
         var byDecade: [Int: [GalleryEntry]] = [:]
         var unknown: [GalleryEntry] = []
 
-        for entry in entries {
+        for entry in shown {
             if let year = releaseYear(of: entry) {
                 byDecade[year / 10 * 10, default: []].append(entry)
             } else {
@@ -136,11 +264,14 @@ final class GalleryViewModel {
     }
 
     private func bandsByGenre() -> [GalleryBand] {
+        // Un genre coché d'abord : sinon « Comédie » rangerait sous « Romance »
+        // la moitié de ce qu'elle a trouvé.
+        let chosen = filters.genres()
         var byGenre: [Int: [GalleryEntry]] = [:]
         var unknown: [GalleryEntry] = []
 
-        for entry in entries {
-            if let genreID = primaryGenreID(of: entry) {
+        for entry in shown {
+            if let genreID = entry.genreIds.first(where: { chosen.contains($0) }) ?? primaryGenreID(of: entry) {
                 byGenre[genreID, default: []].append(entry)
             } else {
                 unknown.append(entry)
@@ -175,7 +306,7 @@ final class GalleryViewModel {
         // Une date d'ajout absente (`distantPast`) n'est pas « janvier de l'an 1 ».
         var undated: [GalleryEntry] = []
 
-        for entry in entries {
+        for entry in shown {
             guard entry.addedAt.timeIntervalSince1970 > 0 else {
                 undated.append(entry)
                 continue
@@ -211,34 +342,17 @@ final class GalleryViewModel {
     }
 
     private func bandsByRating() -> [GalleryBand] {
-        let buckets: [(id: String, title: String, range: Range<Double>)] = [
-            ("rating-9", String(localized: "9 et plus", bundle: .app), 9 ..< 11),
-            ("rating-8", "8 – 9", 8 ..< 9),
-            ("rating-7", "7 – 8", 7 ..< 8),
-            ("rating-6", "6 – 7", 6 ..< 7),
-            ("rating-0", String(localized: "Moins de 6", bundle: .app), 0 ..< 6),
-        ]
-
-        var result = buckets.compactMap { bucket -> GalleryBand? in
-            let items = entries.filter { entry in
-                // 0 est l'absence de note de TMDB, pas une mauvaise note.
-                guard let rating = entry.voteAverage, rating > 0 else { return false }
-                return bucket.range.contains(rating)
+        let byBand = Dictionary(grouping: shown) { RatingBand(rating: $0.voteAverage) }
+        return RatingBand.allCases.compactMap { band in
+            byBand[band].map { items in
+                GalleryBand(
+                    id: "rating-\(band.rawValue)",
+                    title: band.title,
+                    subtitle: nil,
+                    entries: items.sorted { ($0.voteAverage ?? 0) > ($1.voteAverage ?? 0) }
+                )
             }
-            guard !items.isEmpty else { return nil }
-            return GalleryBand(
-                id: bucket.id,
-                title: bucket.title,
-                subtitle: nil,
-                entries: items.sorted { ($0.voteAverage ?? 0) > ($1.voteAverage ?? 0) }
-            )
         }
-
-        let unrated = entries.filter { ($0.voteAverage ?? 0) <= 0 }
-        if !unrated.isEmpty {
-            result.append(GalleryBand(id: "rating-none", title: String(localized: "Non noté", bundle: .app), subtitle: nil, entries: unrated))
-        }
-        return result
     }
 
     // MARK: - Signature

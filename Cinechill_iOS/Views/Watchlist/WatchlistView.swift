@@ -7,14 +7,14 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// La watchlist — « La Séance ».
+/// La watchlist : un film proposé pour ce soir, puis tout le reste en rangées
+/// d'affiches, à ranger et à filtrer comme on veut.
 ///
-/// Rien n'est trié par date d'ajout, parce que ce n'est pas la question qu'on
-/// se pose devant sa watchlist. Tout converge vers un seul choix : le temps
-/// qu'on a, ce qu'on peut lancer maintenant, et une proposition à trancher.
+/// Un toucher ouvre la fiche. Vu, garder et retirer passent par l'appui long,
+/// ou par la sélection pour plusieurs titres à la fois.
 struct WatchlistView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Les tailles d'accessibilité réorganisent les lignes plutôt que de les tronquer.
+    /// Les tailles d'accessibilité élargissent les affiches plutôt que de tronquer les titres.
     private var isLargeType: Bool { typeSize.isAccessibilitySize }
     @Environment(\.horizontalSizeClass) private var widthClass
     private var isWide: Bool { widthClass.isWide }
@@ -46,8 +46,22 @@ struct WatchlistView: View {
     /// Le numéro du presse-papiers dont on a déjà proposé, collé ou écarté
     /// le lien : le bandeau ne revient qu'au prochain lien copié.
     @State private var handledLinkStamp: Int?
-    /// Le film dont on veut voir la fiche, posé par un tap sur sa ligne.
+    /// Le film dont on veut voir la fiche, posé par un tap sur son affiche.
     @State private var opened: MediaItem?
+    /// Le groupe ouvert en grand.
+    @State private var openedGroup: String?
+    @State private var showSearch = false
+    @State private var sheet: LibrarySheet?
+    @State private var showBudget = false
+    @State private var showAdd = false
+    /// Ce qu'on a choisi derrière le « + » : ouvert une fois la feuille fermée.
+    @State private var addSource: WatchlistAddSheet.Source?
+    @State private var composerItem: MediaItem?
+    @State private var outcome: SuggestionOutcome?
+    @State private var confirmsRemoval = false
+    /// Les titres gardés d'un même geste : un seul mot pour tous.
+    @State private var renewalBatch: [String: Date] = [:]
+    @State private var renewedCount: Int?
 
     var body: some View {
         NavigationStack {
@@ -74,6 +88,10 @@ struct WatchlistView: View {
                 }
             }
             .overlay(alignment: .top) { renewalToast }
+            .overlay(alignment: .bottom) {
+                if let outcome { SuggestionOutcomeBanner(outcome: outcome) }
+            }
+            .overlay(alignment: .bottom) { selectionBar }
             .safeAreaInset(edge: .top) {
                 AppHeaderView(title: String(localized: "Watchlist", bundle: .app), onProfileTap: { showProfile = true })
             }
@@ -82,6 +100,13 @@ struct WatchlistView: View {
             .navigationDestination(item: $opened) { item in
                 ItemDetailView(item: item)
             }
+            .navigationDestination(item: $openedGroup) { id in
+                WatchlistGroupGrid(groupID: id, model: model, columns: gridColumns) { item, group, open in
+                    tile(item, in: group, width: nil, open: open)
+                }
+            }
+            .navigationDestination(isPresented: $showSearch) { SearchView() }
+            .librarySheets(model, sheet: $sheet)
             .fullScreenCover(isPresented: $showProfile) {
                 ProfileView(badgesModel: badgesModel)
                     .environmentObject(profileStore)
@@ -98,35 +123,67 @@ struct WatchlistView: View {
                     .environment(catalog)
             }
         }
-        .onAppear {
-            model.prepare(
-                entries: libraryStore.watchlistItems,
-                preferredPlatformIDs: libraryStore.preferredPlatformIDs,
-                platforms: catalog.platforms
-            )
+        .sheet(isPresented: $showBudget) {
+            LibraryChoiceSheet(title: String(localized: "Combien de temps ce soir ?", bundle: .app)) {
+                model.budgetOptions
+            }
         }
+        .sheet(isPresented: $showAdd, onDismiss: openAddSource) {
+            WatchlistAddSheet { addSource = $0 }
+        }
+        .sheet(item: $composerItem) { item in
+            SuggestionComposerSheet(item: item) { result in
+                guard !result.isSilent else { return }
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { outcome = result }
+            }
+            .environmentObject(socialStore)
+        }
+        .task(id: outcome) {
+            guard outcome != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation(.easeOut(duration: 0.25)) { outcome = nil }
+        }
+        .alert(removalQuestion, isPresented: $confirmsRemoval) {
+            Button(String(localized: "Retirer", bundle: .app), role: .destructive) { removeSelection() }
+            Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
+        }
+        .onAppear { prepareModel() }
         .task {
             await catalog.loadIfNeeded()
             await syncModel()
         }
         .onChange(of: libraryStore.watchlistItems) { _, _ in
             updateRule()
+            // Plus rien à cocher : la barre d'onglets revient.
+            if libraryStore.watchlistItems.isEmpty { model.stopSelecting() }
             Task { await syncModel() }
         }
         .onChange(of: isSelectedTab, initial: true) { _, isSelected in
             updateRule()
-            if isSelected { Task { await syncModel() } }
+            if isSelected {
+                Task { await syncModel() }
+            } else {
+                model.stopSelecting()
+            }
         }
-        .onChange(of: model.listRequest) { _, _ in opened = nil }
+        .onChange(of: model.listRequest) { _, _ in
+            opened = nil
+            openedGroup = nil
+            showSearch = false
+        }
         // Gardé depuis la fiche : elle le montre elle-même, et le mot passerait
         // derrière elle.
         .onChange(of: libraryStore.lastRenewal) { _, renewal in
-            if let renewal, opened != nil || !isSelectedTab {
+            if let renewal, opened != nil || !isSelectedTab || renewalBatch[renewal.entry.id] != nil {
                 libraryStore.acknowledgeRenewal(renewal.id)
             }
         }
+        .onChange(of: isRenewingBatch) { _, isRenewing in
+            if !isRenewing { finishRenewalBatch() }
+        }
         .onChange(of: libraryStore.preferredPlatformIDs) { _, _ in Task { await syncModel() } }
         .onChange(of: catalog.platforms) { _, _ in Task { await syncModel() } }
+        .onChange(of: catalog.genreNames) { _, _ in prepareModel() }
         .task { await checkPasteboard() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -149,17 +206,23 @@ struct WatchlistView: View {
     /// vienne la voir ou non.
     private func syncModel() async {
         guard isSelectedTab else {
-            model.prepare(
-                entries: libraryStore.watchlistItems,
-                preferredPlatformIDs: libraryStore.preferredPlatformIDs,
-                platforms: catalog.platforms
-            )
+            prepareModel()
             return
         }
         await model.update(
             entries: libraryStore.watchlistItems,
             preferredPlatformIDs: libraryStore.preferredPlatformIDs,
-            platforms: catalog.platforms
+            platforms: catalog.platforms,
+            genreNames: catalog.genreNames
+        )
+    }
+
+    private func prepareModel() {
+        model.prepare(
+            entries: libraryStore.watchlistItems,
+            preferredPlatformIDs: libraryStore.preferredPlatformIDs,
+            platforms: catalog.platforms,
+            genreNames: catalog.genreNames
         )
     }
 
@@ -192,7 +255,14 @@ struct WatchlistView: View {
     /// toujours là, et pour combien de temps.
     @ViewBuilder
     private var renewalToast: some View {
-        if let renewal = libraryStore.lastRenewal {
+        if let renewedCount {
+            let title = String(localized: "\(renewedCount) titres", bundle: .app)
+            let outcome = String(localized: "Encore \(WatchlistExpiry.lifetimeDays) jours", bundle: .app)
+            PlanToast(title: title, destination: outcome, isAcquired: false) { self.renewedCount = nil }
+                .padding(.horizontal, Metrics.margin)
+                .padding(.top, 10)
+                .task { AccessibilityNotification.Announcement("\(title). \(outcome)").post() }
+        } else if let renewal = libraryStore.lastRenewal, renewalBatch[renewal.entry.id] == nil {
             let outcome = renewal.alreadySeen
                 ? String(localized: "Vu, dans ta galerie", bundle: .app)
                 : renewal.entry.expiry()?.label ?? String(localized: "Dans ta watchlist", bundle: .app)
@@ -213,13 +283,20 @@ struct WatchlistView: View {
         }
     }
 
-    /// Garder n'est proposé qu'à un film qui part bientôt : à quatre-vingts
-    /// jours de la fin, l'action ne changerait rien.
-    private func rotorAction(for item: WatchlistItem) -> PlanRowAction? {
-        guard item.expiry(now: model.today)?.isSoon == true else { return nil }
-        return PlanRowAction(label: String(localized: "Garder 90 jours de plus", bundle: .app), tint: Ink.ink) {
-            libraryStore.renewWatchlistEntry(item.entry)
-        }
+    private var isRenewingBatch: Bool {
+        !renewalBatch.isEmpty
+            && libraryStore.watchlistItems.contains { renewalBatch[$0.id] != nil && libraryStore.isRenewing($0) }
+    }
+
+    /// On compte ce que le serveur a vraiment gardé : une écriture refusée
+    /// s'annonce déjà ailleurs.
+    private func finishRenewalBatch() {
+        let kept = libraryStore.watchlistItems.filter { entry in
+            guard let before = renewalBatch[entry.id], let after = entry.expiresAt else { return false }
+            return after > before
+        }.count
+        renewalBatch = [:]
+        if kept > 0 { renewedCount = kept }
     }
 
     // MARK: - Contenu
@@ -251,78 +328,93 @@ struct WatchlistView: View {
 
     private var list: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                budgetPicker
-                    .id(Self.topID)
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                // La recherche et la sélection portent sur la liste : ce qui la
+                // précède leur laisse la place.
+                if !model.isSearching, !model.isSelecting {
+                    lead
+                }
 
-                if let pick = model.tonight {
-                    TonightCardView(
-                        pick: pick,
-                        platformName: platformName(for: pick.item),
-                        onWatch: { watch(pick.item) },
-                        onReject: rejectTonightAction
+                Section {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        if model.groups.isEmpty, model.tonight == nil {
+                            LibraryNoMatch(isSearching: model.filters.isSearching) {
+                                model.clearFilters()
+                                model.stopSearching()
+                            }
+                        }
+                        ForEach(model.groups) { group in
+                            groupSection(group)
+                        }
+                        budgetFooter
+                    }
+                    .padding(.top, 6)
+                    .padding(.bottom, model.isSelecting ? LibrarySelectionBar.clearance + 24 : 24)
+                } header: {
+                    LibraryToolbar(
+                        model: model,
+                        sheet: $sheet,
+                        searchLabel: String(localized: "Chercher dans ta watchlist", bundle: .app),
+                        isLoading: model.isEnriching,
+                        onAdd: { showAdd = true }
                     )
-                    .padding(.horizontal, Metrics.margin)
-                    .padding(.bottom, 6)
-                    .transition(.opacity)
-                    .id(pick.item.id)
                 }
-
-                if showsRule {
-                    ruleNote
-                }
-
-                if libraryStore.preferredPlatformIDs.isEmpty {
-                    declarePlatformsBanner
-                }
-
-                if showsCopiedLink {
-                    copiedLinkBanner
-                        .padding(.horizontal, Metrics.margin)
-                        .padding(.bottom, 10)
-                        .transition(.opacity.combined(with: .offset(y: -6)))
-                }
-
-                videoLinkRow
-
-                ForEach(model.groups) { group in
-                    groupSection(group)
-                }
-
-                budgetFooter
             }
-            .padding(.bottom, 24)
+            .id(Self.topID)
             .foldsTabBar()
             .wideColumn(Wide.page)
         }
+        .scrollDismissesKeyboard(.immediately)
         // Ease-out : la liste répond à un appui sur une puce.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: model.budget)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: model.axis)
     }
 
-    private var budgetPicker: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 9) {
-                Text("Combien de temps ce soir ?", bundle: .app)
-                    .planLabel()
-                    .foregroundStyle(Ink.ink2)
-
-                if model.isEnriching {
-                    CinechillSpinner(size: 14)
-                }
+    @ViewBuilder
+    private var lead: some View {
+        if let pick = model.tonight {
+            TonightCardView(
+                pick: pick,
+                platformName: platformName(for: pick.item),
+                budget: model.budget,
+                onBudget: { showBudget = true },
+                onOpen: { opened = pick.item.entry.mediaItem },
+                onWatch: { watch(pick.item) { opened = $0 } },
+                onReject: rejectTonightAction
+            ) {
+                actions(for: pick.item) { opened = $0 }
             }
-
-            HStack(spacing: 7) {
-                ForEach(TimeBudget.allCases) { budget in
-                    PlanChip(title: budget.label, isOn: model.budget == budget) {
-                        model.budget = budget
-                    }
-                }
-                Spacer(minLength: 0)
-            }
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 8)
+            .padding(.bottom, 6)
+            .transition(.opacity)
+            .id(pick.item.id)
         }
-        .padding(.horizontal, Metrics.margin)
-        .padding(.top, 18)
-        .padding(.bottom, 16)
+
+        if showsRule {
+            ruleNote
+        }
+
+        if libraryStore.preferredPlatformIDs.isEmpty {
+            declarePlatformsBanner
+        }
+
+        if showsCopiedLink {
+            copiedLinkBanner
+                .padding(.horizontal, Metrics.margin)
+                .padding(.vertical, 10)
+                .transition(.opacity.combined(with: .offset(y: -6)))
+        }
+    }
+
+    private func openAddSource() {
+        guard let source = addSource else { return }
+        addSource = nil
+        switch source {
+        case .search: showSearch = true
+        case .discover: selectedTab = 2
+        case .tiktok: videoLink = VideoLinkRequest(pastedText: nil)
+        }
     }
 
     /// Sans plateforme déclarée, « Disponible chez vous » ne peut rien vouloir
@@ -365,254 +457,79 @@ struct WatchlistView: View {
         .padding(.top, 8)
     }
 
+    // MARK: - Rangées
+
+    private var posterWidth: CGFloat {
+        isWide ? Wide.rail : isLargeType ? 148 : 104
+    }
+
+    private var gridColumns: [GridItem] {
+        GridItem.posters(widthClass, count: isLargeType ? 2 : 3, alignment: .top)
+    }
+
     private func groupSection(_ group: WatchlistGroup) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            groupHeader(group)
-
-            // Une ligne garde la largeur où elle se lit d'un coup d'œil : sur
-            // iPad, elles se rangent sur deux colonnes.
-            if isWide {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 0, alignment: .top)], spacing: 6) {
-                    rows(of: group)
-                }
-            } else {
-                rows(of: group)
-            }
-        }
-    }
-
-    private func rows(of group: WatchlistGroup) -> some View {
-        ForEach(group.items) { item in
-            // Vers la gauche on l'a vu, vers la droite on n'en veut plus.
-            let isEditing = (group.kind == .dormant && model.isTriaging)
-                || (group.kind == .leaving && model.isKeeping)
-
-            PlanSwipeRow(
-                trailing: trailingAction(for: item),
-                leading: PlanRowAction(
-                    label: String(localized: "Retirer", bundle: .app),
-                    tint: Ink.warn,
-                    isFilled: false
-                ) {
-                    libraryStore.removeFromWatchlist(item.entry.mediaItem)
-                },
-                // La fiche s'ouvre au tap seul. Un `NavigationLink` est un
-                // bouton : il s'armait au contact et partait même quand le
-                // doigt avait amorcé un glissement, si bien qu'un film
-                // qu'on hésitait à trier ouvrait sa fiche.
-                onTap: { opened = item.entry.mediaItem },
-                // Pendant le tri, la croix de retrait ou « + 90 jours »
-                // prend la main : la surcouche du glissement les
-                // recouvrirait.
-                isEnabled: !isEditing,
-                rotorAction: rotorAction(for: item)
-            ) {
-                row(item, in: group.kind)
-            }
-        }
-    }
-
-    /// « ILS PARTENT BIENTÔT », et à droite un compte, ou le lien qui ouvre les
-    /// boutons du groupe. Les boutons n'apparaissent qu'à la demande : la ligne
-    /// reste une ligne tant qu'on ne trie pas.
-    private func groupHeader(_ group: WatchlistGroup) -> some View {
-        // Le texte agrandi ne laisse pas la place d'un lien à côté du titre ;
-        // celle d'un chiffre, si.
-        let stacks = isLargeType && (group.kind == .leaving || group.kind == .dormant)
-        let layout = stacks
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            Text(group.title)
-                .planLabel()
-                .foregroundStyle(headerTint(for: group.kind))
-                .accessibilityAddTraits(.isHeader)
-
-            if !stacks { Spacer(minLength: 0) }
-
-            switch group.kind {
-            case .leaving:
-                headerLink(model.isKeeping
-                           ? String(localized: "Terminé", bundle: .app)
-                           : String(localized: "Garder plus longtemps", bundle: .app)) {
-                    model.isKeeping.toggle()
-                }
-            case .dormant:
-                headerLink(model.isTriaging
-                           ? String(localized: "Terminé", bundle: .app)
-                           : String(localized: "Faire le tri", bundle: .app)) {
-                    model.isTriaging.toggle()
-                }
-            default:
-                Text(verbatim: "\(group.items.count)")
-                    .planLabel()
-                    .monospacedDigit()
-                    .foregroundStyle(Ink.ink2)
-            }
-        }
-        .padding(.horizontal, Metrics.margin)
-        .padding(.top, 18)
-        .padding(.bottom, 8)
-    }
-
-    private func headerLink(_ title: String, action: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(Metrics.unfold) { action() }
-        } label: {
-            Text(title)
-                .planFont(12)
-                .foregroundStyle(Ink.ink2)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
-                }
-                // 44 pt de cible : le lien ne mesure que 15 pt de haut.
-                .contentShape(Rectangle().inset(by: -15))
-        }
-        .buttonStyle(PressableScaleStyle(scale: 0.96))
-    }
-
-    /// La lumière signale ce qui vient d'un ami, l'écart ce qui part bientôt ou
-    /// dort depuis trop longtemps. Ce sont les deux seules teintes du système :
-    /// l'orange d'iOS a laissé la place.
-    private func headerTint(for kind: WatchlistGroup.Kind) -> Color {
-        switch kind {
-        case .recommended: Ink.light
-        case .leaving, .dormant: Ink.warn
-        default: Ink.ink3
-        }
-    }
-
-    /// Deux lignes de texte et un filet : le titre et sa durée, puis le temps
-    /// qu'il reste suivi de ce qu'on sait du film. Le délai vient en premier,
-    /// toujours à la même place, et garde ses mots ; c'est la suite qui se
-    /// coupe quand la place manque.
-    private func row(_ item: WatchlistItem, in kind: WatchlistGroup.Kind) -> some View {
-        let expiry = item.expiry(now: model.today)
-        let showsKeep = kind == .leaving && model.isKeeping
-
-        return HStack(spacing: 11) {
-            // Sur une ligne de 30 pt, un visage se lit plus vite qu'une
-            // vignette d'affiche : l'avatar prend sa place quand le film vient
-            // de quelqu'un.
-            if item.entry.isRecommended {
-                HallAvatarStack(recommenders: item.entry.recommendedBy, size: isWide ? 44 : 30)
-            } else {
-                PosterTile(
-                    posterPath: item.entry.posterPath,
-                    title: item.entry.title,
-                    width: isWide ? 44 : 30
+        VStack(alignment: .leading, spacing: 4) {
+            Button { openedGroup = group.id } label: {
+                LibraryShelfHeader(
+                    title: group.title,
+                    count: group.items.count,
+                    tint: group.kind == .leaving ? Ink.warn : Ink.ink,
+                    opens: !model.isSelecting
                 )
             }
+            .buttonStyle(.plain)
+            // Pendant une sélection, on reste sur la page où l'on coche.
+            .allowsHitTesting(!model.isSelecting)
+            .accessibilityHint(String(localized: "Tout voir", bundle: .app))
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 11) {
-                    // Aux tailles d'accessibilité, le titre prend la place
-                    // qu'il lui faut : sur une ligne, il ne restait que
-                    // quelques lettres.
-                    Text(item.entry.title)
-                        .planFont(13.5)
-                        .foregroundStyle(Ink.ink)
-                        .lineLimit(isLargeType ? 3 : 1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    // La durée passe sous le titre quand le texte est très
-                    // grand : à droite, elle lui volait la moitié de la ligne.
-                    // Elle s'efface aussi devant « + 90 jours ».
-                    if !isLargeType, !showsKeep, !isWriting(item), let runtime = item.runtimeText {
-                        runtimeLabel(runtime)
-                    }
-                }
-
-                detailLine(for: item, expiry: expiry)
-
-                if isLargeType, !isWriting(item), let runtime = item.runtimeText {
-                    runtimeLabel(runtime)
-                }
-
-                if let expiry {
-                    PlanProgressRule(
-                        fraction: expiry.fraction,
-                        showsMarker: false,
-                        tint: expiry.isSoon ? Ink.warn : Ink.ink2
-                    )
-                    .padding(.top, 1)
-                }
-
-                if isLargeType, showsKeep {
-                    keepChip(for: item)
+            LibraryShelf(isGrid: model.isGrid, columns: gridColumns, spacing: 10) {
+                ForEach(group.items) { item in
+                    tile(item, in: group, width: model.isGrid ? nil : posterWidth) { opened = $0 }
                 }
             }
+        }
+    }
 
-            // Ce qu'on vient d'écrire n'est montré qu'une fois confirmé : d'ici
-            // là, l'attente se lit au bout de la ligne.
-            if isWriting(item) {
-                CinechillSpinner(size: 12)
-            }
-
-            if showsKeep, !isLargeType {
-                keepChip(for: item)
+    private func tile(
+        _ item: WatchlistItem, in group: WatchlistGroup, width: CGFloat?, open: @escaping (MediaItem) -> Void
+    ) -> some View {
+        let expiry = item.expiry(now: model.today)
+        let preferred = preferredPlatform(for: item)
+        return Button {
+            if model.isSelecting {
+                model.toggleSelection([item.id])
             } else {
-                platformBadge(for: item)
+                open(item.entry.mediaItem)
             }
-
-            if kind == .dormant, model.isTriaging {
-                Button {
-                    Haptics.impact(.light)
-                    libraryStore.removeFromWatchlist(item.entry.mediaItem)
-                } label: {
-                    WatchlistRemoveGlyph()
-                        .stroke(style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                        .foregroundStyle(Ink.warn)
-                        .frame(width: 12, height: 12)
-                        .frame(width: 30, height: 30)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableScaleStyle(scale: 0.9))
-                .transition(.opacity)
-                .accessibilityLabel(String(localized: "Retirer \(item.entry.title) de la watchlist", bundle: .app))
-            }
+        } label: {
+            WatchlistTile(
+                item: item,
+                expiry: expiry,
+                line: line(for: item, expiry: expiry, in: group.kind),
+                platform: preferred ?? item.providerIDs.lazy.compactMap { catalog.platform(forProvider: $0) }.first,
+                isLaunchable: preferred != nil || libraryStore.preferredPlatformIDs.isEmpty,
+                width: width,
+                isWriting: isWriting(item),
+                isSelected: model.isSelecting ? model.selection.contains(item.id) : nil
+            )
         }
-        .padding(.horizontal, Metrics.margin)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
+        .buttonStyle(PressableScaleStyle(scale: 0.96))
+        .accessibilityAddTraits(model.isSelecting && model.selection.contains(item.id) ? .isSelected : [])
+        .contextMenu { if !model.isSelecting { actions(for: item, open: open) } }
+        .accessibilityActions { if !model.isSelecting { actions(for: item, open: open) } }
     }
 
-    private func runtimeLabel(_ runtime: String) -> some View {
-        Text(runtime)
-            .planFont(10.5)
-            .monospacedDigit()
-            .foregroundStyle(Ink.ink2)
-            .fixedSize()
-    }
-
-    /// « Plus que 9 jours · Par Léa ». Pour une saison, la suite dit quoi
-    /// lancer : c'est plus utile que la provenance, que l'avatar porte déjà.
-    @ViewBuilder
-    private func detailLine(for item: WatchlistItem, expiry: WatchlistExpiry?) -> some View {
-        let line = seasonLine(for: item) ?? rewatchLine(for: item) ?? item.entry.recommendedByText ?? item.entry.socialSourceText
-        let layout = isLargeType
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(spacing: 0))
-
-        if expiry != nil || line != nil {
-            layout {
-                if let expiry {
-                    Text(expiry.label)
-                        .foregroundStyle(expiry.isSoon ? Ink.warn : Ink.ink2)
-                        .lineLimit(isLargeType ? 2 : 1)
-                        .layoutPriority(1)
-                }
-                if let line {
-                    Text(verbatim: expiry != nil && !isLargeType ? " · \(line)" : line)
-                        .foregroundStyle(Ink.ink2)
-                        .lineLimit(isLargeType ? 2 : 1)
-                        // Coupé au milieu : un nom long mangeait « et 1 autre ».
-                        .truncationMode(.middle)
-                }
-            }
-            .planFont(10.5)
-            .monospacedDigit()
-        }
+    /// Une seule information sous le titre, la plus utile : le délai quand il
+    /// presse, l'épisode d'une saison, puis d'où vient le film, puis sa durée.
+    private func line(
+        for item: WatchlistItem, expiry: WatchlistExpiry?, in kind: WatchlistGroup.Kind?
+    ) -> String? {
+        if let expiry, expiry.isSoon { return expiry.label }
+        if let episode = episodeLine(for: item) { return episode }
+        if kind == .recommended, let who = item.entry.recommendedByText { return who }
+        if kind == .social, let source = item.entry.socialSourceText { return source }
+        if let seen = rewatchLine(for: item) { return seen }
+        return item.runtimeText ?? item.entry.releaseDate.map { String($0.prefix(4)) }
     }
 
     /// Un film déjà vu se reconnaît dans la liste : « Déjà vu 2 fois ».
@@ -624,96 +541,150 @@ struct WatchlistView: View {
             : String(localized: "Déjà vu", bundle: .app)
     }
 
-    private func keepChip(for item: WatchlistItem) -> some View {
-        PlanChip(title: String(localized: "+ 90 jours", bundle: .app), isOn: false) {
-            libraryStore.renewWatchlistEntry(item.entry)
-        }
-        .fixedSize()
-        .disabled(isWriting(item))
-        .opacity(isWriting(item) ? 0.5 : 1)
-        .transition(.opacity)
-        .accessibilityLabel(String(localized: "Garder \(item.entry.title) 90 jours de plus", bundle: .app))
-    }
-
-    // MARK: - Les saisons
-
-    /// « Saison 2 · épisode 5 sur 10 ». Écrit, jamais mesuré : une jauge se
-    /// lirait comme un état, et la saison n'en a qu'un — à voir.
-    private func seasonLine(for item: WatchlistItem) -> String? {
-        guard let facts = item.entry.seasonFacts else { return nil }
-        let season = facts.season
+    /// « Épisode 5 sur 10 ». La saison, elle, est écrite sur l'affiche.
+    private func episodeLine(for item: WatchlistItem) -> String? {
+        guard item.entry.isSeason else { return nil }
         let episode = item.entry.episodeToPlay
         if item.isAwaitingEpisode {
             if let date = item.nextAirDate, let day = TVDate.shortDay(date) {
-                return String(localized: "Saison \(season) · épisode \(episode) le \(day)", bundle: .app)
+                return String(localized: "Épisode \(episode) le \(day)", bundle: .app)
             }
-            return String(localized: "Saison \(season) · épisode \(episode) à venir", bundle: .app)
+            return String(localized: "Épisode \(episode) à venir", bundle: .app)
         }
-        if item.entry.nextEpisode != nil, let total = facts.episodes, total > 0 {
-            return String(localized: "Saison \(season) · épisode \(episode) sur \(total)", bundle: .app)
+        if item.entry.nextEpisode != nil, let total = item.episodes {
+            return String(localized: "Épisode \(episode) sur \(total)", bundle: .app)
         }
-        if let total = facts.episodes, total > 0 {
-            return String(localized: "Saison \(season) · \(total) épisodes", bundle: .app)
+        return item.episodes.map { String(localized: "\($0) épisodes", bundle: .app) }
+    }
+
+    /// Les actions d'un titre : dans le menu de l'appui long, et dans le rotor
+    /// de VoiceOver.
+    @ViewBuilder
+    private func actions(for item: WatchlistItem, open: @escaping (MediaItem) -> Void) -> some View {
+        let isBusy = isWriting(item)
+        // Personne n'a vu un épisode qui n'est pas sorti.
+        if !item.isAwaitingEpisode {
+            Button { watch(item, open: open) } label: {
+                Label(String(localized: "Je le regarde", bundle: .app), systemImage: "play")
+            }
+            .disabled(isBusy)
+
+            Button { markSeen(item) } label: {
+                Label(seenLabel(for: item), systemImage: "checkmark")
+            }
+            .disabled(isBusy)
         }
-        return String(localized: "Saison \(season)", bundle: .app)
+
+        if let expiry = item.expiry(now: model.today), expiry.daysLeft < WatchlistExpiry.lifetimeDays {
+            Button { libraryStore.renewWatchlistEntry(item.entry) } label: {
+                Label(String(localized: "Garder 90 jours de plus", bundle: .app), systemImage: "clock")
+            }
+            .disabled(isBusy)
+        }
+
+        if !item.entry.isSeason {
+            Button { composerItem = item.entry.mediaItem } label: {
+                Label(String(localized: "Recommander", bundle: .app), systemImage: "paperplane")
+            }
+        }
+
+        Button(role: .destructive) {
+            libraryStore.removeFromWatchlist(item.entry.mediaItem)
+        } label: {
+            Label(String(localized: "Retirer de ma watchlist", bundle: .app), systemImage: "xmark")
+        }
+        .disabled(isBusy)
+    }
+
+    /// Le libellé dit toujours ce qui va être écrit : le dernier épisode range
+    /// la saison en galerie, les autres font avancer d'un.
+    private func seenLabel(for item: WatchlistItem) -> String {
+        guard item.entry.isSeason else {
+            return item.entry.isRewatch
+                ? String(localized: "Revu", bundle: .app)
+                : String(localized: "Vu", bundle: .app)
+        }
+        return item.isOnLastEpisode == false
+            ? String(localized: "Épisode \(item.entry.episodeToPlay) vu", bundle: .app)
+            : String(localized: "Saison vue", bundle: .app)
+    }
+
+    private func markSeen(_ item: WatchlistItem) {
+        if item.isOnLastEpisode == false {
+            libraryStore.setNextEpisode(item.entry, to: item.entry.episodeToPlay + 1)
+        } else {
+            libraryStore.addToGallery(item.entry.mediaItem)
+        }
+    }
+
+    // MARK: - Sélection
+
+    private var selectedItems: [WatchlistItem] {
+        model.items.filter { model.selection.contains($0.id) && !isWriting($0) }
+    }
+
+    @ViewBuilder
+    private var selectionBar: some View {
+        if model.isSelecting {
+            let selected = selectedItems
+            LibrarySelectionBar(
+                count: model.selection.count,
+                actions: [
+                    LibrarySelectionAction(
+                        title: String(localized: "Vu", bundle: .app), icon: "checkmark",
+                        isEnabled: selected.contains { !$0.isAwaitingEpisode },
+                        run: { markSelectionSeen() }
+                    ),
+                    LibrarySelectionAction(
+                        title: String(localized: "+ 90 jours", bundle: .app), icon: "clock",
+                        isEnabled: selected.contains { $0.expiry(now: model.today) != nil },
+                        run: { renewSelection() }
+                    ),
+                    LibrarySelectionAction(
+                        title: String(localized: "Retirer", bundle: .app), icon: "xmark", isDestructive: true,
+                        isEnabled: !selected.isEmpty,
+                        run: { confirmsRemoval = true }
+                    ),
+                ],
+                onDone: { model.stopSelecting() }
+            )
+        }
+    }
+
+    /// Une saison cochée est vue en entier : on a dit « vu » de la saison, pas
+    /// de son prochain épisode. Celle qui attend un épisode reste.
+    private func markSelectionSeen() {
+        for item in selectedItems where !item.isAwaitingEpisode {
+            libraryStore.addToGallery(item.entry.mediaItem)
+        }
+        model.stopSelecting()
+    }
+
+    private func renewSelection() {
+        let kept = selectedItems.filter { $0.expiry(now: model.today) != nil }
+        if kept.count > 1 {
+            renewalBatch = Dictionary(
+                kept.compactMap { item in item.entry.expiresAt.map { (item.id, $0) } },
+                uniquingKeysWith: { first, _ in first }
+            )
+        }
+        for item in kept { libraryStore.renewWatchlistEntry(item.entry) }
+        model.stopSelecting()
+    }
+
+    private var removalQuestion: String {
+        String(localized: "Retirer \(selectedItems.count) titres de ta watchlist ?", bundle: .app)
+    }
+
+    private func removeSelection() {
+        for item in selectedItems { libraryStore.removeFromWatchlist(item.entry.mediaItem) }
+        model.stopSelecting()
     }
 
     private func isWriting(_ item: WatchlistItem) -> Bool {
         libraryStore.pendingNextEpisode(for: item.entry) != nil
             || libraryStore.pendingStatus(for: item.entry.mediaItem) != nil
             || libraryStore.isRenewing(item.entry)
-    }
-
-    /// Vers la droite : « vu » pour un film, un épisode de plus pour une
-    /// saison — et « saison vue » sur le dernier, parce que le même geste la
-    /// range alors en galerie. Le libellé dit toujours ce qui va être écrit.
-    private func trailingAction(for item: WatchlistItem) -> PlanRowAction? {
-        // Personne n'a vu un épisode qui n'est pas sorti : la ligne ne glisse
-        // que vers la gauche, pour la retirer.
-        guard !item.isAwaitingEpisode else { return nil }
-        guard item.entry.isSeason else {
-            return PlanRowAction(label: item.entry.isRewatch
-                ? String(localized: "Revu", bundle: .app)
-                : String(localized: "Vu", bundle: .app), tint: Ink.ink) {
-                libraryStore.addToGallery(item.entry.mediaItem)
-            }
-        }
-        // Nombre d'épisodes inconnu : le glissement range la saison et le dit.
-        if item.isOnLastEpisode != false {
-            return PlanRowAction(label: String(localized: "Saison vue", bundle: .app), tint: Ink.paper) {
-                libraryStore.addToGallery(item.entry.mediaItem)
-            }
-        }
-        return PlanRowAction(label: String(localized: "+ 1 ép.", bundle: .app), tint: Ink.ink) {
-            libraryStore.setNextEpisode(item.entry, to: item.entry.episodeToPlay + 1)
-        }
-    }
-
-    @ViewBuilder
-    private func platformBadge(for item: WatchlistItem) -> some View {
-        if let platform = preferredPlatform(for: item) {
-            PlatformBadge(platform: platform)
-        } else if libraryStore.preferredPlatformIDs.isEmpty {
-            // Sans plateforme déclarée, « hors de tes plateformes » serait faux
-            // sur chaque ligne : la place reste tenue, vide.
-            Color.clear
-                .frame(width: 20, height: 20)
-                .accessibilityHidden(true)
-        } else if item.providerIDs.isEmpty {
-            Text(verbatim: "—")
-                .planFont(11)
-                .foregroundStyle(Ink.ink2)
-                .frame(width: 20, height: 20)
-                // VoiceOver lisait « tiret ».
-                .accessibilityLabel(String(localized: "Sur aucune plateforme", bundle: .app))
-        } else {
-            // Disponible, mais pas chez vous : le point creux du vocabulaire
-            // commun, plutôt qu'un symbole de téléchargement qui ne veut rien
-            // dire ici.
-            PlanLightOutline(tint: Ink.ink3)
-                .frame(width: 20, height: 20)
-                .accessibilityLabel(String(localized: "Hors de tes plateformes", bundle: .app))
-        }
     }
 
     @ViewBuilder
@@ -744,7 +715,7 @@ struct WatchlistView: View {
     /// pensé. Sans notifications possibles (refusées dans iOS, ou « Après un
     /// film » coupé), personne ne poserait la question : le film part alors en
     /// galerie tout de suite, comme avant.
-    private func watch(_ item: WatchlistItem) {
+    private func watch(_ item: WatchlistItem, open: @escaping (MediaItem) -> Void) {
         Haptics.success()
         if item.entry.isSeason {
             // Sans nombre d'épisodes connu, on avance d'un épisode : un bouton
@@ -761,7 +732,7 @@ struct WatchlistView: View {
                 // Aucune plateforme connue, ou aucune qu'on sache ouvrir : rien
                 // ne se passait à l'écran. La fiche dit où le trouver.
                 if !openPlatform(for: item) {
-                    opened = item.entry.mediaItem
+                    open(item.entry.mediaItem)
                 }
             } else {
                 libraryStore.addToGallery(item.entry.mediaItem)
@@ -814,36 +785,6 @@ struct WatchlistView: View {
             secondaryTitle: String(localized: "Ajouter depuis TikTok", bundle: .app),
             secondaryAction: { videoLink = VideoLinkRequest(pastedText: nil) }
         )
-    }
-
-    /// L'entrée du lien collé : une ligne entre deux filets, comme
-    /// l'invitation à déclarer ses plateformes. Ni carte ni bouton plein,
-    /// parce qu'elle reste là à chaque visite de la liste.
-    private var videoLinkRow: some View {
-        Button {
-            videoLink = VideoLinkRequest(pastedText: nil)
-        } label: {
-            HStack(spacing: 11) {
-                Image(systemName: "link")
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(Ink.ink2)
-                    .frame(width: 16)
-                    .accessibilityHidden(true)
-
-                Text("Ajouter depuis TikTok", bundle: .app)
-                    .planFont(13)
-                    .foregroundStyle(Ink.ink)
-
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: Metrics.control)
-            .contentShape(Rectangle())
-            .overlay(alignment: .bottom) { PlanEdge() }
-        }
-        .buttonStyle(PressableScaleStyle())
-        .padding(.horizontal, Metrics.margin)
-        .padding(.bottom, 4)
-        .accessibilityHint(String(localized: "Colle le lien d'une vidéo pour trouver le film dont elle parle.", bundle: .app))
     }
 
     // MARK: - Lien copié
@@ -929,39 +870,5 @@ struct WatchlistView: View {
         return Array(Set(paths)).shuffled().prefix(36).compactMap {
             URL(string: "https://image.tmdb.org/t/p/w92\($0)")
         }
-    }
-}
-
-/// La croix de retrait, dans l'écriture de la famille.
-private struct WatchlistRemoveGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        return path
-    }
-}
-
-/// Le logo de la plateforme, ou ses initiales si TMDB n'en fournit pas.
-private struct PlatformBadge: View {
-    let platform: StreamingPlatform
-
-    var body: some View {
-        Group {
-            if let url = platform.logoURL {
-                PosterImageView(url: url)
-            } else {
-                Text(platform.shortLabel)
-                    .planFont(8, weight: .semibold)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(.tertiarySystemFill))
-            }
-        }
-        .frame(width: 20, height: 20)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
-        .accessibilityLabel(String(localized: "Disponible sur \(platform.name)", bundle: .app))
     }
 }

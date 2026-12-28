@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// C'est la pièce qui empêche la watchlist de pourrir. Une liste ne demande
 /// jamais rien ; cette carte, si — et « Je le regarde » la fait se vider.
-struct TonightCardView: View {
+struct TonightCardView<Menu: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var widthClass
     private var isWide: Bool { widthClass.isWide }
@@ -17,41 +17,40 @@ struct TonightCardView: View {
     private var isLargeType: Bool { typeSize.isAccessibilitySize }
     let pick: TonightPick
     let platformName: String?
+    let budget: TimeBudget
+    let onBudget: () -> Void
+    let onOpen: () -> Void
     let onWatch: () -> Void
     /// `nil` quand il n'y a rien d'autre à proposer : le bouton disparaît
     /// plutôt que de vibrer sans rien changer.
     let onReject: (() -> Void)?
+    /// Les actions de l'appui long, les mêmes que sur les autres affiches.
+    @ViewBuilder let menu: Menu
 
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(spacing: 0) {
-            PlanEdge(tint: Ink.ruleSet)
+            header
 
-            HStack(alignment: .top, spacing: isWide ? 22 : 14) {
-                PosterTile(
-                    posterPath: pick.item.entry.posterPath,
-                    title: pick.item.entry.title,
-                    width: isWide ? 116 : 64
-                )
+            HStack(alignment: .top, spacing: isWide ? 22 : 16) {
+                Button(action: onOpen) {
+                    PosterTile(
+                        posterPath: pick.item.entry.posterPath,
+                        title: pick.item.entry.title,
+                        width: isWide ? 140 : isLargeType ? 76 : 104
+                    )
+                }
+                .buttonStyle(PressableScaleStyle(scale: 0.96))
+                .contextMenu { menu }
+                .accessibilityActions { menu }
 
                 VStack(alignment: .leading, spacing: 5) {
-                    // La lumière, pas l'indigo : c'est la seule proposition que
-                    // l'app te fasse d'elle-même, donc son accent. Le point
-                    // seul la porte : l'accent ne s'écrit jamais en texte.
-                    HStack(spacing: 8) {
-                        PlanLight()
-                        Text("Ce soir", bundle: .app)
-                            .planLabel()
-                            .foregroundStyle(Ink.ink2)
-                    }
-
                     Text(pick.item.entry.title)
-                        .planTitle(isWide ? 26 : 20)
+                        .planTitle(isWide ? 26 : 22)
                         .foregroundStyle(Ink.ink)
-                        .lineLimit(2)
+                        .lineLimit(3)
                         .minimumScaleFactor(0.8)
-                        .padding(.top, 3)
 
                     Text(facts)
                         .planFont(11.5)
@@ -79,7 +78,8 @@ struct TonightCardView: View {
 
                 Spacer(minLength: 0)
             }
-            .padding(.vertical, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 16)
 
             actions
                 .frame(maxWidth: isWide ? Wide.actions : nil)
@@ -93,10 +93,61 @@ struct TonightCardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, 12)
             }
-
-            PlanEdge()
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// « Ce soir » à gauche, le temps qu'on a à droite : la seule question que
+    /// la carte pose, à côté de sa réponse.
+    private var header: some View {
+        // Côte à côte tant que ça tient, l'un sous l'autre avec un texte agrandi.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                tonightMark
+                Spacer(minLength: 0)
+                budgetLink
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                tonightMark
+                budgetLink
+            }
+        }
+    }
+
+    /// La lumière, pas l'indigo : c'est la seule proposition que l'app te fasse
+    /// d'elle-même, donc son accent. Le point seul la porte : l'accent ne
+    /// s'écrit jamais en texte.
+    private var tonightMark: some View {
+        HStack(spacing: 8) {
+            PlanLight()
+            Text("Ce soir", bundle: .app)
+                .planLabel()
+                .foregroundStyle(Ink.ink2)
+                .fixedSize()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var budgetLink: some View {
+        Button(action: onBudget) {
+            HStack(spacing: 6) {
+                Text(budget == .any
+                     ? String(localized: "J'ai le temps", bundle: .app)
+                     : String(localized: "J'ai \(budget.label)", bundle: .app))
+                    .planFont(13, weight: budget == .any ? .regular : .semibold)
+                    .monospacedDigit()
+                    .fixedSize()
+                Image(systemName: "chevron.down")
+                    .planFont(9, weight: .semibold)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(budget == .any ? Ink.ink2 : Ink.ink)
+            .frame(minHeight: Metrics.control)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle())
+        .accessibilityHint(String(localized: "Combien de temps ce soir ?", bundle: .app))
     }
 
     /// Pour une saison, l'épisode à lancer passe devant tout le reste : c'est

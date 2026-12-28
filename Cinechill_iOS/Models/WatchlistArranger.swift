@@ -26,19 +26,36 @@ struct WatchlistArranger {
     let budget: TimeBudget
     let preferredProviderIDs: Set<Int>
     let platformNames: [Int: String]
+    var genreNames: [Int: String] = [:]
+    var axis: WatchlistAxis = .priority
+    /// Les genres cochés : un film s'y range d'abord, avant son genre principal.
+    var chosenGenres: Set<Int> = []
     let now: Date
     var calendar: Calendar = .current
 
-    func arrange(_ items: [WatchlistItem], rejected: Set<String> = []) -> Arrangement {
+    /// - Parameter promotesTonight: faux pendant une recherche ou un tri : il
+    ///   n'y a pas de carte, et son film doit se retrouver dans la liste.
+    func arrange(
+        _ items: [WatchlistItem], rejected: Set<String> = [], promotesTonight: Bool = true
+    ) -> Arrangement {
         let withinBudget = items.filter(fitsBudget)
         var result = Arrangement()
         result.hiddenByBudget = items.count - withinBudget.count
 
-        pickTonight(from: withinBudget, rejected: rejected, into: &result)
+        if promotesTonight {
+            pickTonight(from: withinBudget, rejected: rejected, into: &result)
+        }
         // La carte du soir est la ligne promue de son film : elle ne se
         // répète pas plus bas dans les groupes.
         let tonightID = result.tonight?.item.id
-        result.groups = groups(for: withinBudget.filter { $0.id != tonightID })
+        let listed = withinBudget.filter { $0.id != tonightID }
+        result.groups = switch axis {
+        case .priority: groups(for: listed)
+        case .platform: byPlatform(listed)
+        case .genre: byGenre(listed)
+        case .length: byLength(listed)
+        case .rating: byRating(listed)
+        }
         return result
     }
 
@@ -98,6 +115,80 @@ struct WatchlistArranger {
             // Les plus anciens d'abord : ce sont eux qu'il faut trancher.
             WatchlistGroup(kind: .dormant, items: dormant.sorted { $0.entry.addedAt < $1.entry.addedAt }),
         ].filter { !$0.items.isEmpty }
+    }
+
+    // MARK: - Les autres rangements
+
+    /// Un film une seule fois : chez toi d'abord, sinon sur la première
+    /// plateforme connue.
+    private func byPlatform(_ listed: [WatchlistItem]) -> [WatchlistGroup] {
+        let byID = Dictionary(grouping: listed) { item -> Int? in
+            item.providerIDs.first { preferredProviderIDs.contains($0) && platformNames[$0] != nil }
+                ?? item.providerIDs.first { platformNames[$0] != nil }
+        }
+        let known = byID
+            .compactMap { id, items in id.map { (id: $0, items: items) } }
+            .sorted { lhs, rhs in
+                let mine = (preferredProviderIDs.contains(lhs.id), preferredProviderIDs.contains(rhs.id))
+                if mine.0 != mine.1 { return mine.0 }
+                if lhs.items.count != rhs.items.count { return lhs.items.count > rhs.items.count }
+                return (platformNames[lhs.id] ?? "") < (platformNames[rhs.id] ?? "")
+            }
+            .map { WatchlistGroup(
+                id: "platform-\($0.id)", title: platformNames[$0.id] ?? "", items: $0.items.sorted(by: newestFirst)
+            ) }
+        let unnamed = byID[nil] ?? []
+        let other = WatchlistGroup(
+            id: "platform-other", title: String(localized: "Sur d'autres plateformes", bundle: .app),
+            items: unnamed.filter { !$0.providerIDs.isEmpty }.sorted(by: newestFirst)
+        )
+        let nowhere = WatchlistGroup(
+            id: "platform-none", title: String(localized: "Sur aucune plateforme", bundle: .app),
+            items: unnamed.filter(\.providerIDs.isEmpty).sorted(by: newestFirst)
+        )
+        return known + [other, nowhere].filter { !$0.items.isEmpty }
+    }
+
+    private func byGenre(_ listed: [WatchlistItem]) -> [WatchlistGroup] {
+        let byID = Dictionary(grouping: listed) { item -> Int? in
+            item.entry.genreIds.first { chosenGenres.contains($0) && genreNames[$0] != nil }
+                ?? item.entry.genreIds.first { genreNames[$0] != nil }
+        }
+        let named = byID
+            .compactMap { id, items -> WatchlistGroup? in
+                guard let id, let name = genreNames[id] else { return nil }
+                return WatchlistGroup(id: "genre-\(id)", title: name, items: items.sorted(by: newestFirst))
+            }
+            .sorted { lhs, rhs in
+                lhs.items.count == rhs.items.count ? lhs.title < rhs.title : lhs.items.count > rhs.items.count
+            }
+        guard let unnamed = byID[nil] else { return named }
+        return named + [WatchlistGroup(
+            id: "genre-none", title: String(localized: "Sans genre", bundle: .app), items: unnamed.sorted(by: newestFirst)
+        )]
+    }
+
+    /// Du plus court au plus long.
+    private func byLength(_ listed: [WatchlistItem]) -> [WatchlistGroup] {
+        let byBand = Dictionary(grouping: listed) { LengthBand(minutes: $0.runtimeMinutes) }
+        return LengthBand.allCases.compactMap { band in
+            byBand[band].map { items in
+                WatchlistGroup(id: "length-\(band.rawValue)", title: band.title, items: items.sorted {
+                    ($0.runtimeMinutes ?? 0) < ($1.runtimeMinutes ?? 0)
+                })
+            }
+        }
+    }
+
+    private func byRating(_ listed: [WatchlistItem]) -> [WatchlistGroup] {
+        let byBand = Dictionary(grouping: listed) { RatingBand(rating: $0.entry.voteAverage) }
+        return RatingBand.allCases.compactMap { band in
+            byBand[band].map { items in
+                WatchlistGroup(id: "rating-\(band.rawValue)", title: band.title, items: items.sorted {
+                    ($0.entry.voteAverage ?? 0) > ($1.entry.voteAverage ?? 0)
+                })
+            }
+        }
     }
 
     /// Une durée inconnue ne fait jamais disparaître un film : on ne peut pas

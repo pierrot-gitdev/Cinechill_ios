@@ -14,7 +14,7 @@ extension BackendRecommendationClient: CandidateEnriching {}
 
 @Observable
 @MainActor
-final class WatchlistViewModel {
+final class WatchlistViewModel: LibraryBrowsing {
     /// `enrichCandidates` plafonne à 60 films, mais chacun coûte plusieurs
     /// appels TMDB côté serveur : on reste bien en dessous du plafond.
     private static let enrichBatchSize = 25
@@ -29,9 +29,27 @@ final class WatchlistViewModel {
         didSet { rebuild() }
     }
 
-    var isTriaging = false
-    /// Les lignes de « Ils partent bientôt » montrent « + 90 jours ».
-    var isKeeping = false
+    var axis: WatchlistAxis = .priority {
+        didSet { rebuild() }
+    }
+
+    var filters = LibraryFilterSet() {
+        didSet { if filters != oldValue { rebuild() } }
+    }
+
+    /// Affiches en grille plutôt qu'en rangées.
+    var isGrid = false
+
+    /// Le champ de recherche est ouvert.
+    var isSearching = false {
+        didSet { if isSearching != oldValue { rebuild() } }
+    }
+
+    var isSelecting = false {
+        didSet { if isSelecting != oldValue { rebuild() } }
+    }
+
+    var selection: Set<String> = []
 
     /// Le jour d'où se comptent les jours restants. Fixé au rangement et non
     /// lu à chaque rendu : les groupes et les lignes racontent le même jour.
@@ -62,6 +80,11 @@ final class WatchlistViewModel {
     private var enrichedRegion = WatchRegion.current
     private var preferredProviderIDs: Set<Int> = []
     private var platformNames: [Int: String] = [:]
+    private var platforms: [StreamingPlatform] = []
+    private var genreNames: [Int: String] = [:]
+    /// La langue des titres de groupes déjà écrits.
+    private var language = AppLanguage.current
+    private var facts: [String: LibraryFacts] = [:]
     private var rejectedTonight: Set<String> = []
 
     private let client: any CandidateEnriching
@@ -92,9 +115,13 @@ final class WatchlistViewModel {
     func update(
         entries: [WatchlistEntry],
         preferredPlatformIDs: Set<String>,
-        platforms: [StreamingPlatform]
+        platforms: [StreamingPlatform],
+        genreNames: [Int: String]
     ) async {
-        prepare(entries: entries, preferredPlatformIDs: preferredPlatformIDs, platforms: platforms)
+        prepare(
+            entries: entries, preferredPlatformIDs: preferredPlatformIDs,
+            platforms: platforms, genreNames: genreNames
+        )
         guard needsEnrichment else { return }
         needsEnrichment = false
         await enrichMissing()
@@ -109,7 +136,8 @@ final class WatchlistViewModel {
     func prepare(
         entries: [WatchlistEntry],
         preferredPlatformIDs: Set<String>,
-        platforms: [StreamingPlatform]
+        platforms: [StreamingPlatform],
+        genreNames: [Int: String]
     ) -> Bool {
         // Un autre pays : durées et plateformes sont à relire.
         let movedCountry = enrichedRegion != WatchRegion.current
@@ -128,12 +156,19 @@ final class WatchlistViewModel {
 
         let unchanged = entries == self.entries
             && preferred == preferredProviderIDs
-            && names == platformNames
+            && platforms == self.platforms
+            && genreNames == self.genreNames
+            && language == AppLanguage.current
         guard !unchanged || movedCountry else { return false }
 
         self.entries = entries
         self.preferredProviderIDs = preferred
         self.platformNames = names
+        self.platforms = platforms
+        self.genreNames = genreNames
+        language = AppLanguage.current
+        // Ce qui a quitté la liste pendant un tri n'est plus sélectionné.
+        selection.formIntersection(entries.map(\.id))
         rebuild()
         needsEnrichment = true
         return true
@@ -148,9 +183,12 @@ final class WatchlistViewModel {
     }
 
     /// Ramène à la liste entière, en haut : le film annoncé par une
-    /// notification ne doit pas être caché par « 1 h 30 ».
+    /// notification ne doit pas être caché par « 1 h 30 » ni par un filtre.
     func showList() {
-        budget = .any
+        clearFilters()
+        stopSearching()
+        stopSelecting()
+        axis = .priority
         listRequest += 1
     }
 
@@ -287,12 +325,18 @@ final class WatchlistViewModel {
             )
         }
 
+        facts = Dictionary(items.map { ($0.id, makeFacts(of: $0)) }, uniquingKeysWith: { first, _ in first })
+        let shown = items.filter { matches($0) }
+
         let arrangement = WatchlistArranger(
             budget: budget,
             preferredProviderIDs: preferredProviderIDs,
             platformNames: platformNames,
+            genreNames: genreNames,
+            axis: axis,
+            chosenGenres: filters.genres(),
             now: today
-        ).arrange(items, rejected: rejectedTonight)
+        ).arrange(shown, rejected: rejectedTonight, promotesTonight: !isSearching && !isSelecting)
 
         groups = arrangement.groups
         tonight = arrangement.tonight
@@ -300,9 +344,117 @@ final class WatchlistViewModel {
         hiddenByBudget = arrangement.hiddenByBudget
         // Tout a été écarté : on repart d'un tour neuf.
         if arrangement.restartsRound { rejectedTonight.removeAll() }
-        // Le dernier film en partance a été gardé, vu ou retiré : le mode
-        // n'a plus d'en-tête pour se refermer.
-        if !groups.contains(where: { $0.kind == .leaving }) { isKeeping = false }
+        matchCount = shown.count - hiddenByBudget
+    }
+
+    // MARK: - Filtres
+
+    private(set) var matchCount = 0
+
+    var isFiltered: Bool { !filters.active.isEmpty || budget != .any }
+
+    func clearFilters() {
+        budget = .any
+        filters.clear()
+    }
+
+    private func makeFacts(of item: WatchlistItem) -> LibraryFacts {
+        var facts = LibraryFacts(title: item.entry.title)
+        facts.isSeries = item.entry.isSeason
+        facts.isOnMyPlatforms = item.isAvailable(on: preferredProviderIDs)
+        facts.isFromFriend = item.entry.isRecommended
+        facts.isToRewatch = item.entry.isRewatch
+        facts.genreIDs = item.entry.genreIds
+        facts.platformIDs = item.providerIDs
+        return facts
+    }
+
+    private func matches(_ item: WatchlistItem, ignoring ignored: LibraryFilter? = nil) -> Bool {
+        facts[item.id].map { filters.matches($0, ignoring: ignored) } ?? false
+    }
+
+    var axisLabel: String { axis.label }
+
+    var axisOptions: [LibraryOption] {
+        WatchlistAxis.allCases.map { value in
+            LibraryOption(id: value.id, title: value.label, isOn: value == axis) { [weak self] in
+                self?.axis = value
+            }
+        }
+    }
+
+    var budgetOptions: [LibraryOption] {
+        TimeBudget.allCases.map { value in
+            LibraryOption(id: value.id, title: value.label, isOn: value == budget) { [weak self] in
+                self?.budget = value
+            }
+        }
+    }
+
+    var quickOptions: [LibraryOption] {
+        quickFilters.compactMap { filter, title in
+            let count = items.filter { item in
+                facts[item.id]?.satisfies(filter) == true
+                    && matches(item, ignoring: filter) && fitsBudget(item)
+            }.count
+            guard count > 0 || filters.contains(filter) else { return nil }
+            return option(filter, title, count: count)
+        }
+    }
+
+    private var quickFilters: [(LibraryFilter, String)] {
+        [
+            (.onMyPlatforms, String(localized: "Sur mes plateformes", bundle: .app)),
+            (.films, String(localized: "Films", bundle: .app)),
+            (.series, String(localized: "Séries", bundle: .app)),
+            (.fromFriends, String(localized: "De mes amis", bundle: .app)),
+            (.toRewatch, String(localized: "À revoir", bundle: .app)),
+        ]
+    }
+
+    private func fitsBudget(_ item: WatchlistItem) -> Bool {
+        guard let limit = budget.maxMinutes, let runtime = item.runtimeMinutes else { return true }
+        return runtime <= limit
+    }
+
+    var activeOptions: [LibraryOption] {
+        var options = filters.active.compactMap { filter -> LibraryOption? in
+            switch filter {
+            case .genre(let id):
+                option(filter, genreNames[id] ?? String(localized: "Genre \(id)", bundle: .app))
+            case .platform(let id): option(filter, platformNames[id] ?? "")
+            default: nil
+            }
+        }
+        if budget != .any {
+            options.insert(LibraryOption(
+                id: "budget", title: String(localized: "\(budget.label) maximum", bundle: .app), isOn: true
+            ) { [weak self] in
+                self?.budget = .any
+            }, at: 0)
+        }
+        return options
+    }
+
+    var filterSections: [LibraryFilterSection] {
+        let present = facts.values
+        let quick = quickFilters
+            .filter { filter, _ in filters.contains(filter) || present.contains { $0.satisfies(filter) } }
+            .map { filter, title in option(filter, title) }
+        let genres = Set(present.flatMap(\.genreIDs)).union(filters.genres())
+            .compactMap { id in genreNames[id].map { (id: id, name: $0) } }
+            .sorted { $0.name < $1.name }
+            .map { option(.genre($0.id), $0.name) }
+        let providers = Set(present.flatMap(\.platformIDs))
+        let listed = platforms
+            .filter { providers.contains($0.providerID) || filters.contains(.platform($0.providerID)) }
+            .map { option(.platform($0.providerID), $0.name, logoURL: $0.logoURL) }
+        return [
+            LibraryFilterSection(title: String(localized: "Montrer", bundle: .app), options: quick),
+            LibraryFilterSection(title: String(localized: "Durée maximum", bundle: .app), options: budgetOptions),
+            LibraryFilterSection(title: String(localized: "Genre", bundle: .app), options: genres),
+            LibraryFilterSection(title: String(localized: "Plateforme", bundle: .app), options: listed),
+        ].filter { !$0.options.isEmpty }
     }
 }
 

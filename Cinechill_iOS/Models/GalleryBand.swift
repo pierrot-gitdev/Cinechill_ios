@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// Les quatre découpes de la collection. Une seule grammaire visuelle — des
-/// bandes dont la taille encode le volume — quatre lectures.
+/// Les quatre découpes de la collection. Une seule grammaire visuelle, des
+/// bandes d'affiches et leur compte, et quatre lectures.
 enum GalleryAxis: String, CaseIterable, Identifiable {
     case era
     case genre
@@ -19,7 +19,7 @@ enum GalleryAxis: String, CaseIterable, Identifiable {
         switch self {
         case .era: String(localized: "Époque", bundle: .app)
         case .genre: String(localized: "Genre", bundle: .app)
-        case .added: String(localized: "Ajouts", bundle: .app)
+        case .added: String(localized: "Date d'ajout", bundle: .app)
         case .rating: String(localized: "Note", bundle: .app)
         }
     }
@@ -71,6 +71,19 @@ enum GalleryTile: Identifiable, Hashable {
         case .film(let entry): entry.id
         case .series(let seasons): "series-\(seasons.first?.tmdbId ?? 0)"
         }
+    }
+
+    var entries: [GalleryEntry] {
+        switch self {
+        case .film(let entry): [entry]
+        case .series(let seasons): seasons
+        }
+    }
+
+    /// Le cœur d'un film ou d'une saison seule. Sur une affiche qui réunit
+    /// trois saisons, il ne dirait pas laquelle.
+    var isLoved: Bool {
+        entries.count == 1 && entries[0].isLoved
     }
 
     var title: String {

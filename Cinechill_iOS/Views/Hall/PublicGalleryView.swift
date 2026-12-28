@@ -117,9 +117,7 @@ struct PublicGalleryView: View {
     }
 
     private func bandView(_ band: GalleryBand) -> some View {
-        let posterWidth = model.posterWidth(for: band)
-
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             NavigationLink {
                 PublicGalleryBandGrid(band: band)
             } label: {
@@ -155,9 +153,9 @@ struct PublicGalleryView: View {
                             NavigationLink {
                                 ItemDetailView(item: item)
                             } label: {
-                                PosterTile(posterPath: tile.posterPath, title: tile.title, width: posterWidth)
+                                PosterTile(posterPath: tile.posterPath, title: tile.title, width: GalleryViewModel.posterWidth)
                                     .overlay(alignment: .bottomTrailing) {
-                                        if tile.isLoved, posterWidth >= 48 {
+                                        if tile.isLoved {
                                             LovedMark()
                                         }
                                     }
@@ -284,12 +282,5 @@ private struct LovedMark: View {
             .frame(width: 14, height: 14)
             .shadow(color: Ink.ground.opacity(0.8), radius: 2)
             .padding(3)
-    }
-}
-
-private extension GalleryTile {
-    var isLoved: Bool {
-        if case .film(let entry) = self { return entry.isLoved }
-        return false
     }
 }

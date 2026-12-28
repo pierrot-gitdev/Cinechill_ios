@@ -9,20 +9,26 @@ import SwiftUI
 /// secondes, sans basculer dans le tableau de bord.
 struct GallerySignatureView: View {
     let signature: GallerySignature
+    /// Le temps passé devant l'écran. 0 tant qu'on ne le connaît pas.
+    var watchMinutes = 0
+    var selectedGenres: Set<Int> = []
+    /// Un toucher sur un genre ne garde que ses films, un second les rend tous.
+    var onGenre: (Int) -> Void = { _ in }
+    var onOthers: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 0) {
             countRow
             compositionRow
 
             if !signature.shares.isEmpty {
                 genreBar
+                    .padding(.top, 2)
                 legend
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Metrics.margin)
         .padding(.top, 14)
-        .padding(.bottom, 4)
     }
 
     private var countRow: some View {
@@ -85,16 +91,27 @@ struct GallerySignatureView: View {
         }
     }
 
-    /// Le détail n'apparaît qu'avec des séries : pour qui n'a vu que des
-    /// films, la signature reste exactement ce qu'elle était.
+    /// « 130 films · 12 séries · 18 j 3 h devant l'écran ». Le détail n'apparaît
+    /// qu'avec des séries, le temps que si on le connaît.
     @ViewBuilder
     private var compositionRow: some View {
-        if signature.hasSeasons {
-            Text(String(localized: "\(signature.films) films · \(signature.seasons) saisons · \(signature.series) séries", bundle: .app))
+        let duration = WatchDuration(minutes: watchMinutes)
+        let kinds = signature.hasSeasons ? [
+            String(localized: "\(signature.films) films", bundle: .app, locale: AppLanguage.current.locale),
+            String(localized: "\(signature.series) séries", bundle: .app, locale: AppLanguage.current.locale),
+        ] : []
+        let time = watchMinutes > 0
+            ? [String(localized: "\(duration.compact) devant l'écran", bundle: .app)] : []
+        let spokenTime = watchMinutes > 0
+            ? [String(localized: "\(duration.spoken) devant l'écran", bundle: .app)] : []
+        if !(kinds + time).isEmpty {
+            Text(verbatim: (kinds + time).joined(separator: " · "))
                 .planFont(12)
                 .monospacedDigit()
                 .foregroundStyle(Ink.ink2)
-                .padding(.top, -6)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+                .accessibilityLabel((kinds + spokenTime).joined(separator: ", "))
         }
     }
 
@@ -109,42 +126,69 @@ struct GallerySignatureView: View {
             : String(localized: "film vu", bundle: .app)
     }
 
-    /// Une seule ligne proportionnelle plutôt qu'un camembert : la comparaison
-    /// de longueurs est immédiate, celle d'angles ne l'est jamais.
-    private var genreBar: some View {
-        GeometryReader { proxy in
-            HStack(spacing: 1.5) {
-                ForEach(signature.shares) { share in
-                    Capsule()
-                        .fill(share.color)
-                        .frame(width: max(2, proxy.size.width * share.share - 1.5))
-                }
-            }
-        }
-        .frame(height: 9)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            signature.shares
-                .map { "\($0.name) \($0.percentText)" }
-                .joined(separator: ", ")
-        )
+    private func isDimmed(_ share: GenreShare) -> Bool {
+        !selectedGenres.isEmpty && !selectedGenres.contains(share.id)
     }
 
-    private var legend: some View {
-        FlowLayout(spacing: 12) {
-            ForEach(signature.shares.prefix(4)) { share in
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(share.color)
-                        .frame(width: 6, height: 6)
-                    Text(share.name)
-                        .foregroundStyle(.secondary)
-                    Text(share.percentText)
-                        .foregroundStyle(.primary)
+    private func choose(_ share: GenreShare) {
+        if share.id == -1 { onOthers() } else { onGenre(share.id) }
+    }
+
+    /// Une seule ligne proportionnelle plutôt qu'un camembert : la comparaison
+    /// de longueurs est immédiate, celle d'angles ne l'est jamais. Chaque part
+    /// se touche sur 44 pt de haut.
+    private var genreBar: some View {
+        GeometryReader { proxy in
+            let gaps = 2 * CGFloat(max(0, signature.shares.count - 1))
+            HStack(spacing: 2) {
+                ForEach(signature.shares) { share in
+                    Button { choose(share) } label: {
+                        Rectangle()
+                            .fill(share.color)
+                            .frame(height: 12)
+                            .opacity(isDimmed(share) ? 0.3 : 1)
+                            .frame(maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: max(2, (proxy.size.width - gaps) * share.share))
+                    .accessibilityLabel("\(share.name), \(share.percentText)")
+                    .accessibilityHint(share.id == -1
+                        ? String(localized: "Ouvre les filtres", bundle: .app)
+                        : String(localized: "Ne montre que ce genre", bundle: .app))
+                    .accessibilityAddTraits(selectedGenres.contains(share.id) ? .isSelected : [])
                 }
-                .planFont(11)
             }
         }
+        .frame(height: Metrics.control)
+        .animation(Metrics.shift, value: selectedGenres)
+    }
+
+    /// Les trois premiers, à toucher aussi : une part de 4 % se vise mal.
+    private var legend: some View {
+        FlowLayout(spacing: 14) {
+            ForEach(signature.shares.filter { $0.id != -1 }.prefix(3)) { share in
+                Button { choose(share) } label: {
+                    HStack(spacing: 6) {
+                        Rectangle()
+                            .fill(share.color)
+                            .frame(width: 7, height: 7)
+                        Text(share.name)
+                            .foregroundStyle(selectedGenres.contains(share.id) ? Ink.ink : Ink.ink2)
+                        Text(share.percentText)
+                            .monospacedDigit()
+                            .foregroundStyle(Ink.ink)
+                    }
+                    .planFont(12, weight: selectedGenres.contains(share.id) ? .semibold : .regular)
+                    .opacity(isDimmed(share) ? 0.5 : 1)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableScaleStyle(scale: 0.96))
+            }
+        }
+        .padding(.top, -8)
+        // La barre porte déjà les mêmes genres pour VoiceOver.
         .accessibilityHidden(true)
     }
 }

@@ -8,9 +8,10 @@ import Foundation
 /// Le temps qu'on a devant soi — la première question qu'on se pose vraiment
 /// devant sa watchlist, et celle qui élimine le plus de candidats.
 enum TimeBudget: String, CaseIterable, Identifiable {
+    case any
     case short
     case medium
-    case any
+    case long
 
     var id: String { rawValue }
 
@@ -18,17 +19,37 @@ enum TimeBudget: String, CaseIterable, Identifiable {
     /// l'exclure serait absurde.
     var maxMinutes: Int? {
         switch self {
+        case .any: nil
         case .short: 95
         case .medium: 125
-        case .any: nil
+        case .long: 155
         }
     }
 
     var label: String {
         switch self {
+        case .any: String(localized: "Peu importe", bundle: .app)
         case .short: String(localized: "1 h 30", bundle: .app)
         case .medium: String(localized: "2 h", bundle: .app)
-        case .any: String(localized: "Peu importe", bundle: .app)
+        case .long: String(localized: "2 h 30", bundle: .app)
+        }
+    }
+}
+
+/// Comment la watchlist se range. La priorité est l'ordre de départ : ce qui
+/// part bientôt d'abord, puis ce qu'on peut lancer.
+enum WatchlistAxis: String, CaseIterable, Identifiable {
+    case priority, platform, genre, length, rating
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .priority: String(localized: "Priorité", bundle: .app)
+        case .platform: String(localized: "Plateforme", bundle: .app)
+        case .genre: String(localized: "Genre", bundle: .app)
+        case .length: String(localized: "Durée", bundle: .app)
+        case .rating: String(localized: "Note", bundle: .app)
         }
     }
 }
@@ -120,21 +141,36 @@ struct WatchlistGroup: Identifiable, Hashable {
         case dormant
     }
 
-    let kind: Kind
+    let id: String
+    let title: String
+    /// `nil` quand la liste n'est pas rangée par priorité.
+    let kind: Kind?
     let items: [WatchlistItem]
 
-    var id: String { kind.rawValue }
+    init(kind: Kind, items: [WatchlistItem]) {
+        id = kind.rawValue
+        title = Self.title(of: kind)
+        self.kind = kind
+        self.items = items
+    }
 
-    var title: String {
+    init(id: String, title: String, items: [WatchlistItem]) {
+        self.id = id
+        self.title = title
+        kind = nil
+        self.items = items
+    }
+
+    private static func title(of kind: Kind) -> String {
         switch kind {
-        case .leaving: String(localized: "ILS PARTENT BIENTÔT", bundle: .app)
-        case .recommended: String(localized: "RECOMMANDÉS PAR TES AMIS", bundle: .app)
-        case .social: String(localized: "VUS SUR LES RÉSEAUX", bundle: .app)
-        case .undeclared: String(localized: "À VOIR", bundle: .app)
-        case .available: String(localized: "SUR TES PLATEFORMES", bundle: .app)
-        case .elsewhere: String(localized: "SUR D'AUTRES PLATEFORMES", bundle: .app)
-        case .awaiting: String(localized: "L'ÉPISODE N'EST PAS SORTI", bundle: .app)
-        case .dormant: String(localized: "AJOUTÉS IL Y A PLUS DE 3 MOIS", bundle: .app)
+        case .leaving: String(localized: "Ils partent bientôt", bundle: .app)
+        case .recommended: String(localized: "Recommandés par tes amis", bundle: .app)
+        case .social: String(localized: "Vus sur TikTok", bundle: .app)
+        case .undeclared: String(localized: "À voir", bundle: .app)
+        case .available: String(localized: "Sur tes plateformes", bundle: .app)
+        case .elsewhere: String(localized: "Sur d'autres plateformes", bundle: .app)
+        case .awaiting: String(localized: "L'épisode n'est pas sorti", bundle: .app)
+        case .dormant: String(localized: "Ajoutés il y a plus de 3 mois", bundle: .app)
         }
     }
 }

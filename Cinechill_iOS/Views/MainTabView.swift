@@ -103,7 +103,8 @@ struct MainTabView: View {
             .ignoresSafeArea(.container, edges: .bottom)
             .background(PlanGround().ignoresSafeArea())
 
-            tabBar
+            // Pendant une sélection, ses actions prennent la place des onglets.
+            if !isSelecting { tabBar }
         }
         // Pendant l'onboarding, l'application est là, dessous, mais ni le doigt
         // ni VoiceOver ne l'atteignent.
@@ -265,6 +266,10 @@ struct MainTabView: View {
             guard !Task.isCancelled else { return }
             await doorStore.libraryChanged(libraryStore.galleryItems)
         }
+    }
+
+    private var isSelecting: Bool {
+        (selectedTab == 3 && galleryModel.isSelecting) || (selectedTab == 4 && watchlistModel.isSelecting)
     }
 
     /// La barre et la nuit derrière elle. Le clavier passe devant, il ne les
