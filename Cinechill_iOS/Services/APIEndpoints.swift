@@ -31,6 +31,14 @@ enum APIEndpoints {
         ])
     }
 
+    /// Plusieurs sagas d'un coup, pour ranger la galerie.
+    static func collections(ids: [Int]) -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "getcollections", queryItems: [
+            URLQueryItem(name: "ids", value: ids.map(String.init).joined(separator: ",")),
+        ])
+    }
+
     // MARK: - Les artistes
 
     /// La page d'un acteur ou d'un réalisateur.

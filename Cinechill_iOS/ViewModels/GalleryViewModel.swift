@@ -39,8 +39,9 @@ final class GalleryViewModel: LibraryBrowsing {
     /// décennie », pas « ta décennie ».
     private let isOwn: Bool
 
-    init(isOwn: Bool = true) {
+    init(isOwn: Bool = true, sagaLibrary: SagaLibrary = SagaLibrary()) {
         self.isOwn = isOwn
+        self.sagaLibrary = sagaLibrary
     }
 
     private(set) var bands: [GalleryBand] = []
@@ -51,6 +52,13 @@ final class GalleryViewModel: LibraryBrowsing {
     private var shown: [GalleryEntry] = []
     private var facts: [String: LibraryFacts] = [:]
     private var genreNames: [Int: String] = [:]
+    /// Les sagas connues, avec leurs films. Vide dans la galerie d'un autre.
+    private var knownSagas: [Int: Saga] = [:]
+    private let sagaLibrary: SagaLibrary
+    /// Les sagas de la galerie entière, sans tenir compte des filtres.
+    private(set) var sagas: [GallerySaga] = []
+    private(set) var isLoadingSagas = false
+    private(set) var sagasFailed = false
     /// La langue des titres de bandes déjà écrits.
     private var language = AppLanguage.current
 
@@ -62,6 +70,54 @@ final class GalleryViewModel: LibraryBrowsing {
         language = AppLanguage.current
         facts = Dictionary(entries.map { ($0.id, makeFacts(of: $0)) }, uniquingKeysWith: { first, _ in first })
         selection.formIntersection(entries.map(\.id))
+        rebuild()
+    }
+
+    // MARK: - Sagas
+
+    /// Ce qui oblige à revoir les sagas : une nouvelle, ou une autre langue.
+    struct SagaRequest: Hashable {
+        let ids: Set<Int>
+        let language: String
+    }
+
+    var sagaRequest: SagaRequest {
+        SagaRequest(ids: Set(entries.compactMap(\.collectionId)), language: AppLanguage.current.tmdbTag)
+    }
+
+    var sagasToFinish: [GallerySaga] { sagas.filter(\.isWorthFinishing) }
+
+    /// La rangée d'une saga telle qu'elle est maintenant : sa page reste
+    /// ouverte pendant qu'on y ajoute des films.
+    func sagaBand(id: String) -> GalleryBand? {
+        sagas.lazy.map(\.band).first { $0.id == id }
+    }
+
+    func loadSagas() async {
+        let request = sagaRequest
+        guard isOwn, !request.ids.isEmpty else {
+            isLoadingSagas = false
+            return
+        }
+        isLoadingSagas = true
+        sagasFailed = false
+        show(await sagaLibrary.stored(language: request.language))
+        do {
+            let loaded = try await sagaLibrary.refresh(request.ids, language: request.language)
+            guard !Task.isCancelled else { return }
+            show(loaded)
+        } catch {
+            // Une demande plus récente a pris la suite : à elle de conclure.
+            guard !Task.isCancelled else { return }
+            show(await sagaLibrary.stored(language: request.language))
+            sagasFailed = true
+        }
+        isLoadingSagas = false
+    }
+
+    private func show(_ loaded: [Int: Saga]) {
+        guard !Task.isCancelled, loaded != knownSagas else { return }
+        knownSagas = loaded
         rebuild()
     }
 
@@ -83,7 +139,7 @@ final class GalleryViewModel: LibraryBrowsing {
     func clearFilters() { filters.clear() }
 
     private func makeFacts(of entry: GalleryEntry) -> LibraryFacts {
-        var facts = LibraryFacts(title: entry.title)
+        var facts = LibraryFacts(title: entry.title, director: entry.director)
         facts.isSeries = entry.isSeason
         facts.isLoved = entry.isLoved
         facts.isRewatched = entry.isRewatched
@@ -186,6 +242,7 @@ final class GalleryViewModel: LibraryBrowsing {
             facts[entry.id].map { filters.matches($0) } ?? false
         }
         matchCount = titleCount(shown)
+        sagas = knownSagas.isEmpty ? [] : GallerySaga.all(in: entries, sagas: knownSagas)
         quickCounts = isOwn ? countQuickFilters() : [:]
         bands = buildBands()
         signature = buildSignature()
@@ -200,6 +257,8 @@ final class GalleryViewModel: LibraryBrowsing {
         case .genre: raw = bandsByGenre()
         case .added: raw = bandsByMonthAdded()
         case .rating: raw = bandsByRating()
+        case .director: raw = bandsByDirector()
+        case .saga: raw = bandsBySaga()
         }
 
         // Seule la bande dominante est annotée — au-delà, l'annotation cesse
@@ -221,14 +280,14 @@ final class GalleryViewModel: LibraryBrowsing {
             case .era: String(localized: "sa décennie", bundle: .app)
             case .genre: String(localized: "son genre le plus vu", bundle: .app)
             case .added: String(localized: "son meilleur mois", bundle: .app)
-            case .rating: nil
+            case .rating, .director, .saga: nil
             }
         }
         return switch axis {
         case .era: String(localized: "ta décennie", bundle: .app)
         case .genre: String(localized: "ton genre le plus vu", bundle: .app)
         case .added: String(localized: "ton meilleur mois", bundle: .app)
-        case .rating: nil
+        case .rating, .director, .saga: nil
         }
     }
 
@@ -352,6 +411,62 @@ final class GalleryViewModel: LibraryBrowsing {
                     entries: items.sorted { ($0.voteAverage ?? 0) > ($1.voteAverage ?? 0) }
                 )
             }
+        }
+    }
+
+    /// Une rangée par réalisateur dont tu as vu deux films. Les autres vont
+    /// ensemble : cent rangées d'une affiche ne se parcourent pas.
+    private func bandsByDirector() -> [GalleryBand] {
+        var byDirector: [String: [GalleryEntry]] = [:]
+        var unknown: [GalleryEntry] = []
+        var seasons: [GalleryEntry] = []
+        for entry in shown {
+            if entry.isSeason {
+                seasons.append(entry)
+            } else if let director = entry.director, !director.isEmpty {
+                byDirector[director, default: []].append(entry)
+            } else {
+                unknown.append(entry)
+            }
+        }
+
+        var result: [GalleryBand] = []
+        var single: [GalleryEntry] = []
+        for (director, films) in byDirector {
+            guard films.count > 1 else {
+                single += films
+                continue
+            }
+            result.append(GalleryBand(
+                id: "director-\(director)", title: director, subtitle: nil,
+                entries: films.sorted { ($0.releaseDate ?? "") > ($1.releaseDate ?? "") }
+            ))
+        }
+        result.sort { lhs, rhs in
+            if lhs.count != rhs.count { return lhs.count > rhs.count }
+            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+        }
+
+        let rest: [(String, String, [GalleryEntry])] = [
+            ("director-single", String(localized: "Un seul film vu", bundle: .app), single),
+            ("director-series", String(localized: "Séries", bundle: .app), seasons),
+            ("director-unknown", String(localized: "Réalisateur inconnu", bundle: .app), unknown),
+        ]
+        return result + rest.filter { !$0.2.isEmpty }.map { id, title, entries in
+            GalleryBand(id: id, title: title, subtitle: nil, entries: entries.sorted { $0.addedAt > $1.addedAt })
+        }
+    }
+
+    /// Les films hors saga n'y sont pas. Ceux qui manquent ne se montrent que
+    /// sur la galerie entière : parmi les seuls coups de cœur, un film vu mais
+    /// pas aimé passerait pour un manque.
+    private func bandsBySaga() -> [GalleryBand] {
+        guard !filters.isEmpty else { return sagas.map(\.band) }
+        let kept = Set(shown.map(\.id))
+        return sagas.compactMap { saga in
+            let seen = saga.seen.filter { kept.contains($0.id) }
+            guard !seen.isEmpty else { return nil }
+            return GalleryBand(id: "saga-\(saga.id)", title: saga.name, subtitle: nil, entries: seen)
         }
     }
 

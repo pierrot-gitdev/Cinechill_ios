@@ -194,6 +194,22 @@
         }
       }
     },
+    "Aucun de ces films ne fait partie d'une saga." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of these movies is part of a saga."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun de ces films ne fait partie d'une saga."
+          }
+        }
+      }
+    },
     "Aucun titre à ce nom" : {
       "localizations" : {
         "en" : {
@@ -546,6 +562,22 @@
         }
       }
     },
+    "L'ajoute à ta watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds it to your watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ajoute à ta watchlist"
+          }
+        }
+      }
+    },
     "L'épisode n'est pas sorti" : {
       "localizations" : {
         "en" : {
@@ -738,6 +770,38 @@
         }
       }
     },
+    "On cherche tes sagas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for your sagas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On cherche tes sagas"
+          }
+        }
+      }
+    },
+    "On n'a pas pu charger tes sagas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load your sagas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu charger tes sagas."
+          }
+        }
+      }
+    },
     "Ouvre les filtres" : {
       "localizations" : {
         "en" : {
@@ -782,6 +846,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas aimés"
+          }
+        }
+      }
+    },
+    "Pas encore vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not seen yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore vu"
           }
         }
       }
@@ -862,6 +942,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ranger par"
+          }
+        }
+      }
+    },
+    "Réalisateur inconnu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisateur inconnu"
           }
         }
       }
@@ -990,6 +1086,38 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Saga" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saga"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saga"
+          }
+        }
+      }
+    },
+    "Sagas à finir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagas to finish"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagas à finir"
           }
         }
       }
@@ -19424,6 +19552,22 @@
         }
       }
     },
+    "Touche un film qui manque pour l'ajouter à ta watchlist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a missing movie to add it to your watchlist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche un film qui manque pour l'ajouter à ta watchlist."
+          }
+        }
+      }
+    },
     "Toujours en cours : d'autres saisons arrivent." : {
       "localizations" : {
         "en" : {
@@ -21121,6 +21265,22 @@
         }
       }
     },
+    "Un seul film vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only one movie seen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul film vu"
+          }
+        }
+      }
+    },
     "Un souci de notre côté. Réessaie dans un instant." : {
       "localizations" : {
         "en" : {
@@ -21149,6 +21309,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un titre"
+          }
+        }
+      }
+    },
+    "Un titre, un réalisateur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A title or a director"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un titre, un réalisateur"
           }
         }
       }
@@ -21565,6 +21741,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir la bande-annonce"
+          }
+        }
+      }
+    },
+    "Voir la fiche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See details"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la fiche"
           }
         }
       }

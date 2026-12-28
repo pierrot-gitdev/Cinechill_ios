@@ -101,7 +101,7 @@ struct PublicGalleryView: View {
     private var axisPicker: some View {
         VStack(spacing: 0) {
             HStack(spacing: 7) {
-                ForEach(GalleryAxis.allCases) { axis in
+                ForEach(GalleryAxis.shared) { axis in
                     PlanChip(title: axis.label, isOn: model.axis == axis) {
                         model.axis = axis
                     }

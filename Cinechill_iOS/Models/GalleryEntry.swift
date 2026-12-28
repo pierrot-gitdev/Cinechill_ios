@@ -25,7 +25,7 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
     /// présence compte, les épisodes disent la durée.
     let runtime: Int?
     /// Le réalisateur et la saga d'un film, quand le serveur les a écrits. Ils
-    /// ne servent qu'à savoir si un badge a pu tomber (voir `BadgeTally`).
+    /// rangent la galerie, et disent si un badge a pu tomber (`BadgeTally`).
     let director: String?
     let collectionId: Int?
     let collectionTotal: Int?

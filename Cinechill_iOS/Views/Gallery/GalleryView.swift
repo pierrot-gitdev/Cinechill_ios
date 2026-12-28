@@ -6,7 +6,8 @@
 import SwiftUI
 
 /// La galerie : la collection en rangées d'affiches, à ranger par époque, par
-/// genre, par date d'ajout ou par note, et à filtrer.
+/// genre, par réalisateur ou par saga, et à filtrer. Les sagas commencées se
+/// proposent en haut.
 ///
 /// Toutes les affiches ont la même taille. Elles ont longtemps grandi avec le
 /// volume de leur rangée : la collection se lisait comme un graphique, mais les
@@ -33,6 +34,10 @@ struct GalleryView: View {
     @State private var confirmsRemoval = false
     /// Les affiches par ligne quand les doigts se sont posés.
     @State private var pinchStart: Int?
+    /// La saga ouverte depuis « Sagas à finir ».
+    @State private var openedSaga: GalleryBand?
+    /// Un film qui manque à une saga, dont on veut voir la fiche.
+    @State private var openedMissing: MediaItem?
 
     var body: some View {
         NavigationStack {
@@ -58,6 +63,12 @@ struct GalleryView: View {
             // la frise depuis sa fiche retirait le lien qui l'avait poussée, et
             // la fiche pouvait se refermer seule.
             .navigationDestination(for: MediaItem.self) { item in
+                ItemDetailView(item: item)
+            }
+            .navigationDestination(item: $openedSaga) { band in
+                GalleryBandGridView(opened: band, model: model)
+            }
+            .navigationDestination(item: $openedMissing) { item in
                 ItemDetailView(item: item)
             }
             .fullScreenCover(isPresented: $showProfile) {
@@ -87,6 +98,11 @@ struct GalleryView: View {
             syncModel()
             await catalog.loadIfNeeded()
             syncModel()
+        }
+        // Un onglet caché ne demande rien : les sagas se chargent quand on
+        // regarde sa galerie.
+        .task(id: isSelectedTab ? model.sagaRequest : nil) {
+            if isSelectedTab { await model.loadSagas() }
         }
         .task(id: outcome) {
             guard outcome != nil else { return }
@@ -148,7 +164,20 @@ struct GalleryView: View {
 
     // MARK: - Contenu
 
+    private static let listID = "gallery.list"
+
     private var content: some View {
+        ScrollViewReader { proxy in
+            list {
+                model.axis = .saga
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.28)) {
+                    proxy.scrollTo(Self.listID, anchor: .top)
+                }
+            }
+        }
+    }
+
+    private func list(onAllSagas: @escaping () -> Void) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 // La recherche et la sélection portent sur la liste : ce qui la
@@ -161,11 +190,22 @@ struct GalleryView: View {
                         onGenre: { model.filters.toggleOnly(genre: $0) },
                         onOthers: { sheet = .filters }
                     )
+                    // Parmi quelques titres filtrés, une saga à finir serait
+                    // une réponse à une autre question.
+                    if !model.isFiltered, !model.sagasToFinish.isEmpty {
+                        SagasToFinishRow(sagas: model.sagasToFinish, onAll: onAllSagas) { openedSaga = $0.band }
+                    }
                 }
+
+                Color.clear.frame(height: 0).id(Self.listID)
 
                 Section {
                     LazyVStack(alignment: .leading, spacing: 14) {
-                        if model.bands.isEmpty {
+                        if model.bands.isEmpty, model.axis == .saga, model.filters.isEmpty {
+                            GallerySagaStatus(isLoading: model.isLoadingSagas, failed: model.sagasFailed) {
+                                Task { await model.loadSagas() }
+                            }
+                        } else if model.bands.isEmpty {
                             LibraryNoMatch(isSearching: model.filters.isSearching) {
                                 model.clearFilters()
                                 model.stopSearching()
@@ -181,7 +221,8 @@ struct GalleryView: View {
                     LibraryToolbar(
                         model: model,
                         sheet: $sheet,
-                        searchLabel: String(localized: "Chercher dans ta galerie", bundle: .app)
+                        searchLabel: String(localized: "Chercher dans ta galerie", bundle: .app),
+                        searchPrompt: String(localized: "Un titre, un réalisateur", bundle: .app)
                     )
                 }
             }
@@ -240,11 +281,12 @@ struct GalleryView: View {
 
     private func bandView(_ band: GalleryBand) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            NavigationLink(destination: GalleryBandGridView(band: band)) {
+            NavigationLink(destination: GalleryBandGridView(opened: band, model: model)) {
                 LibraryShelfHeader(
                     title: band.title,
                     subtitle: band.subtitle,
                     count: band.count,
+                    countText: model.isSelecting ? nil : band.countText,
                     opens: !model.isSelecting
                 )
             }
@@ -256,6 +298,12 @@ struct GalleryView: View {
             LibraryShelf(isGrid: model.isGrid, columns: gridColumns) {
                 ForEach(band.tiles) { tile in
                     tileView(tile)
+                }
+                // On ne coche que ce qu'on a.
+                if !model.isSelecting {
+                    ForEach(band.missing) { part in
+                        MissingFilmTile(part: part, width: posterWidth) { openedMissing = $0 }
+                    }
                 }
             }
         }

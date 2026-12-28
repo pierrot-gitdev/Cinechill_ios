@@ -108,8 +108,10 @@ struct LibraryFacts {
     var decade: Int?
     var length: LengthBand?
 
-    init(title: String) {
-        searchText = Self.normalized(title)
+    /// Le réalisateur se cherche comme le titre. Un retour à la ligne les
+    /// sépare : aucune recherche ne se pose à cheval sur les deux.
+    init(title: String, director: String? = nil) {
+        searchText = Self.normalized(title) + (director.map { "\n" + Self.normalized($0) } ?? "")
     }
 
     /// Sans accents, sans majuscules, et « coeur » trouve « cœur ».

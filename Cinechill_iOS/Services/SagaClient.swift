@@ -22,14 +22,23 @@ enum SagaClientError: LocalizedError {
 
 protocol SagaFetching: Sendable {
     func saga(id: Int) async throws -> Saga
+    /// Une saga introuvable manque à la réponse.
+    func sagas(ids: [Int]) async throws -> [Saga]
 }
 
 nonisolated struct BackendSagaClient: SagaFetching, Sendable {
     func saga(id: Int) async throws -> Saga {
-        guard BackendConfiguration.baseURL != nil,
-              let url = APIEndpoints.collection(id: id) else {
-            throw SagaClientError.unavailable
-        }
+        let decoded: SagaDTO = try await load(APIEndpoints.collection(id: id))
+        return decoded.saga
+    }
+
+    func sagas(ids: [Int]) async throws -> [Saga] {
+        let decoded: SagasDTO = try await load(APIEndpoints.collections(ids: ids))
+        return decoded.sagas.map(\.saga)
+    }
+
+    private func load<Answer: Decodable>(_ url: URL?) async throws -> Answer {
+        guard let url else { throw SagaClientError.unavailable }
 
         var request = await URLRequest(backend: url)
         request.httpMethod = "GET"
@@ -48,15 +57,11 @@ nonisolated struct BackendSagaClient: SagaFetching, Sendable {
         }
         guard let http = response as? HTTPURLResponse,
               (200 ... 299).contains(http.statusCode),
-              let decoded = try? JSONDecoder().decode(SagaDTO.self, from: data) else {
+              let decoded = try? JSONDecoder().decode(Answer.self, from: data) else {
             throw SagaClientError.unavailable
         }
 
-        return Saga(
-            id: decoded.id,
-            name: decoded.name ?? "",
-            parts: decoded.parts.map(\.sagaPart)
-        )
+        return decoded
     }
 }
 
@@ -66,6 +71,14 @@ private struct SagaDTO: Decodable, Sendable {
     let id: Int
     let name: String?
     let parts: [SagaPartDTO]
+
+    var saga: Saga {
+        Saga(id: id, name: name ?? "", parts: parts.map(\.sagaPart))
+    }
+}
+
+private struct SagasDTO: Decodable, Sendable {
+    let sagas: [SagaDTO]
 }
 
 private struct SagaPartDTO: Decodable, Sendable {

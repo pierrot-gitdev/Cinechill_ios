@@ -5,13 +5,19 @@
 
 import SwiftUI
 
-/// Les quatre découpes de la collection. Une seule grammaire visuelle, des
-/// bandes d'affiches et leur compte, et quatre lectures.
+/// Les découpes de la collection. Une seule grammaire visuelle, des bandes
+/// d'affiches et leur compte, et plusieurs lectures.
 enum GalleryAxis: String, CaseIterable, Identifiable {
     case era
     case genre
     case added
     case rating
+    case director
+    case saga
+
+    /// Ceux qu'on peut lire dans la galerie d'un autre : le serveur n'y envoie
+    /// ni le réalisateur ni la saga.
+    static let shared: [GalleryAxis] = [.era, .genre, .added, .rating]
 
     var id: String { rawValue }
 
@@ -21,6 +27,8 @@ enum GalleryAxis: String, CaseIterable, Identifiable {
         case .genre: String(localized: "Genre", bundle: .app)
         case .added: String(localized: "Date d'ajout", bundle: .app)
         case .rating: String(localized: "Note", bundle: .app)
+        case .director: String(localized: "Réalisateur", bundle: .app)
+        case .saga: String(localized: "Saga", bundle: .app)
         }
     }
 }
@@ -33,6 +41,15 @@ struct GalleryBand: Identifiable, Hashable {
     /// Annotation courte, réservée à la bande dominante.
     let subtitle: String?
     let entries: [GalleryEntry]
+    /// Pour une saga : ses films que tu n'as pas vus.
+    var missing: [SagaPart] = []
+
+    /// « 7 sur 8 » quand il en manque.
+    var countText: String {
+        let locale = AppLanguage.current.locale
+        guard !missing.isEmpty else { return count.formatted(.number.locale(locale)) }
+        return String(localized: "\(count) sur \(count + missing.count)", bundle: .app, locale: locale)
+    }
 
     /// Les saisons comptent une par une : le volume d'une bande est celui de
     /// ce qu'on a regardé, et trois saisons de Dark pèsent trois fois.

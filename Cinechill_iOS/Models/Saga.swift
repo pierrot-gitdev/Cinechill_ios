@@ -11,7 +11,7 @@ import Foundation
 /// hasard : la feuille de saga **est** un deck en lot. Elle n'a donc pas
 /// d'écriture propre, elle parle la langue de `recordSwipes` — un « vu » posé
 /// depuis la feuille est le même événement qu'un balayage à droite.
-nonisolated struct SagaPart: Identifiable, Hashable, Sendable {
+nonisolated struct SagaPart: Identifiable, Hashable, Codable, Sendable {
     let tmdbId: Int
     let title: String
     let posterPath: String?
@@ -61,7 +61,7 @@ nonisolated struct SagaPart: Identifiable, Hashable, Sendable {
 }
 
 /// Une saga et ses opus sortis, dans l'ordre des sorties.
-nonisolated struct Saga: Hashable, Sendable {
+nonisolated struct Saga: Hashable, Codable, Sendable {
     let id: Int
     let name: String
     let parts: [SagaPart]

@@ -19,6 +19,7 @@ struct LibraryToolbar<Model: LibraryBrowsing>: View {
     @Binding var sheet: LibrarySheet?
     /// « Chercher dans ta galerie », pour VoiceOver.
     let searchLabel: String
+    var searchPrompt = String(localized: "Un titre", bundle: .app)
     var isLoading = false
     var onAdd: (() -> Void)?
 
@@ -150,7 +151,7 @@ struct LibraryToolbar<Model: LibraryBrowsing>: View {
     private var searchRow: some View {
         HStack(spacing: 8) {
             HallSearchField(
-                placeholder: String(localized: "Un titre", bundle: .app),
+                placeholder: searchPrompt,
                 text: Binding(get: { model.filters.query }, set: { model.filters.query = $0 }),
                 focusesOnAppear: true
             )

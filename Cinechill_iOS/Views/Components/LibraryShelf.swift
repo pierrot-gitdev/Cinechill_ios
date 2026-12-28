@@ -10,6 +10,8 @@ struct LibraryShelfHeader: View {
     let title: String
     var subtitle: String?
     let count: Int
+    /// À la place du compte seul, « 7 sur 8 ».
+    var countText: String?
     var tint: Color = Ink.ink
     var opens = true
 
@@ -34,7 +36,7 @@ struct LibraryShelfHeader: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 6) {
-                Text(verbatim: count.formatted(.number.locale(AppLanguage.current.locale)))
+                Text(verbatim: countText ?? count.formatted(.number.locale(AppLanguage.current.locale)))
                     .planLabel()
                     .monospacedDigit()
                 if opens {
