@@ -58,7 +58,8 @@ actor SagaLibrary {
                 break
             }
         }
-        if let data = try? JSONEncoder().encode(known) {
+        // Après un changement de langue, `known` porte les titres de la nouvelle.
+        if self.language == language, let data = try? JSONEncoder().encode(known) {
             await cache.store(data, for: language)
         }
         if let failure { throw failure }
