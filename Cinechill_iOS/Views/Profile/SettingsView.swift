@@ -73,6 +73,7 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, Metrics.margin)
                     .padding(.bottom, 40)
+                    .wideColumn()
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)

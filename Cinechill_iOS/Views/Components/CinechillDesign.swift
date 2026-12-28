@@ -314,14 +314,16 @@ struct PlanGround: View {
 /// Tout `.system(size:)` de l'app passe par ici, sauf ce qui est dessiné et non
 /// lu : le logo, l'ouverture, l'écu, la barre d'onglets (qui a sa loupe).
 private struct PlanScaledFont: ViewModifier {
-    @ScaledMetric private var size: CGFloat
+    @ScaledMetric private var scaled: CGFloat
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var size: CGFloat { widthClass.isWide ? scaled * Wide.type : scaled }
     private let weight: Font.Weight
     private let design: Font.Design
     /// Interlettrage en fraction de la taille, pour qu'il grandisse avec elle.
     private let kerningRatio: CGFloat?
 
     init(size: CGFloat, weight: Font.Weight, design: Font.Design, kerningRatio: CGFloat?) {
-        _size = ScaledMetric(wrappedValue: size, relativeTo: Self.style(for: size))
+        _scaled = ScaledMetric(wrappedValue: size, relativeTo: Self.style(for: size))
         self.weight = weight
         self.design = design
         self.kerningRatio = kerningRatio

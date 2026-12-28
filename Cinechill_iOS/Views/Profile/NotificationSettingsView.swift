@@ -69,6 +69,7 @@ struct NotificationSettingsView: View {
                     }
                     .padding(.horizontal, Metrics.margin)
                     .padding(.bottom, 32)
+                    .wideColumn()
                 }
                 .scrollIndicators(.hidden)
             }

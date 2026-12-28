@@ -94,7 +94,9 @@ struct AppHeaderView: View {
             if showNotifications {
                 ZStack(alignment: .topTrailing) {
                     Color.clear
-                        .frame(width: 1000, height: 1000)
+                        // Assez grand pour l'iPad 13 pouces : tout l'écran
+                        // referme le panneau, pas seulement ce qui l'entoure.
+                        .frame(width: 3000, height: 3000)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             withAnimation(.easeOut(duration: 0.18)) { showNotifications = false }

@@ -61,6 +61,7 @@ struct BadgeGalleryView: View {
                     filterBar
                 }
             }
+            .wideColumn(Wide.page)
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {

@@ -209,6 +209,7 @@ struct ReportSheet: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 24)
+            .wideColumn()
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { sendBar }
@@ -338,6 +339,7 @@ struct ReportSheet: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 12)
             .padding(.bottom, 8)
+            .wideColumn(Wide.actions + 2 * Metrics.margin)
         }
         .background(Ink.ground)
     }
@@ -370,6 +372,7 @@ struct ReportSheet: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 24)
+            .wideColumn()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
@@ -380,6 +383,7 @@ struct ReportSheet: View {
                 .padding(.horizontal, Metrics.margin)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
+                .wideColumn(Wide.actions + 2 * Metrics.margin)
             }
             .background(Ink.ground)
         }

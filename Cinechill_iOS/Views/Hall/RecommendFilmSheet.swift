@@ -141,6 +141,7 @@ struct RecommendFilmSheet: View {
                 }
             }
             .padding(.bottom, 12)
+            .wideColumn()
         }
         .scrollDismissesKeyboard(.interactively)
     }

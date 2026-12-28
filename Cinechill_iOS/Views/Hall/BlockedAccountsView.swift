@@ -76,6 +76,7 @@ struct BlockedAccountsView: View {
                 }
             }
             .padding(.bottom, 30)
+            .wideColumn()
         }
         .scrollDismissesKeyboard(.interactively)
         .background { PlanGround().ignoresSafeArea() }

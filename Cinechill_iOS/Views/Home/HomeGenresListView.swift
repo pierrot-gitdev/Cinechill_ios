@@ -13,10 +13,8 @@ struct HomeGenresListView: View {
     let categories: [HomeBrowseCategory]
     let homeModel: HomeViewModel
 
-    private let columns = [
-        GridItem(.flexible(), spacing: Metrics.gutter),
-        GridItem(.flexible(), spacing: Metrics.gutter)
-    ]
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass, count: 2, minimum: 216) }
 
     var body: some View {
         ScrollView {

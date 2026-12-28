@@ -16,6 +16,7 @@ import SwiftUI
 struct PublicProfileView: View {
     let profile: PublicProfile
 
+    @Environment(\.horizontalSizeClass) private var widthClass
     @EnvironmentObject private var socialStore: SocialStore
     @EnvironmentObject private var libraryStore: LibraryStore
 
@@ -49,49 +50,57 @@ struct PublicProfileView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                identity
-                stats
-                // On ne se suit pas soi-même.
-                if !isOwnProfile && !isUnavailable {
-                    if isBlocked {
-                        blockedState
-                            .transition(.opacity)
-                    } else {
-                        actions
-                            .transition(.opacity)
+            SideBySide(
+                asideShare: 0.36, asideOnTrailing: false,
+                stackSpacing: 22, columnSpacing: 44, isEnabled: widthClass.isWide
+            ) {
+                VStack(alignment: .leading, spacing: 22) {
+                    identity
+                    stats
+                    // On ne se suit pas soi-même.
+                    if !isOwnProfile && !isUnavailable {
+                        if isBlocked {
+                            blockedState
+                                .transition(.opacity)
+                        } else {
+                            actions
+                                .transition(.opacity)
+                        }
                     }
                 }
-                if isLoading {
-                    loadingRow
-                } else if isUnavailable {
-                    Text("Ce profil n'est pas accessible.", bundle: .app)
-                        .planFont(13)
-                        .foregroundStyle(Ink.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if loadFailed {
-                    loadFailedRow
-                } else {
-                    // Sous les actions : arrivé après le chargement, le bloc
-                    // ne déplace pas « Suivre » sous le doigt.
-                    if let watch = detail?.watchTime, watch.totalMinutes > 0 {
-                        WatchTimeBlock(watch: watch)
+                VStack(alignment: .leading, spacing: 22) {
+                    if isLoading {
+                        loadingRow
+                    } else if isUnavailable {
+                        Text("Ce profil n'est pas accessible.", bundle: .app)
+                            .planFont(13)
+                            .foregroundStyle(Ink.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if loadFailed {
+                        loadFailedRow
+                    } else {
+                        // Sous les actions : arrivé après le chargement, le bloc
+                        // ne déplace pas « Suivre » sous le doigt.
+                        if let watch = detail?.watchTime, watch.totalMinutes > 0 {
+                            WatchTimeBlock(watch: watch)
+                        }
+                        if let films = detail?.topFilms, !films.isEmpty {
+                            PublicTopFilms(films: films)
+                        }
+                        if let people = detail?.hallOfFame, !people.isEmpty {
+                            PublicHallOfFame(people: people)
+                        }
+                        dnaSection
+                        postersSection
+                        emptyGalleryNote
                     }
-                    if let films = detail?.topFilms, !films.isEmpty {
-                        PublicTopFilms(films: films)
-                    }
-                    if let people = detail?.hallOfFame, !people.isEmpty {
-                        PublicHallOfFame(people: people)
-                    }
-                    dnaSection
-                    postersSection
-                    emptyGalleryNote
                 }
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 18)
             .padding(.bottom, 36)
             .foldsTabBar()
+            .wideColumn(Wide.page)
         }
         .background(Ink.ground)
         .safeAreaInset(edge: .top) {
@@ -194,13 +203,20 @@ struct PublicProfileView: View {
     private var stats: some View {
         VStack(spacing: 0) {
             PlanEdge()
+            // Dans la colonne étroite de l'iPad, trois chiffres de front
+            // coupaient « Abonnements » : les films passent sur leur rangée.
+            if widthClass.isWide { seenCell }
             HStack(spacing: 0) {
-                statCell(value: shown.galleryCount, label: String(localized: "Vus", bundle: .app))
+                if !widthClass.isWide { seenCell }
                 statCell(value: shown.followerCount, label: String(localized: "Abonnés", bundle: .app))
                 statCell(value: shown.followingCount, label: String(localized: "Abonnements", bundle: .app))
             }
             PlanEdge()
         }
+    }
+
+    private var seenCell: some View {
+        statCell(value: shown.galleryCount, label: String(localized: "Vus", bundle: .app))
     }
 
     private func statCell(value: Int, label: String) -> some View {
@@ -413,7 +429,7 @@ struct PublicProfileView: View {
         let tile = PosterTile(
             posterPath: poster.posterPath,
             title: poster.title,
-            width: 66,
+            width: widthClass.isWide ? 92 : 66,
             cornerRadius: Metrics.radius
         )
         if let item = poster.item {

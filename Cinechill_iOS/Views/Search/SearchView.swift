@@ -35,9 +35,8 @@ struct SearchView: View {
     @State private var openedFilter: SearchFilterKind?
     @ScaledMetric(relativeTo: .caption) private var recentWidth: CGFloat = 68
 
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: Metrics.gutter, alignment: .top), count: 3
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass, alignment: .top) }
 
     init(scope: SearchScope = .films) {
         _model = State(initialValue: SearchViewModel(scope: scope))
@@ -72,6 +71,7 @@ struct SearchView: View {
             // changé et la position reste.
             .id("\(model.scope)-\(model.isBrowsing ? model.browser.generation : 0)")
         }
+        .wideColumn(Wide.page)
         .background(PlanGround())
         .hallNotices()
         .toolbar(.hidden, for: .navigationBar)

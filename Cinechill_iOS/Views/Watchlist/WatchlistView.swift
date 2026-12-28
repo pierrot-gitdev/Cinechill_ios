@@ -16,6 +16,8 @@ struct WatchlistView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Les tailles d'accessibilité réorganisent les lignes plutôt que de les tronquer.
     private var isLargeType: Bool { typeSize.isAccessibilitySize }
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var isWide: Bool { widthClass.isWide }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: WatchlistViewModel
     @Binding var selectedTab: Int
@@ -291,6 +293,7 @@ struct WatchlistView: View {
             }
             .padding(.bottom, 24)
             .foldsTabBar()
+            .wideColumn(Wide.page)
         }
         // Ease-out : la liste répond à un appui sur une puce.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: model.budget)
@@ -366,33 +369,45 @@ struct WatchlistView: View {
         VStack(alignment: .leading, spacing: 2) {
             groupHeader(group)
 
-            ForEach(group.items) { item in
-                // Vers la gauche on l'a vu, vers la droite on n'en veut plus.
-                let isEditing = (group.kind == .dormant && model.isTriaging)
-                    || (group.kind == .leaving && model.isKeeping)
-
-                PlanSwipeRow(
-                    trailing: trailingAction(for: item),
-                    leading: PlanRowAction(
-                        label: String(localized: "Retirer", bundle: .app),
-                        tint: Ink.warn,
-                        isFilled: false
-                    ) {
-                        libraryStore.removeFromWatchlist(item.entry.mediaItem)
-                    },
-                    // La fiche s'ouvre au tap seul. Un `NavigationLink` est un
-                    // bouton : il s'armait au contact et partait même quand le
-                    // doigt avait amorcé un glissement, si bien qu'un film
-                    // qu'on hésitait à trier ouvrait sa fiche.
-                    onTap: { opened = item.entry.mediaItem },
-                    // Pendant le tri, la croix de retrait ou « + 90 jours »
-                    // prend la main : la surcouche du glissement les
-                    // recouvrirait.
-                    isEnabled: !isEditing,
-                    rotorAction: rotorAction(for: item)
-                ) {
-                    row(item, in: group.kind)
+            // Une ligne garde la largeur où elle se lit d'un coup d'œil : sur
+            // iPad, elles se rangent sur deux colonnes.
+            if isWide {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 0, alignment: .top)], spacing: 6) {
+                    rows(of: group)
                 }
+            } else {
+                rows(of: group)
+            }
+        }
+    }
+
+    private func rows(of group: WatchlistGroup) -> some View {
+        ForEach(group.items) { item in
+            // Vers la gauche on l'a vu, vers la droite on n'en veut plus.
+            let isEditing = (group.kind == .dormant && model.isTriaging)
+                || (group.kind == .leaving && model.isKeeping)
+
+            PlanSwipeRow(
+                trailing: trailingAction(for: item),
+                leading: PlanRowAction(
+                    label: String(localized: "Retirer", bundle: .app),
+                    tint: Ink.warn,
+                    isFilled: false
+                ) {
+                    libraryStore.removeFromWatchlist(item.entry.mediaItem)
+                },
+                // La fiche s'ouvre au tap seul. Un `NavigationLink` est un
+                // bouton : il s'armait au contact et partait même quand le
+                // doigt avait amorcé un glissement, si bien qu'un film
+                // qu'on hésitait à trier ouvrait sa fiche.
+                onTap: { opened = item.entry.mediaItem },
+                // Pendant le tri, la croix de retrait ou « + 90 jours »
+                // prend la main : la surcouche du glissement les
+                // recouvrirait.
+                isEnabled: !isEditing,
+                rotorAction: rotorAction(for: item)
+            ) {
+                row(item, in: group.kind)
             }
         }
     }
@@ -480,12 +495,12 @@ struct WatchlistView: View {
             // vignette d'affiche : l'avatar prend sa place quand le film vient
             // de quelqu'un.
             if item.entry.isRecommended {
-                HallAvatarStack(recommenders: item.entry.recommendedBy, size: 30)
+                HallAvatarStack(recommenders: item.entry.recommendedBy, size: isWide ? 44 : 30)
             } else {
                 PosterTile(
                     posterPath: item.entry.posterPath,
                     title: item.entry.title,
-                    width: 30
+                    width: isWide ? 44 : 30
                 )
             }
 

@@ -58,10 +58,8 @@ struct ProbeGridSheet: View {
         _stage = State(initialValue: kind == .start ? .start1 : .relance1)
     }
 
-    private static let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
-        count: 3
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass, spacing: 8, alignment: .top) }
 
     var body: some View {
         ZStack {
@@ -136,7 +134,7 @@ struct ProbeGridSheet: View {
                             .foregroundStyle(Ink.ink3)
                             .padding(.top, 8)
                     } else {
-                        LazyVGrid(columns: Self.columns, spacing: 8) {
+                        LazyVGrid(columns: columns, spacing: 8) {
                             ForEach(displayed) { card in
                                 tile(card)
                             }
@@ -155,6 +153,7 @@ struct ProbeGridSheet: View {
                 }
                 .padding(.horizontal, Metrics.margin)
                 .padding(.vertical, 20)
+                .wideColumn(Wide.page)
             }
             .scrollDismissesKeyboard(.interactively)
 
@@ -262,6 +261,7 @@ struct ProbeGridSheet: View {
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.bottom, 8)
+        .wideColumn(Wide.actions + 2 * Metrics.margin)
     }
 
     /// Le libellé dit ce qui va être écrit.

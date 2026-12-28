@@ -22,6 +22,8 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    @Environment(\.horizontalSizeClass) private var widthClass
+
     @State private var showHandleSheet = false
     @State private var showWatchTimeShare = false
 
@@ -33,16 +35,24 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 30) {
-                    signatureCard
-                    watchTimeBlock
-                    hallRow
-                    MyTopFilmsSection()
-                    HallOfFameSection()
-                    badgesSection
-                    dnaSection
+                SideBySide(
+                    asideShare: 0.36, asideOnTrailing: false,
+                    stackSpacing: 30, columnSpacing: 44, isEnabled: widthClass.isWide
+                ) {
+                    VStack(alignment: .leading, spacing: 30) {
+                        signatureCard
+                        watchTimeBlock
+                        hallRow
+                    }
+                    VStack(alignment: .leading, spacing: 30) {
+                        MyTopFilmsSection()
+                        HallOfFameSection()
+                        badgesSection
+                        dnaSection
+                    }
                 }
                 .padding(.horizontal, Metrics.margin)
+                .wideColumn(Wide.page)
                 .padding(.top, 22)
                 .padding(.bottom, 36)
             }
@@ -161,7 +171,7 @@ struct ProfileView: View {
                 PlanEdge()
                 // Aux tailles d'accessibilité, deux rangées de deux : sur une
                 // seule, « Abonnements » ne tenait plus qu'en se rétrécissant.
-                if typeSize.isAccessibilitySize {
+                if typeSize.isAccessibilitySize || widthClass.isWide {
                     HStack(spacing: 0) { followingCell; followersCell }
                     HStack(spacing: 0) { seenCell; toWatchCell }
                 } else {

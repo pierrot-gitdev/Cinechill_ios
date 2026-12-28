@@ -23,6 +23,7 @@ import SwiftUI
 /// Google (« J'ai déjà un compte », sur l'accueil).
 @MainActor
 struct AuthView: View {
+    @Environment(\.horizontalSizeClass) private var widthClass
     @EnvironmentObject private var authService: AuthService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -146,7 +147,15 @@ struct AuthView: View {
                     }
                     .padding(.horizontal, AuthMetrics.margin)
                 }
-                .frame(minHeight: geo.size.height, alignment: .top)
+                // Sur iPad, le formulaire garde les proportions d'un téléphone,
+                // au milieu : étiré, « Entrer » se retrouvait à une main du
+                // mot de passe.
+                .frame(minHeight: widthClass.isWide ? min(geo.size.height, 780) : geo.size.height, alignment: .top)
+                // Sans quoi la hauteur de l'écran, posée plus bas, passerait
+                // au formulaire et l'étirerait quand même.
+                .fixedSize(horizontal: false, vertical: true)
+                .wideColumn(460)
+                .frame(minHeight: geo.size.height)
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)

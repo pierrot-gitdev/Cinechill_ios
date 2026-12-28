@@ -117,15 +117,18 @@ struct CineMatchFiveView: View {
 
                 if isLaunched {
                     launched(current)
+                        .wideColumn(Wide.actions, alignment: .center)
                         .padding(.top, 12)
                         .transition(.opacity)
                 } else {
                     details(current)
+                        .wideColumn(Wide.reading, alignment: .center)
                         .padding(.top, 10)
                         .opacity(isRevealed ? 1 : 0)
                         .offset(y: isRevealed || reduceMotion ? 0 : 14)
 
                     actions(for: current)
+                        .wideColumn(Wide.actions, alignment: .center)
                         .padding(.top, 14)
                         .opacity(isRevealed ? 1 : 0)
                         .allowsHitTesting(isRevealed)

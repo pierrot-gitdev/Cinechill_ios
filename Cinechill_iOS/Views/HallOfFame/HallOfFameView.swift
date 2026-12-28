@@ -22,9 +22,10 @@ struct HallOfFameView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var hall: HallOfFameStore { .shared }
 
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 2
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] {
+        GridItem.posters(widthClass, count: 2, minimum: 190, spacing: 14, alignment: .top)
+    }
 
     var body: some View {
         ScrollView {
@@ -62,6 +63,7 @@ struct HallOfFameView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 36)
             .foldsTabBar()
+            .wideColumn(Wide.page)
         }
         .scrollBounceBehavior(.basedOnSize)
         .background { PlanGround().ignoresSafeArea() }

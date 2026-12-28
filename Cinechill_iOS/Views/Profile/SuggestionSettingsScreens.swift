@@ -175,6 +175,7 @@ private struct SettingsSubpage<Content: View>: View {
                     .padding(.horizontal, Metrics.margin)
                     .padding(.top, 20)
                     .padding(.bottom, 40)
+                    .wideColumn()
                 }
                 .scrollIndicators(.hidden)
             }

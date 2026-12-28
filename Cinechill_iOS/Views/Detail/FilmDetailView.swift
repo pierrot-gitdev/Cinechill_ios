@@ -59,12 +59,14 @@ struct FilmDetailView: View {
     @State private var playingTrailer: String?
     private let cineMatchClient: any CineMatchFetching = BackendCineMatchClient()
 
-    private static let heroHeight: CGFloat = 260
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var isWide: Bool { widthClass.isWide }
+    private var heroHeight: CGFloat { DetailHero.height(isWide: isWide) }
     /// La taille réelle du titre, qui suit Dynamic Type. Le héros grandit du
     /// surplus de ses trois lignes : à hauteur fixe, un titre agrandi montait
     /// jusque sous les boutons du haut.
     @ScaledMetric(relativeTo: .title2) private var heroTitleSize: CGFloat = 24
-    private var heroFrameHeight: CGFloat { Self.heroHeight + max(0, heroTitleSize - 24) * 3 }
+    private var heroFrameHeight: CGFloat { heroHeight + max(0, heroTitleSize - 24) * 3 }
 
     /// Le détail complète l'item sans l'écraser. Les genres de l'item passent
     /// d'abord, ceux du détail quand l'item arrive sans (un récent de la
@@ -96,7 +98,7 @@ struct FilmDetailView: View {
     /// derniers points du héros : assez long pour ne pas clignoter, assez court
     /// pour que le titre soit là quand on en a besoin.
     private var ceilingProgress: Double {
-        let start = Self.heroHeight - 130
+        let start = heroHeight - 130
         let travel: CGFloat = 90
         return Double(min(1, max(0, (-scrollOffset - start) / travel)))
     }
@@ -156,46 +158,60 @@ struct FilmDetailView: View {
 
                 hero
 
-                if asksVerdict, showsVerdict {
-                    FilmVerdictPrompt(item: displayItem) {
-                        withAnimation(Metrics.unfold) { showsVerdict = false }
-                        Task { await askDarker() }
+                VStack(alignment: .leading, spacing: 0) {
+                    if asksVerdict, showsVerdict {
+                        FilmVerdictPrompt(item: displayItem) {
+                            withAnimation(Metrics.unfold) { showsVerdict = false }
+                            Task { await askDarker() }
+                        }
+                        .transition(.opacity)
+                    } else if let darkerQuestion {
+                        DarkerQuestionPrompt(question: darkerQuestion, client: cineMatchClient) {
+                            withAnimation(Metrics.unfold) { self.darkerQuestion = nil }
+                        }
+                        .transition(.opacity)
                     }
-                    .transition(.opacity)
-                } else if let darkerQuestion {
-                    DarkerQuestionPrompt(question: darkerQuestion, client: cineMatchClient) {
-                        withAnimation(Metrics.unfold) { self.darkerQuestion = nil }
+                }
+                .wideColumn(Wide.page)
+
+                // Sur iPad, les faits et les plateformes passent à droite du
+                // synopsis et du casting. Sur iPhone, tout reste empilé dans
+                // le même ordre.
+                SideBySide(isEnabled: isWide) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        generique
+
+                        if errorMessage != nil, !loading {
+                            DetailLoadFailure(
+                                message: String(localized: "On n'a pas pu charger ce film.", bundle: .app),
+                                retry: { Task { await loadDetail() } }
+                            )
+                        }
+
+                        if let connection = galleryConnection {
+                            remark(connection)
+                        }
+
+                        hallLine
+
+                        if let entry = libraryStore.watchlistEntry(for: displayItem) {
+                            DetailSocialSourceLink(entry: entry)
+                        }
+
+                        watchSection
                     }
-                    .transition(.opacity)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        synopsisSection
+
+                        let cast = detail?.credits?.cast ?? []
+                        let directors = detail?.credits?.directors ?? []
+                        if !cast.isEmpty || !directors.isEmpty {
+                            DetailCast(cast: cast, directors: directors)
+                        }
+                    }
                 }
-
-                generique
-
-                if errorMessage != nil, !loading {
-                    DetailLoadFailure(
-                        message: String(localized: "On n'a pas pu charger ce film.", bundle: .app),
-                        retry: { Task { await loadDetail() } }
-                    )
-                }
-
-                if let connection = galleryConnection {
-                    remark(connection)
-                }
-
-                hallLine
-
-                if let entry = libraryStore.watchlistEntry(for: displayItem) {
-                    DetailSocialSourceLink(entry: entry)
-                }
-
-                watchSection
-                synopsisSection
-
-                let cast = detail?.credits?.cast ?? []
-                let directors = detail?.credits?.directors ?? []
-                if !cast.isEmpty || !directors.isEmpty {
-                    DetailCast(cast: cast, directors: directors)
-                }
+                .wideColumn(Wide.page)
             }
             .padding(.bottom, 32)
         }
@@ -216,23 +232,23 @@ struct FilmDetailView: View {
                 .clipped()
                 .overlay(scrim)
 
-            HStack(alignment: .bottom, spacing: 14) {
+            HStack(alignment: .bottom, spacing: isWide ? 24 : 14) {
                 PosterTile(
                     posterPath: detail?.posterPath ?? item.posterPath,
                     title: displayItem.title,
-                    width: 64
+                    width: isWide ? DetailHero.widePosterWidth : DetailHero.posterWidth
                 )
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(displayItem.title)
-                        .planTitle(24)
+                        .planTitle(isWide ? 36 : 24)
                         .foregroundStyle(Ink.ink)
                         .lineLimit(3)
                         .minimumScaleFactor(0.75)
 
                     if let tagline = detail?.tagline, !tagline.isEmpty {
                         Text(tagline)
-                            .planFont(12)
+                            .planFont(isWide ? 14 : 12)
                             .foregroundStyle(Ink.ink2)
                             .lineLimit(2)
                     }
@@ -243,6 +259,7 @@ struct FilmDetailView: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 14)
+            .wideColumn(Wide.page)
         }
         .frame(height: heroFrameHeight)
     }
@@ -250,7 +267,7 @@ struct FilmDetailView: View {
     @ViewBuilder
     private var backdrop: some View {
         if let url = detail?.backdropURL {
-            PosterImageView(url: url)
+            PosterImageView(url: url.backdrop(isWide: isWide))
         } else {
             // Sans backdrop, la nuit plutôt qu'un dégradé inventé : c'est le
             // fond de l'app, et l'affiche suffit à porter le héros.
@@ -620,6 +637,7 @@ struct FilmDetailView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 12)
             .padding(.bottom, 10)
+            .wideColumn(Wide.actions + 2 * Metrics.margin)
         }
         // Le voile laisse passer le toucher, le plancher non : un doigt à côté
         // d'un bouton n'ouvre pas ce qui défile derrière.

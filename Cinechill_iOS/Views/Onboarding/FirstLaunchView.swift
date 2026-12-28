@@ -102,6 +102,7 @@ struct FirstLaunchView: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 12)
         .padding(.bottom, 8)
+        .wideColumn(560)
         .background(Ink.ground)
         .animation(Metrics.shift, value: failure)
     }

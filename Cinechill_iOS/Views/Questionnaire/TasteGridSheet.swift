@@ -74,10 +74,8 @@ struct TasteGridSheet: View {
     /// Affiches d'une page, pour les deux questions.
     static let pageSize = 12
 
-    private static let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
-        count: 3
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass, spacing: 8, alignment: .top) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -93,7 +91,7 @@ struct TasteGridSheet: View {
                 emptyState
             } else {
                 ScrollView {
-                    LazyVGrid(columns: Self.columns, spacing: 10) {
+                    LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(items) { item in
                             tile(item)
                         }
@@ -101,6 +99,7 @@ struct TasteGridSheet: View {
                     .padding(.horizontal, Metrics.margin)
                     .padding(.top, 16)
                     .padding(.bottom, 20)
+                    .wideColumn(Wide.page)
                 }
                 floor
             }
@@ -208,6 +207,7 @@ struct TasteGridSheet: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 16)
         .padding(.bottom, 4)
+        .wideColumn(Wide.page)
         .animation(Metrics.shift, value: current)
     }
 
@@ -321,6 +321,7 @@ struct TasteGridSheet: View {
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.bottom, 8)
+        .wideColumn(Wide.actions + 2 * Metrics.margin)
         .animation(Metrics.shift, value: saveFailed)
     }
 

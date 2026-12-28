@@ -29,6 +29,7 @@ struct SeriesDetailView: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var scrollOffset: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var widthClass
 
     private let client = TVClient()
 
@@ -38,7 +39,7 @@ struct SeriesDetailView: View {
             content
             DetailCeiling(
                 title: detail?.name ?? item.title,
-                progress: DetailCeiling.progress(forOffset: scrollOffset),
+                progress: DetailCeiling.progress(forOffset: scrollOffset, isWide: widthClass.isWide),
                 onBack: { dismiss() },
                 onTrailer: trailerAction
             )
@@ -68,48 +69,55 @@ struct SeriesDetailView: View {
                     title: detail?.name ?? item.title,
                     tagline: detail?.tagline
                 )
-                generique
+                SideBySide(isEnabled: widthClass.isWide) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        generique
 
-                if errorMessage != nil, !loading {
-                    DetailLoadFailure(
-                        message: String(localized: "On n'a pas pu charger cette série.", bundle: .app),
-                        retry: { Task { await load() } }
-                    )
-                }
+                        if errorMessage != nil, !loading {
+                            DetailLoadFailure(
+                                message: String(localized: "On n'a pas pu charger cette série.", bundle: .app),
+                                retry: { Task { await load() } }
+                            )
+                        }
 
-                if let remark {
-                    HStack(alignment: .top, spacing: 11) {
-                        PlanLight().padding(.top, 6)
-                        Text(remark)
-                            .planFont(13)
-                            .foregroundStyle(Ink.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
+                        if let remark {
+                            HStack(alignment: .top, spacing: 11) {
+                                PlanLight().padding(.top, 6)
+                                Text(remark)
+                                    .planFont(13)
+                                    .foregroundStyle(Ink.ink2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, Metrics.margin)
+                            .padding(.top, 18)
+                            .accessibilityElement(children: .combine)
+                        }
+
+                        if let providers = detail?.providers, !providers.isEmpty {
+                            DetailProvidersRow(
+                                providers: providers,
+                                preferredIDs: libraryStore.preferredPlatformIDs,
+                                title: detail?.name ?? item.title
+                            )
+                        }
                     }
-                    .padding(.horizontal, Metrics.margin)
-                    .padding(.top, 18)
-                    .accessibilityElement(children: .combine)
-                }
 
-                if let providers = detail?.providers, !providers.isEmpty {
-                    DetailProvidersRow(
-                        providers: providers,
-                        preferredIDs: libraryStore.preferredPlatformIDs,
-                        title: detail?.name ?? item.title
-                    )
-                }
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let detail, !detail.seasons.isEmpty {
+                            seasonsSection(detail)
+                        }
 
-                if let detail, !detail.seasons.isEmpty {
-                    seasonsSection(detail)
-                }
+                        if let text = detail?.overview ?? item.overview, !text.isEmpty {
+                            DetailSynopsis(text: text)
+                        }
 
-                if let text = detail?.overview ?? item.overview, !text.isEmpty {
-                    DetailSynopsis(text: text)
+                        if let cast = detail?.cast, !cast.isEmpty {
+                            DetailCast(cast: cast)
+                        }
+                    }
                 }
-
-                if let cast = detail?.cast, !cast.isEmpty {
-                    DetailCast(cast: cast)
-                }
+                .wideColumn(Wide.page)
             }
             .padding(.bottom, 32)
         }
@@ -414,6 +422,7 @@ struct SeriesDetailView: View {
                 .padding(.bottom, 10)
                 .disabled(waitingStatus || waitingEpisode)
             }
+            .wideColumn(Wide.actions + 2 * Metrics.margin)
             // Le voile laisse passer le toucher, le plancher non : un doigt à côté
             // d'un bouton n'ouvre pas ce qui défile derrière.
             .contentShape(Rectangle())

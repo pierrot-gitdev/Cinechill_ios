@@ -13,6 +13,7 @@ import SwiftUI
 /// la salle, des affiches qu'on reconnaît, et de celle qui s'allume. Le mur
 /// s'arrête net sur un filet ; le texte est posé dessous, sur la nuit.
 struct OnboardingWelcomePage: View {
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var isShown = false
 
     var body: some View {
@@ -26,7 +27,7 @@ struct OnboardingWelcomePage: View {
                     // Le mur prend ce que le texte laisse, jusqu'à un peu plus
                     // de la moitié de l'écran : c'est lui qui cède, jamais la
                     // phrase.
-                    OnboardingPosterWall(columns: OnboardingFilms.wallColumns)
+                    OnboardingPosterWall(columns: wallColumns)
                         .frame(minHeight: 160, idealHeight: 160, maxHeight: proxy.size.height * 0.55)
                         .layoutPriority(1)
                     words
@@ -35,7 +36,7 @@ struct OnboardingWelcomePage: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        OnboardingPosterWall(columns: OnboardingFilms.wallColumns)
+                        OnboardingPosterWall(columns: wallColumns)
                             .frame(height: 160)
                         words
                             .padding(.bottom, 24)
@@ -48,6 +49,15 @@ struct OnboardingWelcomePage: View {
         // de la zone sûre.
         .ignoresSafeArea(edges: .top)
         .onAppear { isShown = true }
+    }
+
+    /// Trois colonnes sur téléphone. Sur iPad, trois affiches de front seraient
+    /// géantes et floues : le mur en prend six, les mêmes films repris dans un
+    /// autre ordre pour que deux affiches jumelles ne passent pas ensemble.
+    private var wallColumns: [[OnboardingFilm]] {
+        let columns = OnboardingFilms.wallColumns
+        guard widthClass.isWide else { return columns }
+        return columns + columns.map { Array($0.dropFirst(2) + $0.prefix(2)) }
     }
 
     private var words: some View {
@@ -81,6 +91,7 @@ struct OnboardingWelcomePage: View {
         }
         .padding(.horizontal, 28)
         .padding(.top, 26)
+        .wideColumn(560)
     }
 
     /// Le titre en deux tons : la seconde moitié prend le papier, l'encre la
@@ -126,6 +137,9 @@ struct OnboardingPosterWall: View {
     @State private var drift1: CGFloat = 0
     @State private var drift2: CGFloat = 0
     @State private var driftStart: Date?
+    /// Les mesures au départ du défilement : tourner l'iPad change la largeur
+    /// du mur, pas la durée des animations déjà lancées.
+    @State private var driftMetrics: WallMetrics?
     @State private var pick: Slot?
     @State private var wallSize: CGSize = .zero
 
@@ -150,7 +164,7 @@ struct OnboardingPosterWall: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let metrics = WallMetrics(width: proxy.size.width)
+            let metrics = WallMetrics(width: proxy.size.width, columns: columns.count)
 
             HStack(alignment: .top, spacing: Self.gap) {
                 ForEach(0 ..< columns.count, id: \.self) { column in
@@ -179,8 +193,9 @@ struct OnboardingPosterWall: View {
         let posterWidth: CGFloat
         let posterHeight: CGFloat
 
-        init(width: CGFloat) {
-            posterWidth = max(1, (width + OnboardingPosterWall.bleed * 2 - OnboardingPosterWall.gap * 2) / 3)
+        init(width: CGFloat, columns: Int) {
+            let count = CGFloat(max(1, columns))
+            posterWidth = max(1, (width + OnboardingPosterWall.bleed * 2 - OnboardingPosterWall.gap * (count - 1)) / count)
             posterHeight = posterWidth * 1.5
         }
 
@@ -188,7 +203,7 @@ struct OnboardingPosterWall: View {
     }
 
     private func drift(_ column: Int) -> CGFloat {
-        switch column {
+        switch column % 3 {
         case 0: drift0
         case 1: drift1
         default: drift2
@@ -199,7 +214,7 @@ struct OnboardingPosterWall: View {
         let films = columns[column]
         let loop = CGFloat(films.count) * metrics.pitch
         let progress = drift(column)
-        let y = Self.risesUp[column] ? -loop * progress : -loop + loop * progress
+        let y = Self.risesUp[column % 3] ? -loop * progress : -loop + loop * progress
 
         return VStack(spacing: Self.gap) {
             // Doublée : la colonne défile d'une longueur exacte et boucle sans
@@ -209,7 +224,7 @@ struct OnboardingPosterWall: View {
             }
         }
         .frame(width: metrics.posterWidth)
-        .offset(y: Self.leads[column] + y)
+        .offset(y: Self.leads[column % 3] + y)
     }
 
     private func poster(_ film: OnboardingFilm, isPicked: Bool, metrics: WallMetrics) -> some View {
@@ -279,7 +294,7 @@ struct OnboardingPosterWall: View {
     /// en retard reste une case sombre plutôt que de retenir toute la salle.
     private func loadPosters() async {
         let films = Array(Set(columns.flatMap { $0 }))
-        let side = WallMetrics(width: max(wallSize.width, 320)).posterWidth * 3
+        let side = WallMetrics(width: max(wallSize.width, 320), columns: columns.count).posterWidth * 3
 
         await withTaskGroup(of: (Int, UIImage?).self) { group in
             for film in films {
@@ -312,9 +327,11 @@ struct OnboardingPosterWall: View {
 
     private func startDrift() {
         guard !reduceMotion, wallSize.width > 0 else { return }
-        let metrics = WallMetrics(width: wallSize.width)
+        let metrics = WallMetrics(width: wallSize.width, columns: columns.count)
         driftStart = .now
-        for column in 0 ..< columns.count {
+        driftMetrics = metrics
+        // Une horloge par vitesse : les colonnes de l'iPad se les partagent.
+        for column in 0 ..< min(3, columns.count) {
             let loop = CGFloat(columns[column].count) * metrics.pitch
             let duration = Double(loop / Self.speeds[column])
             withAnimation(.linear(duration: duration).repeatForever(autoreverses: false)) {
@@ -332,19 +349,20 @@ struct OnboardingPosterWall: View {
         let loop = CGFloat(columns[slot.column].count) * metrics.pitch
         var progress: CGFloat = 0
         if let driftStart, !reduceMotion {
-            let duration = Double(loop / Self.speeds[slot.column])
+            let startLoop = CGFloat(columns[slot.column].count) * (driftMetrics ?? metrics).pitch
+            let duration = Double(startLoop / Self.speeds[slot.column % 3])
             let elapsed = date.timeIntervalSince(driftStart)
             progress = CGFloat(elapsed.truncatingRemainder(dividingBy: duration) / duration)
         }
-        let y = Self.risesUp[slot.column] ? -loop * progress : -loop + loop * progress
-        return Self.leads[slot.column] + y + CGFloat(slot.index) * metrics.pitch
+        let y = Self.risesUp[slot.column % 3] ? -loop * progress : -loop + loop * progress
+        return Self.leads[slot.column % 3] + y + CGFloat(slot.index) * metrics.pitch
     }
 
     /// Une affiche entière dans le cadre, et qui le restera pendant qu'elle
     /// est allumée ; jamais la même deux fois de suite.
     private func choosePoster() {
         guard wallSize.height > 0 else { return }
-        let metrics = WallMetrics(width: wallSize.width)
+        let metrics = WallMetrics(width: wallSize.width, columns: columns.count)
         let now = Date.now
         let later = now.addingTimeInterval(Self.hold)
         // Le haut du mur passe sous la barre d'état : on n'y choisit rien.

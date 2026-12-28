@@ -14,10 +14,8 @@ struct GalleryBandGridView: View {
 
     /// Trois colonnes, comme « Le Rayon » : sur un écran de balayage, le nombre
     /// de titres qu'on embrasse d'un coup d'œil *est* la fonction.
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: Metrics.gutter),
-        count: 3
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass) }
 
     var body: some View {
         ScrollView {

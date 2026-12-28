@@ -38,6 +38,10 @@ struct CineMatchStartView: View {
     @State private var pressedFacet: String?
 
     private var isSeries: Bool { viewModel.format == .series }
+    @Environment(\.horizontalSizeClass) private var widthClass
+    /// Les pages d'affiches prennent une largeur où les trois colonnes gardent
+    /// des affiches de main ; les listes de réponses restent plus étroites.
+    private var pageWidth: CGFloat { viewModel.step == .tweak ? Wide.reading : 720 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -50,6 +54,7 @@ struct CineMatchStartView: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 4)
         .padding(.bottom, 8)
+        .wideColumn(pageWidth)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(PlanGround(tone: .cineMatch))
         .animation(.easeOut(duration: 0.2), value: pageKey)

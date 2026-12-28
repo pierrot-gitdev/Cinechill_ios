@@ -108,6 +108,8 @@ struct GalleryView: View {
         .onChange(of: catalog.genreNames) { _, _ in syncModel() }
     }
 
+    @Environment(\.horizontalSizeClass) private var widthClass
+
     private func syncModel() {
         model.update(entries: libraryStore.galleryItems, genreNames: catalog.genreNames)
     }
@@ -167,7 +169,7 @@ struct GalleryView: View {
     }
 
     private func bandView(_ band: GalleryBand) -> some View {
-        let posterWidth = model.posterWidth(for: band)
+        let posterWidth = model.posterWidth(for: band) * (widthClass.isWide ? 1.45 : 1)
 
         return VStack(alignment: .leading, spacing: 8) {
             NavigationLink(destination: GalleryBandGridView(band: band)) {

@@ -31,6 +31,7 @@ struct SeasonDetailView: View {
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var scrollOffset: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var widthClass
     /// Le tap qui fait entrer la saison dans la file à un épisode donné :
     /// l'attente porte sur le statut, l'épisode visé n'est connu que d'ici.
     @State private var pendingFirstEpisode: Int?
@@ -76,7 +77,7 @@ struct SeasonDetailView: View {
             content
             DetailCeiling(
                 title: title,
-                progress: DetailCeiling.progress(forOffset: scrollOffset),
+                progress: DetailCeiling.progress(forOffset: scrollOffset, isWide: widthClass.isWide),
                 onBack: { dismiss() },
                 onTrailer: trailerAction
             )
@@ -109,42 +110,49 @@ struct SeasonDetailView: View {
                     title: title,
                     eyebrow: seriesName
                 )
-                generique
+                SideBySide(isEnabled: widthClass.isWide) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        generique
 
-                if errorMessage != nil, !loading {
-                    DetailLoadFailure(
-                        message: String(localized: "On n'a pas pu charger cette saison.", bundle: .app),
-                        retry: { Task { await load() } }
-                    )
-                }
+                        if errorMessage != nil, !loading {
+                            DetailLoadFailure(
+                                message: String(localized: "On n'a pas pu charger cette saison.", bundle: .app),
+                                retry: { Task { await load() } }
+                            )
+                        }
 
-                if let entry = queuedEntry {
-                    DetailSocialSourceLink(entry: entry)
-                }
+                        if let entry = queuedEntry {
+                            DetailSocialSourceLink(entry: entry)
+                        }
 
-                if showsSeriesLink {
-                    seriesLink
-                }
+                        if showsSeriesLink {
+                            seriesLink
+                        }
 
-                if let providers = series?.providers, !providers.isEmpty {
-                    DetailProvidersRow(
-                        providers: providers,
-                        preferredIDs: libraryStore.preferredPlatformIDs,
-                        title: seriesName
-                    )
-                }
+                        if let providers = series?.providers, !providers.isEmpty {
+                            DetailProvidersRow(
+                                providers: providers,
+                                preferredIDs: libraryStore.preferredPlatformIDs,
+                                title: seriesName
+                            )
+                        }
+                    }
 
-                if let episodes = detail?.episodes, !episodes.isEmpty {
-                    episodesSection(episodes)
-                }
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let episodes = detail?.episodes, !episodes.isEmpty {
+                            episodesSection(episodes)
+                        }
 
-                if let text = detail?.overview ?? series?.overview, !text.isEmpty {
-                    DetailSynopsis(text: text)
-                }
+                        if let text = detail?.overview ?? series?.overview, !text.isEmpty {
+                            DetailSynopsis(text: text)
+                        }
 
-                if let cast = series?.cast, !cast.isEmpty {
-                    DetailCast(cast: cast)
+                        if let cast = series?.cast, !cast.isEmpty {
+                            DetailCast(cast: cast)
+                        }
+                    }
                 }
+                .wideColumn(Wide.page)
             }
             .padding(.bottom, 32)
         }
@@ -403,6 +411,7 @@ struct SeasonDetailView: View {
             .padding(.bottom, 10)
             .disabled(pending != nil)
         }
+        .wideColumn(Wide.actions + 2 * Metrics.margin)
         // Le voile laisse passer le toucher, le plancher non : un doigt à côté
         // d'un bouton n'ouvre pas ce qui défile derrière.
         .contentShape(Rectangle())

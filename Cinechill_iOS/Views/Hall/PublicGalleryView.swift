@@ -243,10 +243,8 @@ struct PublicGalleryView: View {
 private struct PublicGalleryBandGrid: View {
     let band: GalleryBand
 
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: Metrics.gutter),
-        count: 3
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass) }
 
     var body: some View {
         ScrollView {

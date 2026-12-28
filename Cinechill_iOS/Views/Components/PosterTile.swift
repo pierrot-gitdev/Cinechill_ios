@@ -267,8 +267,10 @@ enum PosterSize: String {
     /// La vignette de la fiche (64 points) reste ici, avec les grilles et les
     /// rangées : elle retrouve l'affiche qu'on vient de toucher.
     case medium = "w342"
+    /// Au-delà de 160 points, sur iPad seulement : la tête d'une fiche.
+    case large = "w500"
 
     init(width: CGFloat) {
-        self = width < 64 ? .small : .medium
+        self = width < 64 ? .small : width < 160 ? .medium : .large
     }
 }

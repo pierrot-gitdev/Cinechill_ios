@@ -18,11 +18,19 @@ import SwiftUI
 /// le plafond mesure pour se poser.
 struct DetailHero: View {
     static let height: CGFloat = 260
+    /// Sur iPad, l'image prend la hauteur que sa largeur réclame, et l'affiche
+    /// devient lisible de loin.
+    static let wideHeight: CGFloat = 430
+    static let posterWidth: CGFloat = 64
+    static let widePosterWidth: CGFloat = 164
+    static func height(isWide: Bool) -> CGFloat { isWide ? wideHeight : height }
     /// La taille réelle du titre, qui suit Dynamic Type. Le héros grandit du
     /// surplus de ses trois lignes : à hauteur fixe, un titre agrandi montait
     /// jusque sous les boutons du haut.
     @ScaledMetric(relativeTo: .title2) private var heroTitleSize: CGFloat = 24
-    private var heroFrameHeight: CGFloat { Self.height + max(0, heroTitleSize - 24) * 3 }
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var isWide: Bool { widthClass.isWide }
+    private var heroFrameHeight: CGFloat { Self.height(isWide: isWide) + max(0, heroTitleSize - 24) * 3 }
 
     let backdropURL: URL?
     let posterPath: String?
@@ -42,8 +50,8 @@ struct DetailHero: View {
                 .clipped()
                 .overlay(scrim)
 
-            HStack(alignment: .bottom, spacing: 14) {
-                PosterTile(posterPath: posterPath, title: title, width: 64)
+            HStack(alignment: .bottom, spacing: isWide ? 24 : 14) {
+                PosterTile(posterPath: posterPath, title: title, width: isWide ? Self.widePosterWidth : Self.posterWidth)
 
                 VStack(alignment: .leading, spacing: 7) {
                     if let eyebrow, !eyebrow.isEmpty {
@@ -54,14 +62,14 @@ struct DetailHero: View {
                     }
 
                     Text(title)
-                        .planTitle(24)
+                        .planTitle(isWide ? 36 : 24)
                         .foregroundStyle(Ink.ink)
                         .lineLimit(3)
                         .minimumScaleFactor(0.75)
 
                     if let tagline, !tagline.isEmpty {
                         Text(tagline)
-                            .planFont(12)
+                            .planFont(isWide ? 14 : 12)
                             .foregroundStyle(Ink.ink2)
                             .lineLimit(2)
                     }
@@ -72,6 +80,7 @@ struct DetailHero: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 14)
+            .wideColumn(Wide.page)
         }
         .frame(height: heroFrameHeight)
     }
@@ -79,7 +88,7 @@ struct DetailHero: View {
     @ViewBuilder
     private var backdrop: some View {
         if let backdropURL {
-            PosterImageView(url: backdropURL)
+            PosterImageView(url: backdropURL.backdrop(isWide: isWide))
         } else {
             Ink.ground
         }
@@ -148,8 +157,8 @@ struct DetailCeiling: View {
 
     /// La bascule se joue sur les 90 derniers points du héros, comme sur la
     /// fiche film.
-    static func progress(forOffset offset: CGFloat) -> Double {
-        let start = DetailHero.height - 130
+    static func progress(forOffset offset: CGFloat, isWide: Bool) -> Double {
+        let start = DetailHero.height(isWide: isWide) - 130
         let travel: CGFloat = 90
         return Double(min(1, max(0, (-offset - start) / travel)))
     }
@@ -312,6 +321,8 @@ struct DetailCast: View {
 
     @EnvironmentObject private var libraryStore: LibraryStore
     @EnvironmentObject private var socialStore: SocialStore
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var isWide: Bool { widthClass.isWide }
     @State private var openedPerson: CastPerson?
 
     var body: some View {
@@ -367,7 +378,7 @@ struct DetailCast: View {
                     Ink.ground3
                 }
             }
-            .frame(width: 56, height: 56)
+            .frame(width: isWide ? 72 : 56, height: isWide ? 72 : 56)
             .clipShape(Circle())
             .overlay(Circle().strokeBorder(Ink.rule, lineWidth: 1))
 
@@ -387,7 +398,7 @@ struct DetailCast: View {
                 }
             }
         }
-        .frame(width: 68)
+        .frame(width: isWide ? 88 : 68)
         .contentShape(Rectangle())
     }
 }

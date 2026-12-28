@@ -18,6 +18,7 @@ struct OnboardingFlowView: View {
 
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var widthClass
 
     var body: some View {
         ZStack {
@@ -25,17 +26,25 @@ struct OnboardingFlowView: View {
                 // Les affiches embarquées, posées avant la première page.
                 .onAppear { OnboardingFilms.seedPosterCache() }
 
-            if let step = tour.step {
-                page(step)
-                    .id(step)
-                    .transition(pageTransition)
+            ZStack {
+                Color.clear
+
+                if let step = tour.step {
+                    page(step)
+                        .wideColumn(560)
+                        .id(step)
+                        .transition(pageTransition)
+                }
             }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            topBar
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            footer
+            .safeAreaInset(edge: .top, spacing: 0) {
+                topBar
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                footer
+            }
+            // Sur iPad, la page garde la hauteur d'un grand téléphone, au
+            // milieu : le bouton reste près de ce qu'il valide.
+            .frame(maxHeight: widthClass.isWide ? 880 : .infinity)
         }
     }
 
@@ -107,6 +116,7 @@ struct OnboardingFlowView: View {
             .padding(.leading, 6)
             .padding(.trailing, Metrics.margin)
             .frame(height: 44)
+            .wideColumn(560)
             .background(PlanGround())
         }
     }
@@ -153,6 +163,7 @@ struct OnboardingFlowView: View {
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 12)
         .padding(.bottom, isPlatforms ? 0 : 8)
+        .wideColumn(560)
         .background(Ink.ground)
     }
 

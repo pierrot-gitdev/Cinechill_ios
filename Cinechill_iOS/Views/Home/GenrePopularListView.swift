@@ -40,10 +40,8 @@ struct GenrePopularListView: View {
     @State private var errorMessage: String?
     @State private var showPlatforms = false
 
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: Metrics.gutter),
-        count: 3
-    )
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var columns: [GridItem] { GridItem.posters(widthClass) }
 
     var body: some View {
         ScrollView {

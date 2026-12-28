@@ -85,7 +85,8 @@ struct CineMatchHomeView: View {
                 chromeBottom: chromeBottom,
                 stripHeight: stripHeight
             )
-            let stripWidth = max(0, proxy.size.width - 2 * Metrics.margin)
+            // Le bandeau reste d'un seul regard sur iPad, au-dessus de la télé.
+            let stripWidth = min(proxy.size.width > 600 ? 560 : .infinity, max(0, proxy.size.width - 2 * Metrics.margin))
 
             ZStack(alignment: .topLeading) {
                 // Le sol continue sous la barre de verre, jusqu'au bas de
@@ -101,7 +102,7 @@ struct CineMatchHomeView: View {
                     } action: { height in
                         stripHeight = height
                     }
-                    .offset(x: Metrics.margin, y: chromeBottom + 6)
+                    .offset(x: ((proxy.size.width - stripWidth) / 2).rounded(), y: chromeBottom + 6)
 
                 tvScreen(room)
                     .frame(width: room.screenWidth, height: room.screenHeight)
@@ -557,12 +558,17 @@ nonisolated struct SalonGeometry: Equatable {
         let availH = tabsTop - t0
         let padMin = max(20, ch * 0.035).rounded()
         // La hauteur du canapé à l'image vaut 42 % de sa largeur (voir le dessin).
-        let wMax = min(cw * 0.94, 520)
         let ratio: CGFloat = 0.42
         let gapW = min(18, max(8, availH * 0.02)).rounded()
+        // Sur iPad, la télé et le canapé grandissent ensemble et se partagent
+        // la hauteur : réglé sur la seule largeur, le canapé couvrait le
+        // meuble dès que l'écran était couché.
+        let isWide = cw > 600
+        let wideScale = max(0.7, min(cw * 0.86 / 310, (availH - gapW - padMin) / (222 + ratio * 295)))
+        let wMax = isWide ? min(cw * 0.94, 295 * wideScale) : min(cw * 0.94, 520)
         let couchNeed = (wMax * ratio).rounded()
         let couchMin = min(couchNeed, max(60, availH * 0.26)).rounded()
-        let sc = max(0.7, min(cw * 0.86 / 310, (availH - couchMin - gapW - padMin) / 222))
+        let sc = isWide ? wideScale : max(0.7, min(cw * 0.86 / 310, (availH - couchMin - gapW - padMin) / 222))
         func pxs(_ v: CGFloat) -> CGFloat { max(1, (v * sc).rounded()) }
 
         let iw = (300 * sc).rounded()
@@ -585,7 +591,7 @@ nonisolated struct SalonGeometry: Equatable {
         if couchW * ratio > fit {
             // Pas assez de hauteur : le canapé rétrécit jusqu'à 72 % de l'écran,
             // puis remonte devant le bas du meuble.
-            couchW = max(cw * 0.72, fit / ratio)
+            couchW = max(isWide ? wMax * 0.72 : cw * 0.72, fit / ratio)
             if couchW * ratio > fit {
                 couchY = max(
                     floorY - ((pxs(22) + pxs(5)) * 0.9).rounded(),
@@ -659,21 +665,24 @@ nonisolated struct SalonMenuMetrics: Equatable {
             max(low, min(value, high))
         }
         let k = room.screenWidth / 234
+        // Les plafonds suivent la télé quand elle dépasse celle d'un iPhone :
+        // le menu d'un iPad se lit à la distance d'un iPad.
+        let big = clamp(room.screenWidth / 420, 1, 1.5)
         paddingV = clamp(11 * k, 12, 20).rounded()
         paddingH = clamp(13 * k, 14, 24)
         let innerW = max(0, room.screenWidth - 2 * paddingH)
         let innerH = max(0, room.screenHeight - 2 * paddingV)
-        width = min(innerW, max(200, innerW * 0.8), 300)
-        eyebrowSize = clamp(7.5 * k, 8, 11)
+        width = min(innerW, max(200, innerW * 0.8), 300 * big)
+        eyebrowSize = clamp(7.5 * k, 8, 11 * big)
         eyebrowLine = (eyebrowSize * 1.2).rounded()
-        headGap = clamp(room.height * 0.09, 10, 18).rounded()
-        rowGap = clamp(innerH * 0.06, 8, 10).rounded()
+        headGap = clamp(room.height * 0.09, 10, 18 * big).rounded()
+        rowGap = clamp(innerH * 0.06, 8, 10 * big).rounded()
         let rows = CGFloat(Self.rowCount)
         let left = innerH - eyebrowLine - headGap - (rows - 1) * rowGap
-        rowHeight = clamp(min(innerH * 0.28, left / rows).rounded(.down), 36, 46)
-        rowPaddingH = clamp(innerW * 0.05, 12, 16)
-        fontSize = clamp(innerH * 0.10, 13, 16)
-        chevronSize = clamp(innerH * 0.09, 13, 16)
+        rowHeight = clamp(min(innerH * 0.28, left / rows).rounded(.down), 36, 46 * big)
+        rowPaddingH = clamp(innerW * 0.05, 12, 16 * big)
+        fontSize = clamp(innerH * 0.10, 13, 16 * big)
+        chevronSize = clamp(innerH * 0.09, 13, 16 * big)
     }
 }
 

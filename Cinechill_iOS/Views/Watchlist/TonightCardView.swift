@@ -11,6 +11,8 @@ import SwiftUI
 /// jamais rien ; cette carte, si — et « Je le regarde » la fait se vider.
 struct TonightCardView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var widthClass
+    private var isWide: Bool { widthClass.isWide }
     /// Les tailles d'accessibilité empilent ce qui, à côté, écraserait le texte.
     private var isLargeType: Bool { typeSize.isAccessibilitySize }
     let pick: TonightPick
@@ -26,11 +28,11 @@ struct TonightCardView: View {
         VStack(spacing: 0) {
             PlanEdge(tint: Ink.ruleSet)
 
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .top, spacing: isWide ? 22 : 14) {
                 PosterTile(
                     posterPath: pick.item.entry.posterPath,
                     title: pick.item.entry.title,
-                    width: 64
+                    width: isWide ? 116 : 64
                 )
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -45,7 +47,7 @@ struct TonightCardView: View {
                     }
 
                     Text(pick.item.entry.title)
-                        .planTitle(20)
+                        .planTitle(isWide ? 26 : 20)
                         .foregroundStyle(Ink.ink)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
@@ -80,6 +82,8 @@ struct TonightCardView: View {
             .padding(.vertical, 16)
 
             actions
+                .frame(maxWidth: isWide ? Wide.actions : nil)
+                .frame(maxWidth: isWide ? .infinity : nil, alignment: .leading)
                 .padding(.bottom, pick.deadline == nil ? 18 : 10)
 
             // Le film du soir n'a plus de ligne dans la liste : sans ce lien,

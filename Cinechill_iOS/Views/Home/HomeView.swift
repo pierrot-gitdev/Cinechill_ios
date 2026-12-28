@@ -15,7 +15,11 @@ import SwiftUI
 struct HomeView: View {
     /// Les deux lignes de titre réservées sous l'affiche, qui grandissent
     /// avec le texte (Dynamic Type) pour que les rangées restent alignées.
-    @ScaledMetric(relativeTo: .caption2) private var posterTitleHeight = PosterCell.titleHeight
+    @ScaledMetric(relativeTo: .caption2) private var titleHeight = PosterCell.titleHeight
+    private var posterTitleHeight: CGFloat { widthClass.isWide ? titleHeight * Wide.type : titleHeight }
+    @Environment(\.horizontalSizeClass) private var widthClass
+    /// La largeur d'une affiche dans une rangée.
+    private var railWidth: CGFloat { widthClass.isWide ? Wide.rail : 104 }
     /// La hauteur d'une carte « Parcourir », qui suit celle de son titre.
     @ScaledMetric(relativeTo: .footnote) private var browseRow: CGFloat = 84
     @Bindable var homeModel: HomeViewModel
@@ -239,7 +243,7 @@ struct HomeView: View {
                         ForEach(picks) { pick in
                             NavigationLink(value: pick.item) {
                                 VStack(alignment: .leading, spacing: 0) {
-                                    PosterTile(posterPath: pick.item.posterPath, title: pick.item.title, width: 104)
+                                    PosterTile(posterPath: pick.item.posterPath, title: pick.item.title, width: railWidth)
                                         .overlay(alignment: .bottomLeading) { seasonPlate(pick.item) }
                                         .padding(.bottom, 7)
                                     Text(verbatim: pick.item.title)
@@ -253,7 +257,7 @@ struct HomeView: View {
                                         .padding(.top, 2)
                                 }
                                 .multilineTextAlignment(.leading)
-                                .frame(width: 104, alignment: .leading)
+                                .frame(width: railWidth, alignment: .leading)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(posterAccessibilityLabel(pick.item)), \(pick.artistName)"))
                             }
@@ -314,7 +318,7 @@ struct HomeView: View {
                                         PosterTile(
                                             posterPath: item.posterPath,
                                             title: item.title,
-                                            width: 104
+                                            width: railWidth
                                         )
                                         .overlay(alignment: .bottomLeading) { seasonPlate(item) }
                                         LibraryMark(
@@ -342,7 +346,7 @@ struct HomeView: View {
                                             .lineLimit(2)
                                             .multilineTextAlignment(.leading)
                                     }
-                                    .frame(width: 104, height: posterTitleHeight, alignment: .topLeading)
+                                    .frame(width: railWidth, height: posterTitleHeight, alignment: .topLeading)
                                 }
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: "\(index + 1). \(posterAccessibilityLabel(item))"))
@@ -474,7 +478,7 @@ struct HomeView: View {
                                 title: category.title,
                                 posterURL: homeModel.browsePosterURL(for: category.id)
                             )
-                            .frame(width: 168)
+                            .frame(width: widthClass.isWide ? 216 : 168)
                         }
                         .buttonStyle(PressableScaleStyle(scale: 0.96))
                     }
@@ -510,7 +514,7 @@ struct HomeView: View {
                                 PosterTile(
                                     posterPath: item.posterPath,
                                     title: item.title,
-                                    width: 104
+                                    width: railWidth
                                 )
                                 .overlay(alignment: .bottomLeading) { seasonPlate(item) }
                                 LibraryMark(
@@ -529,7 +533,7 @@ struct HomeView: View {
                                 // hauteur fixe, un titre court et un titre long ne
                                 // donnent pas la même hauteur de cellule, et les
                                 // affiches se désalignent.
-                                .frame(width: 104, height: posterTitleHeight, alignment: .topLeading)
+                                .frame(width: railWidth, height: posterTitleHeight, alignment: .topLeading)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(posterAccessibilityLabel(item))
@@ -654,12 +658,14 @@ extension View {
 struct TheaterCardView: View {
     /// Les deux lignes de titre réservées sous l'affiche, qui grandissent
     /// avec le texte (Dynamic Type) pour que les rangées restent alignées.
-    @ScaledMetric(relativeTo: .caption2) private var posterTitleHeight = PosterCell.titleHeight
+    @ScaledMetric(relativeTo: .caption2) private var titleHeight = PosterCell.titleHeight
+    private var posterTitleHeight: CGFloat { widthClass.isWide ? titleHeight * Wide.type : titleHeight }
+    @Environment(\.horizontalSizeClass) private var widthClass
     let item: MediaItem
     let inGallery: Bool
     let inWatchlist: Bool
 
-    private let width: CGFloat = 124
+    private var width: CGFloat { widthClass.isWide ? 176 : 124 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {

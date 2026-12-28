@@ -54,6 +54,7 @@ struct CineMatchReferenceView: View {
             }
         }
         .padding(.top, 4)
+        .wideColumn(720)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(PlanGround(tone: .cineMatch))
         .onChange(of: search.query) { _, _ in search.queryChanged() }

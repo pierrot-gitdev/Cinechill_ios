@@ -493,6 +493,7 @@ struct CineMatchGateView: View {
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.bottom, Metrics.margin)
+        .wideColumn(Wide.actions + 2 * Metrics.margin)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         .opacity(isOpening ? 0 : 1)
         .animation(Metrics.shift, value: door.litCount)

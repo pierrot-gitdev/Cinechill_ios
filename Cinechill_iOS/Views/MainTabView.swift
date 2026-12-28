@@ -45,6 +45,7 @@ struct MainTabView: View {
     @State private var tabRoots = TabRoots()
     /// La barre se replie quand on descend dans une page.
     @State private var tabBarFold = TabBarFold()
+    @Environment(\.horizontalSizeClass) private var widthClass
     /// Ce qu'une notification a ouvert par-dessus les onglets.
     @State private var notificationSheet: NotificationSheet?
     /// La feuille qui précède la demande d'autorisation d'iOS.
@@ -275,7 +276,9 @@ struct MainTabView: View {
                 .opacity(selectedTab == 1 ? 0 : 1)
             AppTabBar(
                 selectedTab: selectedTab, onSelect: selectFromBar,
-                isFolded: tabBarFold.isFolded, onUnfold: tabBarFold.unfold
+                // Sur grand écran, la barre ne cache presque rien : elle reste
+                // entière, et les cinq onglets restent à portée.
+                isFolded: tabBarFold.isFolded && !widthClass.isWide, onUnfold: tabBarFold.unfold
             )
                 .offset(y: AppTabBar.drop(safeArea: bottomSafeArea))
         }

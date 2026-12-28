@@ -149,6 +149,7 @@ struct TopFilmsPickerView: View {
                         ForEach(shown) { row($0, current: current) }
                     }
                     .padding(.bottom, 12)
+                    .wideColumn()
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
@@ -266,6 +267,7 @@ struct TopFilmsFooter<Action: View>: View {
                 .padding(.horizontal, Metrics.margin)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
+                .wideColumn(Wide.actions + 2 * Metrics.margin)
         }
         .background(Ink.ground)
         .overlay(alignment: .top) {

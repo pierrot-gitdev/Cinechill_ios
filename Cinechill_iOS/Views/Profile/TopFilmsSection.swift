@@ -235,6 +235,7 @@ struct PublicTopFilmsView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 14)
             .padding(.bottom, 36)
+            .wideColumn()
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) { PlanHeader(String(localized: "Son top 10", bundle: .app)) { EmptyView() } }
