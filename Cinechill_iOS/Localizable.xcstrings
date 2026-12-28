@@ -6550,35 +6550,35 @@
         }
       }
     },
-    "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone." : {
+    "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre appareil." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in with Apple or Google. You'll find your gallery and watchlist on another phone."
+            "value" : "Sign in with Apple or Google. You'll find your gallery and watchlist on another device."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone."
+            "value" : "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre appareil."
           }
         }
       }
     },
-    "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone." : {
+    "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre appareil." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in with Google. You'll find your gallery and watchlist on another phone."
+            "value" : "Sign in with Google. You'll find your gallery and watchlist on another device."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone."
+            "value" : "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre appareil."
           }
         }
       }
@@ -13319,7 +13319,7 @@
         }
       }
     },
-    "On peut y ajouter les %lld films de ce téléphone." : {
+    "On peut y ajouter les %lld films de cet appareil." : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -13327,13 +13327,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "We can add the movie from this phone."
+                  "value" : "We can add the movie from this device."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "We can add the %lld movies from this phone."
+                  "value" : "We can add the %lld movies from this device."
                 }
               }
             }
@@ -13345,13 +13345,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "On peut y ajouter le film de ce téléphone."
+                  "value" : "On peut y ajouter le film de cet appareil."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "On peut y ajouter les %lld films de ce téléphone."
+                  "value" : "On peut y ajouter les %lld films de cet appareil."
                 }
               }
             }
@@ -13951,18 +13951,18 @@
         }
       }
     },
-    "Pas de connexion internet. Réessaie quand ton téléphone aura du réseau." : {
+    "Pas de connexion internet. Réessaie quand tu auras du réseau." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No internet connection. Try again once your phone is back online."
+            "value" : "No internet connection. Try again once you're back online."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas de connexion internet. Réessaie quand ton téléphone aura du réseau."
+            "value" : "Pas de connexion internet. Réessaie quand tu auras du réseau."
           }
         }
       }
@@ -14895,18 +14895,18 @@
         }
       }
     },
-    "Pour les retrouver si tu changes de téléphone ou si tu le perds." : {
+    "Pour les retrouver si tu changes d'appareil ou si tu perds le tien." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So you can get them back if you change phones or lose yours."
+            "value" : "So you can get them back if you change devices or lose yours."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour les retrouver si tu changes de téléphone ou si tu le perds."
+            "value" : "Pour les retrouver si tu changes d'appareil ou si tu perds le tien."
           }
         }
       }
@@ -18428,18 +18428,18 @@
         }
       }
     },
-    "Tes notifications sont coupées dans les réglages de l'iPhone. Tes choix ci-dessous s'appliqueront dès que tu les réactiveras." : {
+    "Tes notifications sont coupées dans les réglages de ton appareil. Tes choix ci-dessous s'appliqueront dès que tu les réactiveras." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notifications are off in your iPhone settings. Your choices below will apply as soon as you turn them back on."
+            "value" : "Notifications are off in your device settings. Your choices below will apply as soon as you turn them back on."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tes notifications sont coupées dans les réglages de l'iPhone. Tes choix ci-dessous s'appliqueront dès que tu les réactiveras."
+            "value" : "Tes notifications sont coupées dans les réglages de ton appareil. Tes choix ci-dessous s'appliqueront dès que tu les réactiveras."
           }
         }
       }

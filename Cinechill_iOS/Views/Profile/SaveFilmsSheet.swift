@@ -7,7 +7,7 @@ import SwiftUI
 import FirebaseAuth
 
 /// « Sauvegarder mes films » : rattacher le compte du téléphone à Apple ou
-/// Google, pour retrouver sa galerie sur un autre téléphone.
+/// Google, pour retrouver sa galerie sur un autre appareil.
 ///
 /// La même feuille porte la suite, quand ce compte Apple ou Google a déjà une
 /// galerie : elle demande avant de réunir les deux (voir
@@ -81,7 +81,7 @@ struct SaveFilmsSheet: View {
     private var choose: some View {
         heading(
             String(localized: "Sauvegarder mes films", bundle: .app),
-            String(localized: "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre téléphone.", bundle: .app)
+            String(localized: "Connecte-toi avec Apple ou Google. Tu retrouveras ta galerie et ta watchlist sur un autre appareil.", bundle: .app)
         )
 
         alert
@@ -116,7 +116,7 @@ struct SaveFilmsSheet: View {
             String(localized: "Tu as déjà un compte Cinechill", bundle: .app),
             String(localized: "Sa galerie contient \(merge.existingFilms) films.", bundle: .app)
                 + " "
-                + String(localized: "On peut y ajouter les \(merge.phoneFilms) films de ce téléphone.", bundle: .app)
+                + String(localized: "On peut y ajouter les \(merge.phoneFilms) films de cet appareil.", bundle: .app)
         )
 
         alert

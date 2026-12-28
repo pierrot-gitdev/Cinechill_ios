@@ -31,7 +31,7 @@ enum SwipeFeedClientError: LocalizedError {
         case .notAuthenticated:
             return String(localized: "Connecte-toi pour continuer.", bundle: .app)
         case .offline:
-            return String(localized: "Pas de connexion internet. Réessaie quand ton téléphone aura du réseau.", bundle: .app)
+            return String(localized: "Pas de connexion internet. Réessaie quand tu auras du réseau.", bundle: .app)
         case .transport:
             return String(localized: "On n'arrive pas à joindre le serveur. Réessaie dans un instant.", bundle: .app)
         case .httpStatus, .decoding:

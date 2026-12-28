@@ -110,7 +110,7 @@ struct NotificationSettingsView: View {
         switch permission.status {
         case .denied:
             notice(
-                String(localized: "Tes notifications sont coupées dans les réglages de l'iPhone. Tes choix ci-dessous s'appliqueront dès que tu les réactiveras.", bundle: .app),
+                String(localized: "Tes notifications sont coupées dans les réglages de ton appareil. Tes choix ci-dessous s'appliqueront dès que tu les réactiveras.", bundle: .app),
                 action: String(localized: "Ouvrir les réglages", bundle: .app)
             ) {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) {

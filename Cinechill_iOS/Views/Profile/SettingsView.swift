@@ -496,7 +496,7 @@ struct SettingsView: View {
             Button { showSaveFilms = true } label: {
                 line(
                     String(localized: "Sauvegarder mes films", bundle: .app),
-                    note: String(localized: "Pour les retrouver si tu changes de téléphone ou si tu le perds.", bundle: .app)
+                    note: String(localized: "Pour les retrouver si tu changes d'appareil ou si tu perds le tien.", bundle: .app)
                 )
             }
             .buttonStyle(PressableScaleStyle(scale: 0.985))
