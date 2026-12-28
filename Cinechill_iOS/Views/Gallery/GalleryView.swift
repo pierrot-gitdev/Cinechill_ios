@@ -138,6 +138,7 @@ struct GalleryView: View {
                     axisPicker
                 }
             }
+            .foldsTabBar()
         }
         // Ease-out : le changement d'axe répond à un appui, la réponse doit
         // partir vite et se poser doucement.

@@ -34,6 +34,7 @@ struct HomeGenresListView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 18)
             .padding(.bottom, 28)
+            .foldsTabBar()
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {

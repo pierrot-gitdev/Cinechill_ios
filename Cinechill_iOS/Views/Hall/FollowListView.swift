@@ -93,6 +93,7 @@ struct FollowListView: View {
                 }
             }
             .padding(.bottom, 30)
+            .foldsTabBar()
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {

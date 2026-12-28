@@ -79,6 +79,7 @@ struct GenrePopularListView: View {
                 }
             }
             .padding(.bottom, 28)
+            .foldsTabBar()
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {

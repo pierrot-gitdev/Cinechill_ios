@@ -43,6 +43,8 @@ struct MainTabView: View {
     @State private var mountedTabs: Set<Int> = [0]
     /// De quoi refermer les écrans empilés dans un onglet.
     @State private var tabRoots = TabRoots()
+    /// La barre se replie quand on descend dans une page.
+    @State private var tabBarFold = TabBarFold()
     /// Ce qu'une notification a ouvert par-dessus les onglets.
     @State private var notificationSheet: NotificationSheet?
     /// La feuille qui précède la demande d'autorisation d'iOS.
@@ -110,12 +112,14 @@ struct MainTabView: View {
         .environment(doorStore)
         .environment(popupQueue)
         .environment(\.tabRoots, tabRoots)
+        .environment(\.tabBarFold, tabBarFold)
         .overlay(alignment: .top) { writeFailureToast }
         .overlay { celebrationOverlay }
         .overlay { doorOverlay }
         .overlay { onboarding }
         .onChange(of: selectedTab) { _, tab in
             mountedTabs.insert(tab)
+            tabBarFold.unfold()
         }
         // Le toucher d'une notification, rejoué dès que l'app peut l'accueillir.
         .onChange(of: notificationRouter.pending, initial: true) { _, _ in
@@ -269,7 +273,10 @@ struct MainTabView: View {
         ZStack(alignment: .bottom) {
             TabBarFade()
                 .opacity(selectedTab == 1 ? 0 : 1)
-            AppTabBar(selectedTab: selectedTab, onSelect: selectFromBar)
+            AppTabBar(
+                selectedTab: selectedTab, onSelect: selectFromBar,
+                isFolded: tabBarFold.isFolded, onUnfold: tabBarFold.unfold
+            )
                 .offset(y: AppTabBar.drop(safeArea: bottomSafeArea))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

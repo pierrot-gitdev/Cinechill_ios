@@ -45,6 +45,7 @@ struct GalleryBandGridView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 16)
             .padding(.bottom, 28)
+            .foldsTabBar()
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {

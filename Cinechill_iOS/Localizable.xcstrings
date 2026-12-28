@@ -6991,6 +6991,22 @@
         }
       }
     },
+    "%@, afficher tous les onglets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, show all tabs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, afficher tous les onglets"
+          }
+        }
+      }
+    },
     "%@, d'après ton App Store" : {
       "localizations" : {
         "en" : {

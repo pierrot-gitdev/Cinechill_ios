@@ -92,6 +92,7 @@ struct ArtistPageView: View {
                     }
                 }
                 .padding(.bottom, 36)
+                .foldsTabBar()
             }
             .coordinateSpace(name: "artiste")
             .scrollBounceBehavior(.basedOnSize)

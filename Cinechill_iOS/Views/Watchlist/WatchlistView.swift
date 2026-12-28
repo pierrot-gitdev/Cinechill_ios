@@ -290,6 +290,7 @@ struct WatchlistView: View {
                 budgetFooter
             }
             .padding(.bottom, 24)
+            .foldsTabBar()
         }
         // Ease-out : la liste répond à un appui sur une puce.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: model.budget)

@@ -91,6 +91,7 @@ struct PublicProfileView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 18)
             .padding(.bottom, 36)
+            .foldsTabBar()
         }
         .background(Ink.ground)
         .safeAreaInset(edge: .top) {

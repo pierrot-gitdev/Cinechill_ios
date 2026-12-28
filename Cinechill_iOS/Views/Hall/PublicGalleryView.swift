@@ -91,6 +91,7 @@ struct PublicGalleryView: View {
                     axisPicker
                 }
             }
+            .foldsTabBar()
         }
         // Le même changement d'axe que la galerie de l'app : il répond à un
         // appui, il part vite et se pose doucement.
@@ -264,6 +265,7 @@ private struct PublicGalleryBandGrid: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 16)
             .padding(.bottom, 28)
+            .foldsTabBar()
         }
         .background { PlanGround().ignoresSafeArea() }
         .safeAreaInset(edge: .top) {

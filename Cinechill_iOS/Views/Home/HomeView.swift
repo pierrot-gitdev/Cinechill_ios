@@ -109,6 +109,7 @@ struct HomeView: View {
                     .padding(.horizontal, Metrics.margin)
                     .padding(.top, 20)
                     .padding(.bottom, 20)
+                    .foldsTabBar()
                 }
                 .scrollIndicators(.hidden)
                 .refreshable { await reload() }

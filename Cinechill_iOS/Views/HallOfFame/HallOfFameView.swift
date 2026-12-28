@@ -61,6 +61,7 @@ struct HallOfFameView: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, 36)
+            .foldsTabBar()
         }
         .scrollBounceBehavior(.basedOnSize)
         .background { PlanGround().ignoresSafeArea() }
