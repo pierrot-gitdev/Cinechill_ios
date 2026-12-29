@@ -24,7 +24,6 @@ struct CineMatchHomeView: View {
 
     private var isSeries: Bool { viewModel.format == .series }
 
-    @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(MediaCatalog.self) private var catalog
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -137,7 +136,6 @@ struct CineMatchHomeView: View {
         .coordinateSpace(.named(Self.space))
         .sheet(isPresented: $showSituation) {
             CineMatchSituationSheet(viewModel: viewModel, onClose: { showSituation = false })
-                .environmentObject(libraryStore)
                 .environment(catalog)
         }
         .task { await catalog.loadIfNeeded() }
@@ -150,7 +148,7 @@ struct CineMatchHomeView: View {
     /// par des points ne disaient pas à quoi chacune se rapportait.
     private func scenarioStrip(width: CGFloat) -> some View {
         // Une série ajoute sa longueur : combien de saisons on accepte. À
-        // quatre, « Mes plateformes » prend un peu de la place des autres.
+        // quatre, « Où regarder » prend un peu de la place des autres.
         let columnWidth = isSeries ? width * 0.24 : width / 3
         let platformsWidth = isSeries ? width * 0.28 : width / 3
 
@@ -190,7 +188,7 @@ struct CineMatchHomeView: View {
                             scenarioValue(viewModel.situation.engagement.scenarioLabel)
                         }
                     }
-                    scenarioColumn(String(localized: "Mes plateformes", bundle: .app), width: platformsWidth, showsRule: false) {
+                    scenarioColumn(String(localized: "Où regarder", bundle: .app), width: platformsWidth, showsRule: false) {
                         platformsValue
                     }
                 }
@@ -261,7 +259,7 @@ struct CineMatchHomeView: View {
     /// Les plateformes retenues, dans l'ordre du répertoire. Celles que le
     /// répertoire ne connaît pas encore (il se charge) suivent, sans logo.
     private var chosenPlatforms: [(id: String, platform: StreamingPlatform?)] {
-        let ids = libraryStore.preferredPlatformIDs
+        let ids = Set(viewModel.situation.platformIDs)
         let known = catalog.platforms.filter { ids.contains($0.id) }
         let knownIDs = Set(known.map(\.id))
         let unknown = ids.subtracting(knownIDs).sorted()
@@ -271,48 +269,67 @@ struct CineMatchHomeView: View {
 
     /// Jusqu'à trois logos ; au-delà, deux logos et « +N », pour ne jamais
     /// rogner la colonne. Dans la colonne plus étroite des séries, deux logos,
-    /// ou un seul et « +N ».
+    /// ou un seul et « +N ». La location s'écrit après eux, à la place d'un logo.
     @ViewBuilder
     private var platformsValue: some View {
         let chosen = chosenPlatforms
-        let room = isSeries ? 2 : 3
+        let room = isSeries || includesRentals ? 2 : 3
         // Aucune plateforme choisie, c'est aucun filtre : on cherche partout.
-        if chosen.isEmpty {
-            scenarioValue(String(localized: "Toutes", bundle: .app))
+        if chosen.isEmpty && includesRentals {
+            scenarioValue(String(localized: "À louer", bundle: .app))
+        } else if chosen.isEmpty {
+            scenarioValue(String(localized: "Partout", bundle: .app))
         } else {
             let shown = chosen.count > room ? Array(chosen.prefix(room - 1)) : chosen
-            HStack(spacing: 3) {
-                ForEach(shown, id: \.id) { entry in
-                    ScenarioPlatformLogo(platform: entry.platform)
+            // En grand texte, la location passe sous les logos : à côté, elle
+            // était coupée.
+            let layout = typeSize > .large
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+                : AnyLayout(HStackLayout(spacing: 6))
+            layout {
+                HStack(spacing: 3) {
+                    ForEach(shown, id: \.id) { entry in
+                        ScenarioPlatformLogo(platform: entry.platform)
+                    }
+                    if chosen.count > shown.count {
+                        Text(verbatim: "+\(chosen.count - shown.count)")
+                            .planFont(10.5, weight: .semibold)
+                            .monospacedDigit()
+                            .foregroundStyle(Ink.ink2)
+                            .padding(.leading, 3)
+                            .fixedSize()
+                    }
                 }
-                if chosen.count > shown.count {
-                    Text(verbatim: "+\(chosen.count - shown.count)")
+                if includesRentals {
+                    Text("et à louer", bundle: .app)
                         .planFont(10.5, weight: .semibold)
-                        .monospacedDigit()
                         .foregroundStyle(Ink.ink2)
-                        .padding(.leading, 3)
-                        .fixedSize()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
         }
     }
 
+    private var includesRentals: Bool { !isSeries && viewModel.situation.includesRentals }
+
     private var scenarioAccessibilityLabel: String {
         let names = chosenPlatforms.compactMap { $0.platform?.name }
+            + (includesRentals ? [String(localized: "À louer", bundle: .app)] : [])
         let platforms = names.isEmpty
-            ? String(localized: "Toutes", bundle: .app)
+            ? String(localized: "Partout", bundle: .app)
             : names.joined(separator: ", ")
         let company = viewModel.situation.company.scenarioLabel
         let duration = viewModel.situation.duration.scenarioLabel(series: isSeries)
         if isSeries {
             let length = viewModel.situation.engagement.scenarioLabel
             return String(
-                localized: "Modifier ta soirée. Avec qui : \(company). Par épisode : \(duration). Longueur : \(length). Mes plateformes : \(platforms).",
+                localized: "Modifier ta soirée. Avec qui : \(company). Par épisode : \(duration). Longueur : \(length). Où regarder : \(platforms).",
                 bundle: .app
             )
         }
         return String(
-            localized: "Modifier ta soirée. Avec qui : \(company). Durée : \(duration). Mes plateformes : \(platforms).",
+            localized: "Modifier ta soirée. Avec qui : \(company). Durée : \(duration). Où regarder : \(platforms).",
             bundle: .app
         )
     }

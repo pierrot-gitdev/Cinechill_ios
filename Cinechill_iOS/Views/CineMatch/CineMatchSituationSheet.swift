@@ -5,18 +5,16 @@
 
 import SwiftUI
 
-/// La feuille du scénario de la soirée : avec qui, combien de temps, sur
-/// quelles plateformes. Pour une série, aussi : combien de saisons on accepte.
+/// La feuille du scénario de la soirée : avec qui, combien de temps, et où. Pour une série, aussi : combien de saisons on accepte.
 ///
 /// Chaque réponse s'applique **au tap**, comme dans les réglages : refermer la
 /// feuille d'un geste garde ce qu'on a choisi. « C'est bon » ne fait que la
-/// refermer. Les plateformes sont celles de la bibliothèque, pas une copie
-/// propre à la séance : les cocher ici les coche partout.
+/// refermer. Les plateformes des réglages sont cochées au départ ; en ajouter
+/// ou en retirer ici ne vaut que pour CinéMatch.
 struct CineMatchSituationSheet: View {
     let viewModel: CineMatchViewModel
     let onClose: () -> Void
 
-    @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(MediaCatalog.self) private var catalog
 
     /// La hauteur du contenu, pour que la feuille s'arrête juste sous son
@@ -31,11 +29,15 @@ struct CineMatchSituationSheet: View {
 
     private var platformSelection: Binding<Set<String>> {
         Binding(
-            get: { libraryStore.preferredPlatformIDs },
-            set: { ids in
-                libraryStore.setPreferredPlatforms(ids)
-                apply { $0.platformIDs = ids.sorted() }
-            }
+            get: { Set(viewModel.situation.platformIDs) },
+            set: { viewModel.choosePlatforms($0) }
+        )
+    }
+
+    private var includesRentals: Binding<Bool> {
+        Binding(
+            get: { viewModel.situation.includesRentals },
+            set: { isOn in apply { $0.includesRentals = isOn } }
         )
     }
 
@@ -102,14 +104,27 @@ struct CineMatchSituationSheet: View {
                     .padding(.top, 9)
                 }
 
-                question(String(localized: "Mes plateformes", bundle: .app))
+                question(isSeries
+                    ? String(localized: "Tu la regardes où ?", bundle: .app)
+                    : String(localized: "Tu le regardes où ?", bundle: .app))
                     .padding(.top, 16)
 
+                Text("Tu peux cocher des plateformes que tu n'as pas. Ce choix ne vaut que pour CinéMatch : tes réglages ne changent pas.", bundle: .app)
+                    .planFont(12)
+                    .foregroundStyle(Ink.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+
                 platforms
-                    .padding(.top, 9)
+                    .padding(.top, 11)
+
+                // TMDB ne connaît presque aucune série à louer.
+                if !isSeries {
+                    rentals
+                        .padding(.top, 16)
+                }
 
                 PlanButton(title: String(localized: "C'est bon", bundle: .app)) {
-                    apply { $0.platformIDs = libraryStore.preferredPlatformIDs.sorted() }
                     onClose()
                 }
                 .padding(.top, 20)
@@ -147,6 +162,19 @@ struct CineMatchSituationSheet: View {
             .planFont(14, weight: .medium)
             .foregroundStyle(Ink.ink)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var rentals: some View {
+        Toggle(isOn: includesRentals) {
+            VStack(alignment: .leading, spacing: 4) {
+                question(String(localized: "Ajouter les films à louer", bundle: .app))
+                Text("La location est payante. On te dit où louer.", bundle: .app)
+                    .planFont(12)
+                    .foregroundStyle(Ink.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(Ink.light)
     }
 
     @ViewBuilder

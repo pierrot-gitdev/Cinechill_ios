@@ -20,11 +20,29 @@ nonisolated enum StreamingProviderLink {
         let schemes: [String]
         switch providerID {
         case 8: schemes = ["nflx://www.netflix.com/search?q=\(encodedTitle)", "nflx://"] // Netflix
-        case 119, 9: schemes = ["aiv://"] // Prime Video
+        case 119, 9, 10: schemes = ["aiv://"] // Prime Video
         case 337: schemes = ["disneyplus://"] // Disney+
         case 1899, 384: schemes = ["max://", "hbomax://"] // Max (ex-HBO Max)
         default: schemes = []
         }
         return schemes.compactMap(URL.init(string:))
+    }
+
+    /// Le site d'une boutique où louer un film. Celui d'Apple ouvre l'app TV.
+    /// `nil` : on ne connaît pas l'adresse de cette boutique.
+    static func rentalURL(forProviderID providerID: Int, title: String) -> URL? {
+        switch providerID {
+        case 2: return URL(string: "https://tv.apple.com")
+        case 10: return URL(string: "https://www.primevideo.com")
+        case 35: return URL(string: "https://www.rakuten.tv")
+        case 58: return URL(string: "https://vod.canalplus.com")
+        case 61: return URL(string: "https://video-a-la-demande.orange.fr")
+        case 192:
+            var components = URLComponents(string: "https://www.youtube.com/results")
+            components?.queryItems = [URLQueryItem(name: "search_query", value: title)]
+            return components?.url
+        case 2601: return URL(string: "https://www.pathehome.com")
+        default: return nil
+        }
     }
 }

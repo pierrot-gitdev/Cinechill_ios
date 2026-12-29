@@ -82,6 +82,70 @@
         }
       }
     },
+    "À louer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To rent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À louer"
+          }
+        }
+      }
+    },
+    "à louer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to rent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "à louer"
+          }
+        }
+      }
+    },
+    "À louer sur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To rent on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À louer sur %@"
+          }
+        }
+      }
+    },
+    "et à louer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "or to rent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "et à louer"
+          }
+        }
+      }
+    },
     "À revoir" : {
       "localizations" : {
         "en" : {
@@ -158,6 +222,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiches plus petites"
+          }
+        }
+      }
+    },
+    "Ajouter les films à louer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include films to rent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter les films à louer"
           }
         }
       }
@@ -722,6 +802,38 @@
         }
       }
     },
+    "La location est payante. On te dit où louer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rentals cost extra. We'll tell you where."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La location est payante. On te dit où louer."
+          }
+        }
+      }
+    },
+    "Louer sur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent on %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Louer sur %@"
+          }
+        }
+      }
+    },
     "L'épisode n'est pas sorti" : {
       "localizations" : {
         "en" : {
@@ -866,34 +978,34 @@
         }
       }
     },
-    "Modifier ta soirée. Avec qui : %@. Durée : %@. Mes plateformes : %@." : {
+    "Modifier ta soirée. Avec qui : %@. Durée : %@. Où regarder : %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit your evening. Who with: %1$@. Length: %2$@. My platforms: %3$@."
+            "value" : "Edit your evening. Who with: %1$@. Length: %2$@. Where to watch: %3$@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier ta soirée. Avec qui : %@. Durée : %@. Mes plateformes : %@."
+            "value" : "Modifier ta soirée. Avec qui : %@. Durée : %@. Où regarder : %@."
           }
         }
       }
     },
-    "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Mes plateformes : %@." : {
+    "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Où regarder : %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit your evening. Who with: %1$@. Per episode: %2$@. Length: %3$@. My platforms: %4$@."
+            "value" : "Edit your evening. Who with: %1$@. Per episode: %2$@. Length: %3$@. Where to watch: %4$@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Mes plateformes : %@."
+            "value" : "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Où regarder : %@."
           }
         }
       }
@@ -1054,6 +1166,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Par son titre, son genre ou son année"
+          }
+        }
+      }
+    },
+    "Partout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anywhere"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partout"
           }
         }
       }
@@ -11291,6 +11419,22 @@
         }
       }
     },
+    "Je le loue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'll rent it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je le loue"
+          }
+        }
+      }
+    },
     "Je n'ai aucune plateforme" : {
       "localizations" : {
         "en" : {
@@ -19872,22 +20016,6 @@
         }
       }
     },
-    "Toutes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toutes"
-          }
-        }
-      }
-    },
     "Toutes les saisons" : {
       "localizations" : {
         "en" : {
@@ -20769,6 +20897,22 @@
         }
       }
     },
+    "Tu la regardes où ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where are you watching it?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu la regardes où ?"
+          }
+        }
+      }
+    },
     "Tu le découvriras en l'obtenant." : {
       "localizations" : {
         "en" : {
@@ -20797,6 +20941,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu le regardes avec qui ?"
+          }
+        }
+      }
+    },
+    "Tu le regardes où ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where are you watching it?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu le regardes où ?"
+          }
+        }
+      }
+    },
+    "Tu peux cocher des plateformes que tu n'as pas. Ce choix ne vaut que pour CinéMatch : tes réglages ne changent pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can tick platforms you don't have. This only applies to CinéMatch: your settings stay the same."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux cocher des plateformes que tu n'as pas. Ce choix ne vaut que pour CinéMatch : tes réglages ne changent pas."
           }
         }
       }
@@ -22473,6 +22649,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Western"
+          }
+        }
+      }
+    },
+    "Où regarder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where to watch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où regarder"
           }
         }
       }

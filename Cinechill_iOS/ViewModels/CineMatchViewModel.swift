@@ -229,6 +229,33 @@ final class CineMatchViewModel {
         situation = s
     }
 
+    /// Les plateformes des réglages, et ce que « Ce soir » y change : les
+    /// plateformes ajoutées et retirées valent pour CinéMatch seulement, comme
+    /// la durée ou la compagnie. On garde l'écart et non la liste : une
+    /// plateforme cochée plus tard dans les réglages arrive aussi ici.
+    private var settingsPlatformIDs: Set<String> = []
+    private var addedPlatformIDs: Set<String> = []
+    private var removedPlatformIDs: Set<String> = []
+
+    /// Les réglages ont changé, ou viennent d'être lus.
+    func useSettingsPlatforms(_ ids: Set<String>) {
+        settingsPlatformIDs = ids
+        applyPlatforms()
+    }
+
+    /// Les plateformes cochées dans « Ce soir ». Les réglages n'en savent rien.
+    func choosePlatforms(_ ids: Set<String>) {
+        addedPlatformIDs = ids.subtracting(settingsPlatformIDs)
+        removedPlatformIDs = settingsPlatformIDs.subtracting(ids)
+        applyPlatforms()
+    }
+
+    private func applyPlatforms() {
+        let ids = settingsPlatformIDs.union(addedPlatformIDs).subtracting(removedPlatformIDs).sorted()
+        guard situation.platformIDs != ids else { return }
+        situation.platformIDs = ids
+    }
+
     /// L'interrupteur a basculé. Il ne se montre qu'à l'accueil et devant la
     /// Porte, jamais au milieu d'une recherche : la séance en cours, s'il en
     /// reste une, est abandonnée, puisqu'elle ne parlait pas du même profil.

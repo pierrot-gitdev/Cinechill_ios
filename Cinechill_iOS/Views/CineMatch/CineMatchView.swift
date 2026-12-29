@@ -86,11 +86,10 @@ struct CineMatchView: View {
             guard tab == 1, !door.unlocked else { return }
             Task { await doorStore.refreshIfStale() }
         }
-        // Les plateformes vivent dans la bibliothèque, pas dans la séance : un
-        // changement fait depuis les réglages ou depuis la feuille du scénario
-        // doit se retrouver dans la prochaine recherche.
-        .onChange(of: libraryStore.preferredPlatformIDs) { _, _ in
-            syncPlatforms()
+        // On part des plateformes des réglages. Ce que « Ce soir » y ajoute ou
+        // en retire reste dans CinéMatch.
+        .onChange(of: libraryStore.preferredPlatformIDs) { _, ids in
+            viewModel.useSettingsPlatforms(ids)
         }
         // L'interrupteur a pu basculer ici ou dans Découvrir : le parcours
         // repart sur l'autre profil. Basculé depuis Découvrir pendant une
@@ -105,7 +104,7 @@ struct CineMatchView: View {
         }
         .task {
             viewModel.setFormat(format)
-            syncPlatforms()
+            viewModel.useSettingsPlatforms(libraryStore.preferredPlatformIDs)
             handleDoorRequest()
         }
         // La planche d'une étape, affichée au-dessus de n'importe quel onglet,
@@ -216,15 +215,5 @@ struct CineMatchView: View {
                 // et part d'un seul envoi quand on quitte les résultats.
                 .onDisappear { Task { await viewModel.flushExposure() } }
         }
-    }
-
-    /// Recopie les plateformes de la bibliothèque dans la situation, sans
-    /// toucher à la compagnie ni à la durée.
-    private func syncPlatforms() {
-        let ids = libraryStore.preferredPlatformIDs.sorted()
-        guard viewModel.situation.platformIDs != ids else { return }
-        var situation = viewModel.situation
-        situation.platformIDs = ids
-        viewModel.updateSituation(situation)
     }
 }

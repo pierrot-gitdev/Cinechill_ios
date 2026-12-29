@@ -29,6 +29,9 @@ nonisolated struct CineMatchSituation: Equatable, Codable, Sendable {
     var duration: CineMatchDuration = .any
     /// Les ids provider TMDB en chaîne (« 8 », « 119 »…). Vide : pas de filtre.
     var platformIDs: [String] = []
+    /// Films seulement : ceux qui se louent comptent aussi. Sans plateforme
+    /// cochée, on ne cherche que ceux-là. Le serveur l'ignore pour une série.
+    var includesRentals: Bool = false
     /// Séries seulement. Le serveur l'ignore pour un film.
     var engagement: CineMatchEngagement = .any
 }
@@ -207,6 +210,8 @@ nonisolated struct CineMatchFilm: Identifiable, Hashable, Sendable {
     /// La durée du film, ou celle d'un épisode.
     let runtimeMinutes: Int?
     let providerIDs: [Int]
+    /// Où le louer ce soir, dans l'ordre du serveur.
+    var rentalShops: [StreamingPlatform] = []
     let trailerKey: String?
     /// Séries seulement : épisodes des saisons sorties.
     var episodeCount: Int? = nil
@@ -268,6 +273,15 @@ nonisolated struct CineMatchFilm: Identifiable, Hashable, Sendable {
     /// première où il est.
     func providerID(preferring platformIDs: [String]) -> Int? {
         orderedProviderIDs(preferring: platformIDs).first
+    }
+
+    /// Où louer ce film, s'il n'est sur aucune des plateformes données. Une
+    /// boutique qu'on sait ouvrir passe devant les autres.
+    func rentalShop(unlessOn platformIDs: [String]) -> StreamingPlatform? {
+        let included = Set(platformIDs.compactMap { Int($0) })
+        guard !providerIDs.contains(where: included.contains) else { return nil }
+        return rentalShops.first { StreamingProviderLink.rentalURL(forProviderID: $0.providerID, title: item.title) != nil }
+            ?? rentalShops.first
     }
 
     /// Ordre stable : celles de la personne d'abord, chacune gardant sa place

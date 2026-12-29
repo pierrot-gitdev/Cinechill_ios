@@ -299,13 +299,15 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
     }
 
     static func payload(for situation: CineMatchSituation) -> [String: Any] {
-        [
+        var body: [String: Any] = [
             "company": situation.company.rawValue,
             "duration": situation.duration.rawValue,
             "platformIds": situation.platformIDs.sorted(),
             "watchRegion": WatchRegion.current,
             "engagement": situation.engagement.rawValue,
         ]
+        if situation.includesRentals { body["includeRent"] = true }
+        return body
     }
 
     // MARK: - Wire helpers
@@ -449,6 +451,23 @@ private nonisolated struct FacetDTO: Decodable, Sendable {
     let label: String?
 }
 
+private nonisolated struct RentOfferDTO: Decodable, Sendable {
+    let providerId: Int
+    let providerName: String?
+    let logoPath: String?
+
+    enum CodingKeys: String, CodingKey {
+        case providerId = "provider_id"
+        case providerName = "provider_name"
+        case logoPath = "logo_path"
+    }
+
+    var shop: StreamingPlatform? {
+        guard let providerName, !providerName.isEmpty else { return nil }
+        return StreamingPlatform(id: String(providerId), providerID: providerId, name: providerName, logoPath: logoPath)
+    }
+}
+
 private nonisolated struct FiveFilmDTO: Decodable, Sendable {
     let id: Int
     let title: String?
@@ -458,6 +477,8 @@ private nonisolated struct FiveFilmDTO: Decodable, Sendable {
     let genreIds: [Int]?
     let runtimeMinutes: Int?
     let providerIds: [Int]?
+    /// Absent quand le film ne se loue nulle part, et pour une série.
+    let rentOffers: [RentOfferDTO]?
     let trailerKey: String?
     /// `tv` pour une série ; absent pour un film.
     let mediaType: String?
@@ -474,6 +495,7 @@ private nonisolated struct FiveFilmDTO: Decodable, Sendable {
         case genreIds = "genre_ids"
         case runtimeMinutes = "runtime_minutes"
         case providerIds = "provider_ids"
+        case rentOffers = "rent_offers"
         case trailerKey = "trailer_key"
         case mediaType = "media_type"
         case seasonCount = "season_count"
@@ -499,6 +521,7 @@ private nonisolated struct FiveFilmDTO: Decodable, Sendable {
             ),
             runtimeMinutes: runtimeMinutes,
             providerIDs: providerIds ?? [],
+            rentalShops: (rentOffers ?? []).compactMap(\.shop),
             trailerKey: trailerKey,
             episodeCount: isSeries ? episodeCount : nil,
             status: isSeries ? status.flatMap(CineMatchSeriesStatus.init(rawValue:)) : nil,

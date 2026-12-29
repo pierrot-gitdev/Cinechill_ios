@@ -609,6 +609,7 @@ struct CineMatchFiveView: View {
                     episodes: nil,
                     runtime: film.runtimeMinutes,
                     platform: platform(for: film),
+                    isRental: isRental(film),
                     fontSize: 13,
                     end: endDate(for: film, now: context.date)
                 )
@@ -650,6 +651,7 @@ struct CineMatchFiveView: View {
                 episodes: nil,
                 runtime: film.runtimeMinutes,
                 platform: platform(for: film),
+                isRental: isRental(film),
                 fontSize: 13,
                 title: film.item.title,
                 end: (film.runtimeMinutes ?? 0) > 0 ? end : nil
@@ -680,6 +682,9 @@ struct CineMatchFiveView: View {
 
     /// « Lancer sur Netflix » ; sans nom de plateforme, « Lancer le film ».
     private func relaunchTitle(for film: CineMatchFilm) -> String {
+        if let shop = rentalShop(for: film) {
+            return String(localized: "Louer sur \(shop.name)", bundle: .app)
+        }
         if let platform = platform(for: film) {
             return String(localized: "Lancer sur \(platform.name)", bundle: .app)
         }
@@ -1399,8 +1404,17 @@ struct CineMatchFiveView: View {
     }
 
     /// Ouvre l'app native de la plateforme si elle est installée, sinon son
-    /// site.
+    /// site. Un film à louer ouvre la boutique qu'on a affichée.
     private func openPlatform(for film: CineMatchFilm) {
+        if let shop = rentalShop(for: film) {
+            let apps = StreamingProviderLink.appURLs(forProviderID: shop.providerID, title: film.item.title)
+            if let app = apps.first(where: UIApplication.shared.canOpenURL) {
+                UIApplication.shared.open(app)
+            } else if let url = StreamingProviderLink.rentalURL(forProviderID: shop.providerID, title: film.item.title) {
+                openURL(url)
+            }
+            return
+        }
         let platformIDs = preferredPlatformIDs
         for candidate in film.watchAppURLCandidates(preferring: platformIDs)
         where UIApplication.shared.canOpenURL(candidate) {
@@ -1412,12 +1426,16 @@ struct CineMatchFiveView: View {
     }
 
     private func canLaunch(_ film: CineMatchFilm) -> Bool {
-        !film.watchAppURLCandidates(preferring: preferredPlatformIDs).isEmpty
+        if let shop = rentalShop(for: film) {
+            return StreamingProviderLink.rentalURL(forProviderID: shop.providerID, title: film.item.title) != nil
+        }
+        return !film.watchAppURLCandidates(preferring: preferredPlatformIDs).isEmpty
             || film.watchWebURL(preferring: preferredPlatformIDs) != nil
     }
 
     private func launchTitle(for film: CineMatchFilm) -> String {
-        switch (canLaunch(film), film.isSeries) {
+        if isRental(film), canLaunch(film) { return String(localized: "Je le loue", bundle: .app) }
+        return switch (canLaunch(film), film.isSeries) {
         case (true, true): String(localized: "Je la commence", bundle: .app)
         case (true, false): String(localized: "Je le regarde", bundle: .app)
         case (false, true): String(localized: "Je choisis celle-là", bundle: .app)
@@ -1468,6 +1486,7 @@ struct CineMatchFiveView: View {
             episodes: film.isSeries ? film.episodeCount : nil,
             runtime: film.runtimeMinutes,
             platform: platform(for: film),
+            isRental: isRental(film),
             status: film.status.map { Self.statusLine($0) },
             overview: film.item.overview
         )
@@ -1507,12 +1526,24 @@ struct CineMatchFiveView: View {
             parts.append(FiveMetaRow.format(runtime))
         }
         if let platform = platform(for: film) {
-            parts.append(platform.name)
+            parts.append(isRental(film)
+                ? String(localized: "À louer sur \(platform.name)", bundle: .app)
+                : platform.name)
         }
         return parts.joined(separator: " · ")
     }
 
+    /// Où louer le film, quand « Ce soir » accepte la location et qu'il n'est
+    /// sur aucune des plateformes choisies.
+    private func rentalShop(for film: CineMatchFilm) -> StreamingPlatform? {
+        guard viewModel.situation.includesRentals, !film.isSeries else { return nil }
+        return film.rentalShop(unlessOn: preferredPlatformIDs)
+    }
+
+    private func isRental(_ film: CineMatchFilm) -> Bool { rentalShop(for: film) != nil }
+
     private func platform(for film: CineMatchFilm) -> StreamingPlatform? {
+        if let shop = rentalShop(for: film) { return shop }
         guard let providerID = film.providerID(preferring: preferredPlatformIDs) else { return nil }
         return catalog.platform(forProvider: providerID)
     }
@@ -1726,6 +1757,7 @@ private struct SynopsisContent: Identifiable {
     let episodes: Int?
     let runtime: Int?
     let platform: StreamingPlatform?
+    let isRental: Bool
     /// Séries : où en est l'histoire. Commencer une série annulée, c'est
     /// savoir qu'elle n'aura pas de fin.
     let status: String?
@@ -1768,7 +1800,7 @@ private struct CineMatchSynopsisSheet: View {
                     .padding(.top, 4)
                     .accessibilityAddTraits(.isHeader)
 
-                FiveMetaRow(episodes: content.episodes, runtime: content.runtime, platform: content.platform, fontSize: 12.5)
+                FiveMetaRow(episodes: content.episodes, runtime: content.runtime, platform: content.platform, isRental: content.isRental, fontSize: 12.5)
                     .padding(.top, 6)
 
                 if let status = content.status {
@@ -1818,6 +1850,8 @@ private struct FiveMetaRow: View {
     let episodes: Int?
     let runtime: Int?
     let platform: StreamingPlatform?
+    /// Le film se loue sur cette plateforme : le logo seul le dirait inclus.
+    let isRental: Bool
     let fontSize: CGFloat
     /// Le titre en tête, après le lancement : « Drive · 1h40 · … ».
     var title: String? = nil
@@ -1866,6 +1900,13 @@ private struct FiveMetaRow: View {
             }
             if let platform {
                 logo(platform)
+                if isRental {
+                    Text("à louer", bundle: .app)
+                        .planFont(fontSize)
+                        .foregroundStyle(Ink.ink2)
+                        .lineLimit(1)
+                        .padding(.leading, 5)
+                }
             }
         }
         .frame(minHeight: 18)
