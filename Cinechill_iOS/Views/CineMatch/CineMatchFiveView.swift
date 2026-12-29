@@ -1034,7 +1034,7 @@ struct CineMatchFiveView: View {
                     reason: nil
                 ),
                 RefusalOption(
-                    title: String(localized: "Elle ne me dit rien", bundle: .app),
+                    title: String(localized: "Ne plus me la proposer", bundle: .app),
                     consequence: String(localized: "On ne te la proposera plus", bundle: .app),
                     reason: .taste
                 ),
@@ -1069,14 +1069,14 @@ struct CineMatchFiveView: View {
             ))
         }
         options.append(RefusalOption(
-            title: String(localized: "Il ne me dit rien", bundle: .app),
+            title: String(localized: "Ne plus me le proposer", bundle: .app),
             consequence: String(localized: "On ne te le proposera plus", bundle: .app),
             reason: .taste
         ))
         return options
     }
 
-    /// Ce que la feuille a répondu. « Rien ne me tente » parle des cinq : aucun
+    /// Ce que la feuille a répondu. « Aucun de ces films » parle des cinq : aucun
     /// ne fera la soirée, on le note et on revient à l'accueil.
     private func applyPassReply() {
         guard let reply = passReply else { return }
@@ -1641,10 +1641,18 @@ private struct CineMatchPassSheet: View {
             .accessibilityHint(option.consequence)
         }
 
-        // L'encre basse la distingue : elle parle des cinq, pas de ce film.
-        row(String(localized: "Rien ne me tente", bundle: .app), tint: Ink.ink2) {
+        // Elle parle de toute la liste, pas de ce film : son texte le dit, et
+        // l'écart au-dessus la sépare des raisons. « Rien ne me tente » se
+        // lisait comme un doublon de la ligne du dessus.
+        row(isSeries
+            ? String(localized: "Aucune de ces séries ne me tente", bundle: .app)
+            : String(localized: "Aucun de ces films ne me tente", bundle: .app),
+            tint: Ink.ink2
+        ) {
             onAnswer(.nothing)
         }
+        .padding(.top, 14)
+        .accessibilityHint(String(localized: "Revient à l'accueil", bundle: .app))
     }
 
     @ViewBuilder

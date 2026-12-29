@@ -81,17 +81,21 @@ struct SeriesDetailView: View {
                         }
 
                         if let remark {
-                            HStack(alignment: .top, spacing: 11) {
-                                PlanLight().padding(.top, 6)
-                                Text(remark)
-                                    .planFont(13)
-                                    .foregroundStyle(Ink.ink2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 0)
+                            HStack(spacing: 11) {
+                                HStack(alignment: .firstTextBaseline, spacing: 11) {
+                                    PlanLight()
+                                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 2 }
+                                    Text(remark)
+                                        .planFont(14)
+                                        .foregroundStyle(Ink.ink2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .accessibilityElement(children: .combine)
+                                Spacer(minLength: 8)
+                                loveButton
                             }
                             .padding(.horizontal, Metrics.margin)
                             .padding(.top, 18)
-                            .accessibilityElement(children: .combine)
                         }
 
                         if let providers = detail?.providers, !providers.isEmpty {
@@ -223,6 +227,33 @@ struct SeriesDetailView: View {
         return String(localized: "Tu as déjà vu \(seen) de ses saisons.", bundle: .app)
     }
 
+    // MARK: - Le coup de cœur de la série
+
+    /// Toutes les saisons vues portent le cœur : la série est aimée.
+    private var isSeriesLoved: Bool {
+        let seen = owned.gallery
+        return !seen.isEmpty && seen.allSatisfy(\.isLoved)
+    }
+
+    /// Le cœur de la série entière. Il se range sur ses saisons vues, parce
+    /// que c'est là que la galerie et CinéMatch le lisent : aimer « Dark »,
+    /// c'est aimer ses trois saisons, et on peut toujours en retirer une
+    /// depuis sa fiche.
+    private var loveButton: some View {
+        let loved = isSeriesLoved
+        return DetailLoveButton(
+            isLoved: loved,
+            isPending: owned.gallery.contains { libraryStore.isLovePending(id: $0.id) },
+            label: loved
+                ? String(localized: "Retirer le coup de cœur de la série", bundle: .app)
+                : String(localized: "Coup de cœur pour la série", bundle: .app)
+        ) {
+            for entry in owned.gallery where entry.isLoved == loved {
+                libraryStore.setLove(entry.mediaItem, loved: !loved)
+            }
+        }
+    }
+
     // MARK: - Les saisons
 
     private func seasonsSection(_ detail: TVSeriesDetail) -> some View {
@@ -247,29 +278,36 @@ struct SeriesDetailView: View {
 
     private func seasonRow(_ season: TVSeasonListing, isInPlay: Bool) -> some View {
         let isSeen = seenNumbers.contains(season.number)
+        let isLoved = owned.gallery.contains { $0.seasonFacts?.season == season.number && $0.isLoved }
         let entry = queued(season.number)
 
         return HStack(spacing: 12) {
             PosterTile(
                 posterPath: season.posterPath ?? detail?.posterPath,
                 title: String(localized: "Saison \(season.number)", bundle: .app),
-                width: 34
+                width: 40
             )
             .opacity(season.isReleased ? 1 : 0.5)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Saison \(season.number)", bundle: .app)
-                    .planFont(13.5, weight: isInPlay ? .semibold : .regular)
+                    .planFont(15, weight: isInPlay ? .semibold : .regular)
                     .foregroundStyle(season.isReleased ? Ink.ink : Ink.ink2)
 
                 Text(seasonLine(season, entry: entry))
-                    .planFont(10.5)
+                    .planFont(12.5)
                     .monospacedDigit()
                     .foregroundStyle(Ink.ink2)
                     .lineLimit(1)
             }
 
             Spacer(minLength: 8)
+
+            if isLoved {
+                DetailHeartShape()
+                    .fill(DetailLoveButton.tint)
+                    .frame(width: 12, height: 11)
+            }
 
             Group {
                 if isSeen {
@@ -294,10 +332,10 @@ struct SeriesDetailView: View {
         // Le point plein ou creux n'a pas de voix : sans ce libellé, VoiceOver
         // lisait deux fois « Saison 2 » (affiche, puis titre) et taisait l'état.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(seasonAccessibilityLabel(season, entry: entry, isSeen: isSeen))
+        .accessibilityLabel(seasonAccessibilityLabel(season, entry: entry, isSeen: isSeen, isLoved: isLoved))
     }
 
-    private func seasonAccessibilityLabel(_ season: TVSeasonListing, entry: WatchlistEntry?, isSeen: Bool) -> String {
+    private func seasonAccessibilityLabel(_ season: TVSeasonListing, entry: WatchlistEntry?, isSeen: Bool, isLoved: Bool) -> String {
         var parts = [String(localized: "Saison \(season.number)", bundle: .app)]
         let line = seasonLine(season, entry: entry)
         if !line.isEmpty { parts.append(line) }
@@ -306,6 +344,7 @@ struct SeriesDetailView: View {
         } else if entry != nil {
             parts.append(String(localized: "Dans ta watchlist", bundle: .app))
         }
+        if isLoved { parts.append(String(localized: "coup de cœur", bundle: .app)) }
         return parts.joined(separator: ", ")
     }
 
@@ -361,6 +400,15 @@ struct SeriesDetailView: View {
                     .padding(.horizontal, Metrics.margin)
                     .padding(.top, 12)
 
+                if entry != nil {
+                    DetailQueuedLine(isWaiting: waitingStatus && libraryStore.pendingStatus(for: seasonItem) != .seen) {
+                        libraryStore.removeFromWatchlist(seasonItem)
+                    }
+                    .disabled(waitingStatus || waitingEpisode)
+                    .padding(.horizontal, Metrics.margin)
+                    .padding(.top, 10)
+                }
+
                 HStack(spacing: Metrics.gutter) {
                     if let entry {
                         if !entry.isAwaitingEpisode {
@@ -373,20 +421,11 @@ struct SeriesDetailView: View {
                                     ? String(localized: "Saison vue", bundle: .app)
                                     : String(localized: "J'ai vu l'épisode \(entry.episodeToPlay)", bundle: .app),
                                 style: .paper,
-                                isWaiting: waitingEpisode || waitingStatus
+                                isWaiting: waitingEpisode || libraryStore.pendingStatus(for: seasonItem) == .seen
                             ) {
                                 Haptics.impact(.medium)
                                 advance(entry, item: seasonItem, total: total)
                             }
-                        }
-                        DetailFloorButton(
-                            title: String(localized: "À voir", bundle: .app),
-                            style: .inked,
-                            mark: .planned,
-                            isWaiting: waitingStatus && !waitingEpisode
-                        ) {
-                            Haptics.impact(.light)
-                            libraryStore.removeFromWatchlist(seasonItem)
                         }
                     } else if season.isReleased {
                         DetailFloorButton(

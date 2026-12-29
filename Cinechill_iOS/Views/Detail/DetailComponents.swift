@@ -459,6 +459,118 @@ struct DetailFloorButton: View {
     }
 }
 
+// MARK: - Dans la watchlist
+
+/// Où est la saison, et le chemin du retour : la ligne de la fiche film, sur
+/// les fiches de série et de saison. Un bouton « À voir » encré se retirait en
+/// le retouchant, ce que rien n'indiquait.
+struct DetailQueuedLine: View {
+    var isToRewatch = false
+    /// Le retrait est parti, le serveur n'a pas encore répondu.
+    let isWaiting: Bool
+    let onRemove: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                label
+                Spacer(minLength: 8)
+                removeLink
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                removeLink
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var label: some View {
+        HStack(spacing: 10) {
+            PlanLightOutline().accessibilityHidden(true)
+            Text(isToRewatch
+                 ? String(localized: "À revoir, dans ta watchlist", bundle: .app)
+                 : String(localized: "Dans ta watchlist", bundle: .app))
+                .planFont(13)
+                .foregroundStyle(Ink.ink2)
+                .fixedSize()
+        }
+    }
+
+    @ViewBuilder
+    private var removeLink: some View {
+        if isWaiting {
+            CinechillSpinner(size: 13)
+                .frame(height: 28)
+                .accessibilityLabel(String(localized: "Enregistrement…", bundle: .app))
+        } else {
+            Button {
+                Haptics.impact(.light)
+                onRemove()
+            } label: {
+                Text("Retirer", bundle: .app)
+                    .planFont(13, weight: .medium)
+                    .foregroundStyle(Ink.ink)
+                    .fixedSize()
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
+                    }
+                    .frame(minHeight: 28)
+                    // 44 pt de cible autour d'un lien de 13 pt.
+                    .contentShape(Rectangle().inset(by: -8))
+            }
+            .buttonStyle(PressableScaleStyle(scale: 0.96))
+        }
+    }
+}
+
+// MARK: - Le coup de cœur
+
+/// Le bouton du coup de cœur d'une saison, ou d'une série entière.
+struct DetailLoveButton: View {
+    let isLoved: Bool
+    let isPending: Bool
+    let label: String
+    let action: () -> Void
+
+    static var tint: Color { Color(hex: 0xC25562) }
+
+    var body: some View {
+        Button {
+            Haptics.impact(.light, intensity: isLoved ? 0.5 : 0.8)
+            action()
+        } label: {
+            // Pendant l'écriture le faisceau prend la place du cœur : il ne
+            // change qu'une fois le serveur revenu.
+            Group {
+                if isPending {
+                    CinechillSpinner(size: 14)
+                } else {
+                    DetailHeartShape()
+                        .stroke(
+                            isLoved ? Self.tint : Ink.ink,
+                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+                        )
+                        .background(DetailHeartShape().fill(isLoved ? Self.tint : .clear))
+                        .frame(width: 18, height: 16)
+                }
+            }
+            .frame(width: 48, height: Metrics.control)
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                    .strokeBorder(Ink.ruleSet, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.94))
+        // Pas de second toucher pendant l'écriture.
+        .disabled(isPending)
+        .animation(Metrics.shift, value: isPending)
+        .accessibilityLabel(label)
+        .accessibilityValue(isPending ? String(localized: "Enregistrement…", bundle: .app) : "")
+    }
+}
+
 // MARK: - L'échec
 
 /// Une fiche qui n'est pas venue : ce qui manque, en une ligne, et une issue.

@@ -102,7 +102,7 @@ struct CineMatchSituationSheet: View {
                     .padding(.top, 9)
                 }
 
-                question(String(localized: "Tes plateformes", bundle: .app))
+                question(String(localized: "Mes plateformes", bundle: .app))
                     .padding(.top, 16)
 
                 platforms

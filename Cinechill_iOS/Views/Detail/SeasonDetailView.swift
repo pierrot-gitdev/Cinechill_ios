@@ -301,14 +301,14 @@ struct SeasonDetailView: View {
                 Text(episode.name.isEmpty
                      ? String(localized: "Épisode \(episode.number)", bundle: .app)
                      : episode.name)
-                    .planFont(13.5, weight: isNext ? .semibold : .regular)
+                    .planFont(15, weight: isNext ? .semibold : .regular)
                     .foregroundStyle(Ink.ink)
                     .lineLimit(1)
 
                 Spacer(minLength: 8)
 
                 Text(episodeNote(episode))
-                    .planFont(10.5)
+                    .planFont(12.5)
                     .monospacedDigit()
                     .foregroundStyle(Ink.ink2)
 
@@ -363,53 +363,69 @@ struct SeasonDetailView: View {
 
     // MARK: - Le plancher
 
-    /// Le plancher d'un film. « Vue » et « À voir » se retirent en les
-    /// retouchant ; le cœur n'apparaît qu'une fois la saison vue. Pas de
+    /// Le plancher d'un film. « Vue » se retire en la retouchant ; dans la
+    /// watchlist, une ligne le dit et porte « Retirer » ; le cœur n'apparaît qu'une fois la saison vue. Pas de
     /// recommandation : elle viendra avec les séries dans le Hall.
     private var floor: some View {
         let pending = libraryStore.pendingStatus(for: seasonItem)
         let isQueued = queuedEntry != nil
 
+        // Annoncée et déjà dans la watchlist, la saison n'a plus d'autre
+        // action que « Retirer ».
+        let hasActions = isReleased || !isQueued || isSeen
+
         return VStack(spacing: 0) {
-            HStack(spacing: Metrics.gutter) {
-                if isReleased {
-                    DetailFloorButton(
-                        title: String(localized: "Vue", bundle: .app),
-                        style: isSeen ? .inked : .line,
-                        mark: isSeen ? .acquired : .none,
-                        isWaiting: pending != nil && (pending == .seen || isSeen)
-                    ) {
-                        Haptics.impact(isSeen ? .light : .medium)
-                        if isSeen {
-                            libraryStore.removeFromGallery(seasonItem)
-                        } else {
-                            libraryStore.addToGallery(seasonItem)
+            if isQueued {
+                DetailQueuedLine(
+                    isToRewatch: isSeen,
+                    isWaiting: pending != nil && !(pending == .seen && !isSeen)
+                ) {
+                    libraryStore.removeFromWatchlist(seasonItem)
+                }
+                .disabled(pending != nil)
+                .padding(.horizontal, Metrics.margin)
+                .padding(.top, 12)
+                .padding(.bottom, hasActions ? 0 : 14)
+            }
+
+            if hasActions {
+                HStack(spacing: Metrics.gutter) {
+                    if isReleased {
+                        DetailFloorButton(
+                            title: String(localized: "Vue", bundle: .app),
+                            style: isSeen ? .inked : (isQueued ? .paper : .line),
+                            mark: isSeen ? .acquired : .none,
+                            isWaiting: pending != nil && (pending == .seen || isSeen)
+                        ) {
+                            Haptics.impact(isSeen ? .light : .medium)
+                            if isSeen {
+                                libraryStore.removeFromGallery(seasonItem)
+                            } else {
+                                libraryStore.addToGallery(seasonItem)
+                            }
                         }
                     }
-                }
 
-                DetailFloorButton(
-                    title: String(localized: "À voir", bundle: .app),
-                    style: isQueued ? .inked : (isReleased ? .line : .paper),
-                    mark: isQueued ? .planned : .none,
-                    isWaiting: pending != nil && (pending == .toWatch || isQueued)
-                ) {
-                    Haptics.impact(isQueued ? .light : .medium)
-                    if isQueued {
-                        libraryStore.removeFromWatchlist(seasonItem)
-                    } else {
-                        libraryStore.addToWatchlist(seasonItem)
+                    if !isQueued {
+                        DetailFloorButton(
+                            title: String(localized: "À voir", bundle: .app),
+                            style: isReleased ? .line : .paper,
+                            isWaiting: pending == .toWatch
+                        ) {
+                            Haptics.impact(.medium)
+                            libraryStore.addToWatchlist(seasonItem)
+                        }
+                    }
+
+                    if isSeen {
+                        loveButton
                     }
                 }
-
-                if isSeen {
-                    loveButton
-                }
+                .padding(.horizontal, Metrics.margin)
+                .padding(.top, isQueued ? 10 : 14)
+                .padding(.bottom, 10)
+                .disabled(pending != nil)
             }
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
-            .disabled(pending != nil)
         }
         .wideColumn(Wide.actions + 2 * Metrics.margin)
         // Le voile laisse passer le toucher, le plancher non : un doigt à côté
@@ -420,52 +436,20 @@ struct SeasonDetailView: View {
         .animation(Metrics.shift, value: isQueued)
     }
 
-    /// Le coup de cœur, comme sur la fiche film. Il se pose sur une saison —
-    /// « la saison 3 de Fargo » est un souvenir plus juste que « Fargo » — et
-    /// ne compte pas pour la Porte, qui ne compte que des films.
+    /// Le coup de cœur de cette saison. Celui de la série entière se pose sur
+    /// sa fiche.
     private var loveButton: some View {
         let loved = libraryStore.isLoved(seasonItem)
-        let isPending = libraryStore.isLovePending(seasonItem)
-
-        return Button {
-            Haptics.impact(.light, intensity: loved ? 0.5 : 0.8)
-            libraryStore.setLove(seasonItem, loved: !loved)
-        } label: {
-            // Pendant l'écriture le faisceau prend la place du cœur, comme sur
-            // Vu / À voir : le cœur ne change qu'une fois Firestore revenu.
-            Group {
-                if isPending {
-                    CinechillSpinner(size: 14)
-                } else {
-                    DetailHeartShape()
-                        .stroke(
-                            loved ? Color(hex: 0xC25562) : Ink.ink,
-                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
-                        )
-                        .background(
-                            DetailHeartShape()
-                                .fill(loved ? Color(hex: 0xC25562) : .clear)
-                        )
-                        .frame(width: 18, height: 16)
-                }
-            }
-            .frame(width: 48, height: Metrics.control)
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                    .strokeBorder(Ink.ruleSet, lineWidth: 1)
-            )
-        }
-        .buttonStyle(PressableScaleStyle(scale: 0.94))
-        // Comme sur la fiche film : pas de second tap pendant l'écriture.
-        .disabled(isPending)
-        .transition(.opacity)
-        .animation(Metrics.shift, value: isPending)
-        .accessibilityLabel(
-            loved
+        return DetailLoveButton(
+            isLoved: loved,
+            isPending: libraryStore.isLovePending(seasonItem),
+            label: loved
                 ? String(localized: "Retirer le coup de cœur", bundle: .app)
                 : String(localized: "Coup de cœur", bundle: .app)
-        )
-        .accessibilityValue(isPending ? String(localized: "Enregistrement…", bundle: .app) : "")
+        ) {
+            libraryStore.setLove(seasonItem, loved: !loved)
+        }
+        .transition(.opacity)
     }
 
     // MARK: - Chargement

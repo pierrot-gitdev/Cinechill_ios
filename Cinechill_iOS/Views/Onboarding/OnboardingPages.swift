@@ -53,7 +53,7 @@ struct OnboardingTastesPage: View {
             }
             .padding(.top, 14)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "50 films vus pour ouvrir CinéMatch", bundle: .app))
+            .accessibilityLabel(String(localized: "50 films vus pour débloquer CinéMatch", bundle: .app))
 
             Text("Juste après, on te montre comment les ajouter.", bundle: .app)
                 .planFont(13)

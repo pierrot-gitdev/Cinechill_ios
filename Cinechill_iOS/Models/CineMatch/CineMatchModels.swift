@@ -175,7 +175,7 @@ nonisolated enum CineMatchReason: Hashable, Sendable {
 }
 
 /// Pourquoi on écarte un des cinq, en un toucher (lot 1, 16 novembre 2026).
-/// Les quatre premières ne valent que pour la soirée ; « Il ne me dit rien »
+/// Les quatre premières ne valent que pour la soirée ; « Ne plus me le proposer »
 /// l'écarte pour toujours.
 nonisolated enum CineMatchRefusalReason: String, Sendable {
     /// « Pas ce genre » : son genre est écarté ce soir.
@@ -186,7 +186,7 @@ nonisolated enum CineMatchRefusalReason: String, Sendable {
     case darker
     /// « Trop long » : la soirée cherche plus court.
     case shorter
-    /// « Il ne me dit rien » : plus jamais proposé.
+    /// « Ne plus me le proposer » : plus jamais proposé.
     case taste
 }
 
@@ -197,7 +197,7 @@ nonisolated enum CineMatchTone: String, Sendable {
 }
 
 /// Ce qui borne une soirée sans film : son début, son abandon (et l'écran où
-/// il a eu lieu), ou « Rien ne me tente ».
+/// il a eu lieu), ou « Aucun de ces films ne me tente ».
 nonisolated enum CineMatchEveningEvent: String, Sendable {
     case start, abandon, nothing
 }

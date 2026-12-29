@@ -599,7 +599,7 @@ final class CineMatchViewModel {
         }
     }
 
-    /// « Rien ne me tente » : cinq films montrés, aucun lancé. La soirée le
+    /// « Aucun de ces films ne me tente » : cinq films montrés, aucun lancé. La soirée le
     /// dit au journal, puis on revient à l'accueil.
     func nothingAppeals() {
         guard step == .five else { return }

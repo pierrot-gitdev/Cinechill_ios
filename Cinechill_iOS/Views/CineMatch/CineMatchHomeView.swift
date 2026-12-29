@@ -26,6 +26,7 @@ struct CineMatchHomeView: View {
 
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(MediaCatalog.self) private var catalog
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Les entrées de la télé, dans l'ordre des lignes : deux par format.
     /// Visibles du fichier : la porte en peint l'image fixe
@@ -34,13 +35,10 @@ struct CineMatchHomeView: View {
     fileprivate enum Entry: CaseIterable {
         case guided, reference, daily
 
-        /// Les lignes du format. Les films n'ont plus de proposition du jour
-        /// (retirée le 13 décembre 2026). Les séries la gardent : « Une série
-        /// comme… » attend, sans fiches de séries les cinq ressemblent trop peu
-        /// à celle qu'on choisit. Pour l'ouvrir, rendre `.reference` partout.
-        static func entries(series: Bool) -> [Entry] {
-            series ? [.guided, .daily] : [.guided, .reference]
-        }
+        /// Les lignes du menu, les mêmes pour les films et les séries. La
+        /// proposition du jour n'y est plus : retirée des films le 13 décembre
+        /// 2026, des séries le 29, quand « Une série comme… » a pris sa place.
+        static var shown: [Entry] { [.guided, .reference] }
 
         /// Le verbe dit l'enjeu : une série, on la commence.
         func title(series: Bool) -> String {
@@ -151,8 +149,10 @@ struct CineMatchHomeView: View {
     /// porte « Modifier », puis trois colonnes nommées. Trois valeurs séparées
     /// par des points ne disaient pas à quoi chacune se rapportait.
     private func scenarioStrip(width: CGFloat) -> some View {
-        // Une série ajoute sa longueur : combien de saisons on accepte.
-        let columnWidth = width / (isSeries ? 4 : 3)
+        // Une série ajoute sa longueur : combien de saisons on accepte. À
+        // quatre, « Mes plateformes » prend un peu de la place des autres.
+        let columnWidth = isSeries ? width * 0.24 : width / 3
+        let platformsWidth = isSeries ? width * 0.28 : width / 3
 
         return Button {
             showSituation = true
@@ -160,7 +160,7 @@ struct CineMatchHomeView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Text("Ce soir", bundle: .app)
-                        .planLabel()
+                        .planFont(13, weight: .semibold)
                         .foregroundStyle(Ink.ink2)
                         .lineLimit(1)
 
@@ -168,9 +168,9 @@ struct CineMatchHomeView: View {
 
                     HStack(spacing: 5) {
                         Image(systemName: "pencil")
-                            .planFont(11, weight: .semibold)
+                            .planFont(12, weight: .semibold)
                         Text("Modifier", bundle: .app)
-                            .planFont(11.5, weight: .semibold)
+                            .planFont(13, weight: .semibold)
                     }
                     .foregroundStyle(Ink.ink)
                 }
@@ -190,10 +190,13 @@ struct CineMatchHomeView: View {
                             scenarioValue(viewModel.situation.engagement.scenarioLabel)
                         }
                     }
-                    scenarioColumn(String(localized: "Plateformes", bundle: .app), width: columnWidth, showsRule: false) {
+                    scenarioColumn(String(localized: "Mes plateformes", bundle: .app), width: platformsWidth, showsRule: false) {
                         platformsValue
                     }
                 }
+                // Au-delà, « Longueur » se casse en deux dans sa colonne. La feuille
+                // qui s'ouvre au toucher, elle, suit la taille du texte jusqu'au bout.
+                .dynamicTypeSize(...(isSeries ? DynamicTypeSize.xxLarge : .xxxLarge))
             }
             .background(CineMatchInk.ground.opacity(0.72))
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
@@ -226,15 +229,15 @@ struct CineMatchHomeView: View {
             // Deux lignes et une légère réduction : la colonne ne s'élargit
             // pas, le texte agrandi s'y range au lieu d'être coupé.
             Text(label)
-                .planFont(10.5)
+                .planFont(isSeries ? 11 : 12)
                 .foregroundStyle(Ink.ink2)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .lineLimit(typeSize > .large ? 2 : 1)
+                .minimumScaleFactor(0.8)
             value()
                 .frame(minHeight: 20, alignment: .leading)
         }
         .padding(.leading, 10)
-        .padding(.trailing, 8)
+        .padding(.trailing, isSeries ? 5 : 8)
         .padding(.top, 7)
         .padding(.bottom, 8)
         .frame(width: width, alignment: .leading)
@@ -249,7 +252,7 @@ struct CineMatchHomeView: View {
 
     private func scenarioValue(_ text: String) -> some View {
         Text(text)
-            .planFont(12, weight: .medium)
+            .planFont(isSeries ? 12.5 : 14, weight: .medium)
             .foregroundStyle(Ink.ink)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
@@ -304,12 +307,12 @@ struct CineMatchHomeView: View {
         if isSeries {
             let length = viewModel.situation.engagement.scenarioLabel
             return String(
-                localized: "Modifier ta soirée. Avec qui : \(company). Par épisode : \(duration). Longueur : \(length). Plateformes : \(platforms).",
+                localized: "Modifier ta soirée. Avec qui : \(company). Par épisode : \(duration). Longueur : \(length). Mes plateformes : \(platforms).",
                 bundle: .app
             )
         }
         return String(
-            localized: "Modifier ta soirée. Avec qui : \(company). Durée : \(duration). Plateformes : \(platforms).",
+            localized: "Modifier ta soirée. Avec qui : \(company). Durée : \(duration). Mes plateformes : \(platforms).",
             bundle: .app
         )
     }
@@ -336,7 +339,7 @@ struct CineMatchHomeView: View {
                 .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: menu.rowGap) {
-                ForEach(Entry.entries(series: isSeries), id: \.self) { entry in
+                ForEach(Entry.shown, id: \.self) { entry in
                     entryRow(entry, menu: menu)
                 }
             }
@@ -346,11 +349,6 @@ struct CineMatchHomeView: View {
         .padding(.horizontal, menu.paddingH)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(Metrics.shift, value: focusedEntry)
-        // La ligne allumée peut ne pas exister dans l'autre format : aucune ne
-        // serait plus en surbrillance.
-        .onChange(of: isSeries) { _, series in
-            if !Entry.entries(series: series).contains(focusedEntry) { focusedEntry = .guided }
-        }
     }
 
     /// Le sur-titre de la télé. Côté séries, il dit ce qu'on vient faire : on
@@ -626,7 +624,7 @@ nonisolated struct SalonGeometry: Equatable {
     static var typicalChromeBottom: CGFloat { 96 }
     /// La hauteur du bandeau du scénario avant mesure. Ses corps de texte sont
     /// fixes : elle ne suit pas la taille du texte du système.
-    static var typicalStripHeight: CGFloat { 82 }
+    static var typicalStripHeight: CGFloat { 88 }
 }
 
 /// Les proportions du menu, prises sur l'écran de la télé (les unités de
@@ -892,7 +890,7 @@ struct SalonPainter {
     func paintMenuStill() {
         let menu = room.menu
         let ink = CineMatchHomeView.screenInk
-        let entries = CineMatchHomeView.Entry.entries(series: series)
+        let entries = CineMatchHomeView.Entry.shown
         let rows = CGFloat(entries.count)
         let block = menu.eyebrowLine + menu.headGap + rows * menu.rowHeight + (rows - 1) * menu.rowGap
         let midX = room.screenLeft + room.screenWidth / 2

@@ -25,10 +25,12 @@ nonisolated enum SwipeAnswer: CaseIterable, Hashable, Sendable {
 /// centre. Monter vers « J'ai adoré » ne bascule donc jamais vers « À voir ».
 /// La hauteur se mesure depuis le point de verrouillage.
 ///
-/// **La zone neutre** fait ±70 pt. Un pouce ne trace pas une droite : en
-/// poussant une carte, il monte ou descend d'une cinquantaine de points. Le
-/// retour se fait à 54 pt : seize points d'écart, pour qu'un doigt qui tremble
-/// à la frontière n'allume pas les deux réponses tour à tour.
+/// **La zone neutre** fait ±96 pt. Un pouce ne trace pas une droite : en
+/// poussant une carte, il monte ou descend d'une cinquantaine de points, et
+/// à ±70 pt, la valeur d'avant, « J'ai vu » se perdait trop souvent au profit
+/// d'une voisine. Le retour se fait à 78 pt : dix-huit points d'écart, pour
+/// qu'un doigt qui tremble à la frontière n'allume pas les deux réponses tour
+/// à tour.
 ///
 /// **Un avis se pose, il ne s'attrape pas au passage.** Une réponse autre que
 /// « J'ai vu » ne s'allume que si le doigt y est venu en montant ou en
@@ -68,12 +70,12 @@ nonisolated struct SwipeGestureTracker: Equatable {
     /// descendant, le pouce revient vers la paume de trente à quarante points.
     static let holdDistance: CGFloat = 44
 
-    static let answerEnter: CGFloat = 70
-    static let answerExit: CGFloat = 54
+    static let answerEnter: CGFloat = 96
+    static let answerExit: CGFloat = 78
     /// Ce que le doigt doit garder devant lui pour atteindre une réponse.
     static let answerRoom: CGFloat = answerEnter + 14
     /// Le recalage du point de départ, au plus, près d'un bord de l'écran.
-    static let referenceShift: CGFloat = 24
+    static let referenceShift: CGFloat = 36
 
     static let restingSpeed: CGFloat = 350
     static let restingTime: TimeInterval = 0.12
@@ -237,7 +239,7 @@ nonisolated struct SwipeGestureTracker: Equatable {
             height = previous.height + (new.height - previous.height) * part
         }
         lockHeight = height
-        // Le doigt parti du bas de l'écran n'a pas toujours 84 pt sous lui : on
+        // Le doigt parti du bas de l'écran n'a pas toujours 110 pt sous lui : on
         // remonte alors le point de départ de ce qui manque.
         let missingBelow = Self.answerRoom - (room.down - height)
         let missingAbove = Self.answerRoom - (room.up + height)
@@ -309,8 +311,8 @@ nonisolated struct SwipeAnswerLayout: Equatable {
     let centerY: CGFloat
 
     private static let inset: CGFloat = 8
-    private static let widestSpacing: CGFloat = 112
-    private static let wantedSpacing: CGFloat = 100
+    private static let widestSpacing: CGFloat = 140
+    private static let wantedSpacing: CGFloat = 116
 
     /// - Parameters:
     ///   - touchY: la hauteur du doigt au verrouillage, dans la carte.

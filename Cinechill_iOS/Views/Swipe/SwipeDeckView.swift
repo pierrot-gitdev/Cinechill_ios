@@ -81,6 +81,13 @@ struct SwipeDeckView: View {
     @State private var returnAngle: Double = 0
     @State private var lastCommitted: SwipeDirection?
     @State private var isSynopsisOpen = false
+    /// La carte dont on lit le résumé entier.
+    @State private var readingCard: SwipeCard?
+    /// La bande-annonce de la carte de tête : sa recherche, puis sa clé
+    /// YouTube quand elle joue.
+    @State private var trailer: SwipeTrailerState = .idle
+    @State private var trailerTask: Task<Void, Never>?
+    @State private var playingTrailer: String?
     @State private var showProfile = false
     /// L'aide aux gestes — voir `SwipeGuideOverlay`.
     @State private var showGuide = false
@@ -165,6 +172,10 @@ struct SwipeDeckView: View {
             .overlay { milestoneOverlay }
             .overlay { goalMilestoneOverlay }
             .overlay { guideOverlay }
+            .trailerTheater($playingTrailer)
+            .sheet(item: $readingCard) { card in
+                SwipeSynopsisSheet(title: card.title, overview: card.overview ?? "")
+            }
             .fullScreenCover(isPresented: $showProfile) {
                 ProfileView(badgesModel: badgesModel)
                     .environmentObject(profileStore)
@@ -262,6 +273,9 @@ struct SwipeDeckView: View {
             cardsSinceLoveGrid = 0
             Task { await model.setFormat(format) }
         }
+        // Une autre carte en tête : la recherche de la précédente s'arrête, et
+        // sa vidéo ne s'ouvre pas sur la suivante.
+        .onChange(of: model.topCard?.id) { _, _ in resetTrailer() }
         .onChange(of: isDragging) { _, isHeld in
             if !isHeld { recoverInterruptedGesture() }
         }
@@ -297,6 +311,8 @@ struct SwipeDeckView: View {
                 return
             }
             closeGuide()
+            resetTrailer()
+            playingTrailer = nil
             queuedSagaOffers = []
             Task { await model.flushPending() }
         }
@@ -384,25 +400,29 @@ struct SwipeDeckView: View {
             let step = missing.flatMap { door.artifact($0) }
             let stepCount = step.map { tasteCount($0) } ?? 0
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Group {
-                        if let missing, let step {
-                            Text(verbatim: "\(missing.displayName(series: door.series)) · "
-                                 + String(localized: "\(min(stepCount, step.target)) sur \(step.target)", bundle: .app))
+                        if let missing {
+                            Text("Prochaine étape : \(missing.displayName(series: door.series))", bundle: .app)
                         } else {
-                            Text(format == .series
-                                 ? String(localized: "\(min(current, memory.target)) sur \(memory.target) séries", bundle: .app)
-                                 : String(localized: "\(min(current, memory.target)) sur \(memory.target) films", bundle: .app))
+                            Text(goalText(remaining: memory.target - current))
                         }
                     }
-                    .planLabel()
+                    .planFont(14, weight: .medium)
                     .monospacedDigit()
                     .foregroundStyle(Ink.ink)
                     .contentTransition(.numericText())
+                    .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
-                    Text("pour ouvrir CinéMatch", bundle: .app)
-                        .planLabel()
-                        .foregroundStyle(Ink.ink3)
+                    Text(verbatim: step.map { "\(min(stepCount, $0.target))/\($0.target)" }
+                         ?? "\(min(current, memory.target))/\(memory.target)")
+                        .planFont(14)
+                        .monospacedDigit()
+                        .foregroundStyle(Ink.ink2)
+                        .fixedSize()
+                        .accessibilityLabel(step.map {
+                            String(localized: "\(min(stepCount, $0.target)) sur \($0.target)", bundle: .app)
+                        } ?? String(localized: "\(min(current, memory.target)) sur \(memory.target)", bundle: .app))
                 }
                 PlanProgressRule(
                     fraction: step.map { $0.target > 0 ? min(1, Double(stepCount) / Double($0.target)) : 0 }
@@ -413,6 +433,18 @@ struct SwipeDeckView: View {
             .padding(.top, 8)
             .animation(Metrics.shift, value: current)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// Ce qu'il reste à ranger. À zéro, tout est là et le serveur ne l'a pas
+    /// encore confirmé : une seconde ou deux.
+    private func goalText(remaining: Int) -> String {
+        switch (format, remaining) {
+        case (_, ...0): String(localized: "CinéMatch se débloque…", bundle: .app)
+        case (.series, 1): String(localized: "Encore 1 série pour débloquer CinéMatch", bundle: .app)
+        case (.series, _): String(localized: "Encore \(remaining) séries pour débloquer CinéMatch", bundle: .app)
+        case (_, 1): String(localized: "Encore 1 film pour débloquer CinéMatch", bundle: .app)
+        default: String(localized: "Encore \(remaining) films pour débloquer CinéMatch", bundle: .app)
         }
     }
 
@@ -565,7 +597,10 @@ struct SwipeDeckView: View {
                         }
                     },
                     onTap: toggleSynopsis,
-                    onDoubleTap: love
+                    onDoubleTap: love,
+                    trailer: trailer,
+                    onTrailer: { openTrailer(of: card) },
+                    onReadMore: { readingCard = card }
                 )
                 .frame(width: size.width, height: size.height)
                 .overlay {
@@ -590,6 +625,9 @@ struct SwipeDeckView: View {
                 .accessibilityAction(named: Text(SwipeAnswer.seen.title)) { accessibleCommit(.right) }
                 .accessibilityAction(named: Text(SwipeAnswer.loved.title)) { accessibleCommit(.right, answer: .loved) }
                 .accessibilityAction(named: Text(SwipeAnswer.disliked.title)) { accessibleCommit(.right, answer: .disliked) }
+                // Les boutons de la plaque, que l'élément combiné avale. Le
+                // résumé ouvert se lit déjà en entier : « Voir plus » n'y est pas.
+                .accessibilityAction(named: Text("Voir la bande-annonce", bundle: .app)) { openTrailer(of: card) }
                 .accessibilityFocused($isCardFocused)
                 .gesture(dragGesture(card: size))
                 // Le geste de décision ne part qu'au bout de huit points : il ne
@@ -1052,7 +1090,10 @@ struct SwipeDeckView: View {
         // se lisent pas, et la saga passe son tour.
         let offer: SagaOffer
         if card.hasSeasonsToOffer {
-            offer = SagaOffer(source: .series(card.tmdbId), originID: card.mediaItem.id, title: card.title)
+            offer = SagaOffer(
+                source: .series(card.tmdbId), originID: card.mediaItem.id, title: card.title,
+                loved: answer == .loved
+            )
         } else if card.hasSagaToOffer, let collectionID = card.collectionID {
             offer = SagaOffer(source: .collection(collectionID), originID: card.mediaItem.id, title: card.title)
         } else {
@@ -1273,7 +1314,9 @@ struct SwipeDeckView: View {
 
     /// Découvrir est à l'écran, sans rien présenté par-dessus hors guichet :
     /// une feuille du deck peut s'y présenter.
-    private var isDiscoverFront: Bool { selectedTab == 2 && !showProfile }
+    private var isDiscoverFront: Bool {
+        selectedTab == 2 && !showProfile && readingCard == nil && playingTrailer == nil
+    }
 
     /// Le retour arrière. La carte rentre par le bord d'où elle est sortie : sans
     /// ça, annuler fait apparaître un film au centre de l'écran, et rien ne dit
@@ -1440,6 +1483,48 @@ struct SwipeDeckView: View {
         guard model.topCard?.overview?.isEmpty == false else { return }
         Haptics.impact(.light, intensity: 0.6)
         isSynopsisOpen.toggle()
+    }
+
+    // MARK: - La bande-annonce
+
+    /// Cherche la clé de la vidéo, puis la joue par-dessus l'écran.
+    private func openTrailer(of card: SwipeCard) {
+        guard trailer == .idle || trailer == .failed else { return }
+        Haptics.impact(.light, intensity: 0.6)
+        trailer = .loading
+        trailerTask = Task {
+            do {
+                let key = card.isSeries
+                    ? try await TVClient().series(id: card.tmdbId).trailerKey
+                    : try await BackendDetailClient().itemDetails(id: card.tmdbId, mediaType: .movie).trailerKey
+                guard !Task.isCancelled, model.topCard?.id == card.id else { return }
+                guard let key, !key.isEmpty else {
+                    trailer = .missing
+                    announceTrailer(String(localized: "Pas de bande-annonce", bundle: .app))
+                    return
+                }
+                trailer = .idle
+                // Parti pendant la recherche, on ne lance pas une vidéo sur
+                // un écran qu'il a quitté.
+                guard isDiscoverFront, !popupQueue.isBusy else { return }
+                withAnimation(.easeOut(duration: 0.2)) { playingTrailer = key }
+            } catch {
+                guard !Task.isCancelled, model.topCard?.id == card.id else { return }
+                trailer = .failed
+                announceTrailer(String(localized: "La bande-annonce n'a pas pu se charger.", bundle: .app))
+            }
+        }
+    }
+
+    /// Le bouton change de mots sous les yeux ; VoiceOver doit l'entendre.
+    private func announceTrailer(_ text: String) {
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    private func resetTrailer() {
+        trailerTask?.cancel()
+        trailerTask = nil
+        trailer = .idle
     }
 
     private func genre(for card: SwipeCard) -> String? {

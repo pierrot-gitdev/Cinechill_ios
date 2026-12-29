@@ -43,6 +43,16 @@ enum SwipeVerdict {
     }
 }
 
+/// Où en est la bande-annonce de la carte. Elle ne se cherche qu'au toucher :
+/// rien ne se charge pour une vidéo que personne n'a demandée.
+enum SwipeTrailerState: Equatable {
+    case idle, loading
+    /// Le film n'en a pas.
+    case missing
+    /// La recherche a échoué : un second toucher recommence.
+    case failed
+}
+
 /// La carte du deck — « la planche ».
 ///
 /// La refonte porte sur une seule décision : **la légende n'est plus posée sur
@@ -63,6 +73,8 @@ enum SwipeVerdict {
 ///   redonnait le titre : rien ne se dédouble, et le mouvement dit d'où vient le
 ///   texte.
 struct SwipeCardView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     let card: SwipeCard
     /// Le genre principal, résolu par l'appelant : la carte ne connaît pas le
     /// répertoire des genres.
@@ -87,6 +99,16 @@ struct SwipeCardView: View {
     /// L'affiche de la carte du dessus, pour une carte du dessous : la sienne
     /// ne se charge qu'après.
     var posterWaitsFor: URL?
+    var trailer: SwipeTrailerState = .idle
+    var onTrailer: () -> Void = {}
+    /// « Voir plus » : le résumé entier, quand la carte le coupe.
+    var onReadMore: () -> Void = {}
+
+    /// La hauteur du résumé montré, et celle qu'il ferait en entier.
+    @State private var shownOverviewHeight: CGFloat = 0
+    @State private var fullOverviewHeight: CGFloat = 0
+
+    private var isOverviewCut: Bool { fullOverviewHeight > shownOverviewHeight + 1 }
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
@@ -212,27 +234,63 @@ struct SwipeCardView: View {
                 }
 
                 if isSynopsisOpen, let overview = card.overview, !overview.isEmpty {
-                    Text(overview)
-                        .planFont(13.5)
-                        .foregroundStyle(Ink.ink2)
-                        .lineSpacing(3.5)
-                        .lineLimit(7)
-                        .fixedSize(horizontal: false, vertical: true)
+                    synopsis(overview)
                         .padding(.top, 15)
                         .transition(.opacity)
                 }
             }
             .padding(.horizontal, 18)
             .padding(.top, 15)
-            .padding(.bottom, hasOverview ? 15 : 18)
+            .padding(.bottom, 15)
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if hasOverview {
-                PlanEdge(tint: Ink.rule)
-                synopsisHandle
-            }
+            PlanEdge(tint: Ink.rule)
+            handles
         }
         .background(Ink.ground)
+    }
+
+    /// Le résumé, sur sept lignes au plus, quatre en très grand texte : au-delà
+    /// il mangerait l'affiche, puis pousserait le bas de la plaque hors de la carte.
+    /// Coupé, il se lit en entier dans une feuille.
+    private func synopsis(_ overview: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            overviewText(overview)
+                .lineLimit(typeSize.isAccessibilitySize ? 4 : 7)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownOverviewHeight = $0 }
+                // Le même texte sans limite, jamais montré : c'est lui qui dit
+                // si le premier est coupé.
+                .background(alignment: .top) {
+                    overviewText(overview)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullOverviewHeight = $0 }
+                        .hidden()
+                }
+
+            if isOverviewCut {
+                Button(action: onReadMore) {
+                    Text("Voir plus", bundle: .app)
+                        .planFont(13.5, weight: .semibold)
+                        .foregroundStyle(Ink.ink)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Ink.ruleSet).frame(height: 1).offset(y: 2)
+                        }
+                        .frame(minHeight: 30)
+                        // 44 pt de cible autour d'un lien de 13 pt.
+                        .contentShape(Rectangle().inset(by: -7))
+                }
+                .buttonStyle(PressableScaleStyle(scale: 0.96))
+                .padding(.top, 5)
+            }
+        }
+    }
+
+    private func overviewText(_ overview: String) -> some View {
+        Text(overview)
+            .planFont(13.5)
+            .foregroundStyle(Ink.ink2)
+            .lineSpacing(3.5)
     }
 
     private var hasOverview: Bool {
@@ -309,20 +367,78 @@ struct SwipeCardView: View {
         return min(1, max(0, CGFloat(voteAverage) / 10))
     }
 
+    /// Le bas de la plaque : le résumé à gauche, la bande-annonce à droite. En
+    /// très grand texte, l'un sous l'autre : côte à côte, les deux mots se coupent.
+    private var handles: some View {
+        let isStacked = typeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            if hasOverview {
+                synopsisHandle
+            }
+            trailerButton
+                .overlay(alignment: isStacked ? .top : .leading) {
+                    if hasOverview {
+                        Rectangle().fill(Ink.rule).frame(width: isStacked ? nil : 1, height: isStacked ? 1 : nil)
+                    }
+                }
+        }
+    }
+
     /// La poignée du synopsis. Elle n'est pas un bouton : c'est toute la carte
     /// qui ouvre et referme — la poignée dit seulement que c'est possible, et
     /// dans quel sens ça va bouger.
     private var synopsisHandle: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(isSynopsisOpen ? String(localized: "Fermer", bundle: .app) : String(localized: "Résumé", bundle: .app))
-                .planLabel()
+                .planFont(13)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .contentTransition(.identity)
             Spacer(minLength: 0)
             SwipeArrowGlyph(direction: isSynopsisOpen ? .down : .up, side: 11)
         }
         .foregroundStyle(Ink.ink2)
         .padding(.horizontal, 18)
-        .frame(minHeight: 34)
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    /// La bande-annonce, cherchée au toucher. Sans réponse, le bouton le dit
+    /// à sa place : pas de fenêtre pour une vidéo absente.
+    private var trailerButton: some View {
+        Button(action: onTrailer) {
+            HStack(spacing: 8) {
+                Text(trailerTitle)
+                    .planFont(13)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                ZStack {
+                    if trailer == .loading {
+                        CinechillSpinner(size: 12)
+                    } else if trailer != .missing {
+                        DetailGlyph(kind: .play)
+                            .stroke(style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+                            .frame(width: 14, height: 14)
+                    }
+                }
+                .frame(width: 14, height: 14)
+            }
+            .foregroundStyle(trailer == .missing ? Ink.ink3 : Ink.ink2)
+            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.97))
+        .disabled(trailer == .loading || trailer == .missing)
+    }
+
+    private var trailerTitle: String {
+        switch trailer {
+        case .idle, .loading: String(localized: "Bande-annonce", bundle: .app)
+        case .missing: String(localized: "Pas de bande-annonce", bundle: .app)
+        case .failed: String(localized: "Réessayer", bundle: .app)
+        }
     }
 
     // MARK: - Verdict
@@ -352,6 +468,42 @@ struct SwipeCardView: View {
             .animation(SwipeMotion.unfold, value: showsCompass)
     }
 
+}
+
+/// Le résumé entier, par-dessus le deck. La feuille prend la hauteur du texte
+/// et défile quand il dépasse l'écran.
+struct SwipeSynopsisSheet: View {
+    let title: String
+    let overview: String
+
+    @State private var height: CGFloat = 360
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(title)
+                    .planTitle(24)
+                    .foregroundStyle(Ink.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(overview)
+                    .planFont(16)
+                    .foregroundStyle(Ink.ink)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Metrics.margin)
+            .padding(.top, 30)
+            .padding(.bottom, 24)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Ink.ground2)
+    }
 }
 
 #Preview("La planche") {

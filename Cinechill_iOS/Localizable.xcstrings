@@ -66,6 +66,22 @@
         }
       }
     },
+    "50 films vus pour débloquer CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "50 movies seen to unlock CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "50 films vus pour débloquer CinéMatch"
+          }
+        }
+      }
+    },
     "À revoir" : {
       "localizations" : {
         "en" : {
@@ -210,6 +226,22 @@
         }
       }
     },
+    "Aucun de ces films ne me tente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of these movies appeal to me"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun de ces films ne me tente"
+          }
+        }
+      }
+    },
     "Aucun titre à ce nom" : {
       "localizations" : {
         "en" : {
@@ -242,6 +274,22 @@
         }
       }
     },
+    "Aucune de ces séries ne me tente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of these shows appeal to me"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune de ces séries ne me tente"
+          }
+        }
+      }
+    },
     "Chercher dans ta watchlist" : {
       "localizations" : {
         "en" : {
@@ -258,6 +306,22 @@
         }
       }
     },
+    "CinéMatch se débloque…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlocking CinéMatch…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CinéMatch se débloque…"
+          }
+        }
+      }
+    },
     "Colle le lien d'une vidéo, on trouve le film" : {
       "localizations" : {
         "en" : {
@@ -270,6 +334,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Colle le lien d'une vidéo, on trouve le film"
+          }
+        }
+      }
+    },
+    "Coup de cœur pour la série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love the whole show"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coup de cœur pour la série"
           }
         }
       }
@@ -478,6 +558,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est dans ton hall of fame"
+          }
+        }
+      }
+    },
+    "Encore %lld films pour débloquer CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more movies to unlock CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld films pour débloquer CinéMatch"
+          }
+        }
+      }
+    },
+    "Encore %lld séries pour débloquer CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more shows to unlock CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld séries pour débloquer CinéMatch"
+          }
+        }
+      }
+    },
+    "Encore 1 film pour débloquer CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more movie to unlock CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 film pour débloquer CinéMatch"
+          }
+        }
+      }
+    },
+    "Encore 1 série pour débloquer CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more show to unlock CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 série pour débloquer CinéMatch"
           }
         }
       }
@@ -706,6 +850,54 @@
         }
       }
     },
+    "La bande-annonce n'a pas pu se charger." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The trailer couldn't load."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La bande-annonce n'a pas pu se charger."
+          }
+        }
+      }
+    },
+    "Modifier ta soirée. Avec qui : %@. Durée : %@. Mes plateformes : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit your evening. Who with: %1$@. Length: %2$@. My platforms: %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier ta soirée. Avec qui : %@. Durée : %@. Mes plateformes : %@."
+          }
+        }
+      }
+    },
+    "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Mes plateformes : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit your evening. Who with: %1$@. Per episode: %2$@. Length: %3$@. My platforms: %4$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Mes plateformes : %@."
+          }
+        }
+      }
+    },
     "Moins de 1 h 30" : {
       "localizations" : {
         "en" : {
@@ -766,6 +958,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ne montre que ce genre"
+          }
+        }
+      }
+    },
+    "Ne plus me la proposer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't suggest this show again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus me la proposer"
+          }
+        }
+      }
+    },
+    "Ne plus me le proposer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't suggest it again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus me le proposer"
           }
         }
       }
@@ -846,6 +1070,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas aimés"
+          }
+        }
+      }
+    },
+    "Pas de bande-annonce" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No trailer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de bande-annonce"
           }
         }
       }
@@ -978,6 +1218,22 @@
         }
       }
     },
+    "Retirer le coup de cœur de la série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the loved mark from the show"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer le coup de cœur de la série"
+          }
+        }
+      }
+    },
     "Retirer le cœur" : {
       "localizations" : {
         "en" : {
@@ -1086,6 +1342,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Revient à l'accueil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goes back to the home screen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revient à l'accueil"
           }
         }
       }
@@ -2558,38 +2830,6 @@
         }
       }
     },
-    "%lld sur %lld films" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld movies"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sur %lld films"
-          }
-        }
-      }
-    },
-    "%lld sur %lld séries" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of %lld series"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld sur %lld séries"
-          }
-        }
-      }
-    },
     "%lld vus" : {
       "localizations" : {
         "en" : {
@@ -3078,22 +3318,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "40 films d'horreur."
-          }
-        }
-      }
-    },
-    "50 films vus pour ouvrir CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "50 movies seen to open CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "50 films vus pour ouvrir CinéMatch"
           }
         }
       }
@@ -8799,22 +9023,6 @@
         }
       }
     },
-    "Elle ne me dit rien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not my thing"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elle ne me dit rien"
-          }
-        }
-      }
-    },
     "Elle reviendra plus tard" : {
       "localizations" : {
         "en" : {
@@ -10407,22 +10615,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il m'a plu"
-          }
-        }
-      }
-    },
-    "Il ne me dit rien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not my thing"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il ne me dit rien"
           }
         }
       }
@@ -12535,38 +12727,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier mon top 10"
-          }
-        }
-      }
-    },
-    "Modifier ta soirée. Avec qui : %@. Durée : %@. Plateformes : %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit your evening. Who with: %1$@. Length: %2$@. Platforms: %3$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier ta soirée. Avec qui : %@. Durée : %@. Plateformes : %@."
-          }
-        }
-      }
-    },
-    "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Plateformes : %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit your evening. Who with: %1$@. Per episode: %2$@. Length: %3$@. Platforms: %4$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Plateformes : %@."
           }
         }
       }
@@ -15011,22 +15171,6 @@
         }
       }
     },
-    "Plateformes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Platforms"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plateformes"
-          }
-        }
-      }
-    },
     "Plus besoin de passer 30 minutes à chercher quoi regarder le soir. Cinechill te propose un film à ton goût, sur tes plateformes." : {
       "localizations" : {
         "en" : {
@@ -15695,22 +15839,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour l'instant, on ne lit que les vidéos TikTok."
-          }
-        }
-      }
-    },
-    "pour ouvrir CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "to open CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "pour ouvrir CinéMatch"
           }
         }
       }
@@ -17224,22 +17352,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien ne lui a été envoyé."
-          }
-        }
-      }
-    },
-    "Rien ne me tente" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing appeals to me"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ne me tente"
           }
         }
       }
@@ -19920,6 +20032,22 @@
         }
       }
     },
+    "Tu as adoré la saison 1. Coche les autres saisons que tu as vues : elles iront dans ta galerie, en coup de cœur elles aussi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You loved season 1. Tick the other seasons you've watched: they'll go to your gallery, marked as loved too."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as adoré la saison 1. Coche les autres saisons que tu as vues : elles iront dans ta galerie, en coup de cœur elles aussi."
+          }
+        }
+      }
+    },
     "Tu as atteint la limite du jour. Réessaie demain pour les autres." : {
       "localizations" : {
         "en" : {
@@ -22029,6 +22157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir mon hall of fame"
+          }
+        }
+      }
+    },
+    "Voir plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read more"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir plus"
           }
         }
       }

@@ -81,7 +81,7 @@ protocol CineMatchFetching: Sendable {
     func recordInterest(_ interest: CineMatchInterest, tmdbID: Int, format: MediaFormat,
                         evening: String?) async throws
     /// Le début d'une soirée, son abandon (et l'écran où il a eu lieu), ou
-    /// « Rien ne me tente ».
+    /// « Aucun de ces films ne me tente ».
     func recordEvening(_ event: CineMatchEveningEvent, step: String?, format: MediaFormat,
                        evening: String) async throws
     /// La question « Lequel est le plus sombre ? » du jour, ou `nil` : déjà

@@ -135,7 +135,7 @@ struct SagaSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(introduction)
-                        .planFont(12.5)
+                        .planFont(14)
                         .foregroundStyle(Ink.ink2)
                         .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -175,6 +175,11 @@ struct SagaSheet: View {
         if let picks, picks.kind == .director, let name = picks.name {
             return String(localized: "\(name) a aussi réalisé ces films. Coche ceux que tu as vus, on les range dans ta galerie.", bundle: .app)
         }
+        // L'avis donné dans le geste vaut pour la série : la phrase le dit
+        // avant qu'on coche.
+        if isSeries, offer.loved {
+            return String(localized: "Tu as adoré la saison 1. Coche les autres saisons que tu as vues : elles iront dans ta galerie, en coup de cœur elles aussi.", bundle: .app)
+        }
         return isSeries
             ? String(localized: "Tu as vu la saison 1. Coche les autres saisons que tu as vues, on les range dans ta galerie.", bundle: .app)
             : String(localized: "Tu as vu « \(offer.title) ». Coche ceux que tu as vus aussi, on les range dans ta galerie.", bundle: .app)
@@ -200,18 +205,18 @@ struct SagaSheet: View {
                 PosterTile(
                     posterPath: part.posterPath,
                     title: part.title,
-                    width: 34
+                    width: 40
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(part.title)
-                        .planFont(13.5, weight: isOn ? .semibold : .regular)
+                        .planFont(15, weight: isOn ? .semibold : .regular)
                         .foregroundStyle(Ink.ink)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
                     Text(verbatim: part.displayYear)
-                        .planFont(10.5)
+                        .planFont(12.5)
                         .monospacedDigit()
                         .foregroundStyle(Ink.ink2)
                 }
@@ -451,7 +456,7 @@ struct SagaSheet: View {
         // à côté de l'un d'eux en lisant vite.
         let isPicks = picks != nil
         let decisions = seen.map {
-            PendingSwipe(card: card(for: $0), decision: .seen, via: isPicks ? .sheet : .saga)
+            PendingSwipe(card: card(for: $0), decision: .seen, loved: offer.loved, via: isPicks ? .sheet : .saga)
         } + skipped.map {
             PendingSwipe(card: card(for: $0), decision: .skipped, via: isPicks ? .sheet : .saga, soft: isPicks)
         }
@@ -525,6 +530,10 @@ struct SagaOffer: Identifiable, Equatable {
     let originID: String
     /// Le titre du film rangé, ou le nom de la série.
     let title: String
+    /// « J'ai adoré », dit de la série dans Découvrir : le cœur va aux
+    /// saisons cochées, pas à la seule première. Une saga de films n'en
+    /// hérite pas, on n'adore pas huit Harry Potter pour en avoir adoré un.
+    var loved = false
     /// La saga déjà chargée par `prepared(excluding:)` : la feuille s'ouvre
     /// sur elle sans second chargement.
     var preloaded: Saga? = nil
