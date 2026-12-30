@@ -1049,7 +1049,10 @@ struct SwipeDeckView: View {
             ?? (card.isSeries
                 ? String(localized: "Elle reviendra plus tard", bundle: .app)
                 : String(localized: "Il reviendra plus tard", bundle: .app))
-        AccessibilityNotification.Announcement("\(card.title). \(outcome)").post()
+        // Une série vue pose d'abord sa question : rien n'est encore rangé.
+        if !(card.isSeries && direction == .right) {
+            AccessibilityNotification.Announcement("\(card.title). \(outcome)").post()
+        }
         Task {
             try? await Task.sleep(for: .milliseconds(150))
             isCardFocused = true

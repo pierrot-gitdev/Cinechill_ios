@@ -213,7 +213,9 @@ struct SwipeCardView: View {
         .padding(.trailing, 14)
         .padding(.top, 14)
         .padding(.bottom, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // La place que le deck réserve : plus basse, la légende laissait un
+        // liseré au-dessus et au-dessous de l'affiche.
+        .frame(maxWidth: .infinity, minHeight: Self.plateHeight, alignment: .leading)
     }
 
     /// Le résumé, sur sept lignes au plus, quatre en très grand texte : au-delà

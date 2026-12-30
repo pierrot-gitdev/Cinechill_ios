@@ -141,7 +141,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis tes coups de cœur · %lld sur %lld"
+            "value" : "Choisis tes coups de cœur · %lld sur %lld"
           }
         }
       }
@@ -189,7 +189,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dis ce qui t'a déçu · %lld sur %lld"
+            "value" : "Dis ce qui t'a déçu · %lld sur %lld"
           }
         }
       }

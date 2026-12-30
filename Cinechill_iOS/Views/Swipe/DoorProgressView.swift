@@ -46,6 +46,8 @@ struct DoorProgressLine: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var isLarge: Bool { typeSize.isAccessibilitySize }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             DoorGauge(steps: progress.steps)
@@ -53,34 +55,42 @@ struct DoorProgressLine: View {
             if let memory = progress.memory, !memory.isDone {
                 summary(
                     title: filling(memory.target - memory.current),
-                    detail: doneText,
+                    detail: isLarge ? nil : doneText,
                     count: "\(memory.shownCurrent)/\(memory.target)"
                 )
             } else if let next = progress.remaining.first(where: \.isTaste) {
-                nextBlock(next)
+                // En très grand texte le bloc prenait la place de l'affiche :
+                // une ligne nomme l'étape, son bouton est dans le détail.
+                if isLarge {
+                    summary(title: tasteDetail(next), detail: nil, count: nil)
+                } else {
+                    nextBlock(next)
+                }
             } else if let next = progress.remaining.first {
                 summary(
                     title: leftText,
-                    detail: String(localized: "Ajoute un genre que tu n'as pas encore", bundle: .app),
+                    detail: isLarge ? nil : String(localized: "Ajoute un genre que tu n'as pas encore", bundle: .app),
                     count: "\(next.shownCurrent)/\(next.target)"
                 )
             } else {
                 // Tout est là et le serveur ne l'a pas encore confirmé.
-                summary(title: String(localized: "CinéMatch se débloque…", bundle: .app), detail: doneText, count: nil)
+                summary(title: String(localized: "CinéMatch se débloque…", bundle: .app), detail: isLarge ? nil : doneText, count: nil)
             }
         }
     }
 
-    private func summary(title: String, detail: String, count: String?) -> some View {
+    private func summary(title: String, detail: String?, count: String?) -> some View {
         Button(action: onOpen) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .planFont(14.5, weight: .semibold)
                         .foregroundStyle(Ink.ink)
-                    Text(detail)
-                        .planFont(13)
-                        .foregroundStyle(Ink.ink2)
+                    if let detail {
+                        Text(detail)
+                            .planFont(13)
+                            .foregroundStyle(Ink.ink2)
+                    }
                 }
                 .monospacedDigit()
                 .multilineTextAlignment(.leading)
@@ -104,23 +114,15 @@ struct DoorProgressLine: View {
         .buttonStyle(PressableScaleStyle(scale: 0.98))
     }
 
-    /// En très grand texte le bouton passe sous la phrase et le médaillon
-    /// s'efface : à trois sur une ligne, les mots se coupaient en leur milieu.
     private func nextBlock(_ step: DoorProgress.Step) -> some View {
-        let isLarge = typeSize.isAccessibilitySize
-        let layout = isLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
+        HStack(spacing: 10) {
             Button(action: onOpen) {
                 HStack(spacing: 10) {
-                    if !isLarge {
-                        Image(step.key.assetName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 36, height: 36)
-                            .accessibilityHidden(true)
-                    }
+                    Image(step.key.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 36, height: 36)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(leftText)
                             .planFont(14.5, weight: .semibold)
@@ -147,11 +149,11 @@ struct DoorProgressLine: View {
                     .planFont(14.5, weight: .semibold)
                     .foregroundStyle(Ink.ground)
                     .padding(.horizontal, 14)
-                    .frame(maxWidth: isLarge ? .infinity : nil, minHeight: 44)
+                    .frame(minHeight: 44)
                     .background(Ink.paper, in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
             }
             .buttonStyle(PressableScaleStyle())
-            .fixedSize(horizontal: !isLarge, vertical: true)
+            .fixedSize()
         }
         .padding(12)
         .background(Ink.ground2)
@@ -279,10 +281,16 @@ struct DoorStepsSheet: View {
             .accessibilityElement(children: .combine)
 
             if !step.isDone, step.isTaste {
-                PlanButton(title: step.key.actionTitle, height: Metrics.control) { onStart(step.key) }
+                // En très grand texte le libellé entier était tronqué.
+                PlanButton(title: typeSize.isAccessibilitySize ? shortTitle(step.key) : step.key.actionTitle,
+                           height: Metrics.control) { onStart(step.key) }
             }
         }
         .padding(.vertical, 14)
+    }
+
+    private func shortTitle(_ key: DoorArtifactKey) -> String {
+        key == .coeur ? String(localized: "Choisir", bundle: .app) : String(localized: "Commencer", bundle: .app)
     }
 
     private func count(_ step: DoorProgress.Step) -> some View {
