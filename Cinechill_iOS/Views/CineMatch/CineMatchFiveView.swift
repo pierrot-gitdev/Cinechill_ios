@@ -376,7 +376,11 @@ struct CineMatchFiveView: View {
                 String(localized: "Un film proche de \(anchor.title)", bundle: .app)
             }
         case (nil, true):
-            String(localized: "Une série proche de \(anchor.title)", bundle: .app)
+            if !viewModel.askedFacets.isEmpty {
+                String(localized: "Une série proche de \(anchor.title) : \(askedLine)", bundle: .app)
+            } else {
+                String(localized: "Une série proche de \(anchor.title)", bundle: .app)
+            }
         }
         guard let tweak = viewModel.chosenTweak else { return base }
         return base + ", " + tweak.suffix(series: isSeries)

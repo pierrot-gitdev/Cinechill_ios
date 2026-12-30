@@ -598,7 +598,9 @@ struct CineMatchStartView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
                     PlanButton(
-                        title: String(localized: "Voir les films", bundle: .app),
+                        title: viewModel.format == .series
+                            ? String(localized: "Voir les séries", bundle: .app)
+                            : String(localized: "Voir les films", bundle: .app),
                         isEnabled: !viewModel.recalledFacets.isEmpty
                     ) {
                         Task { await viewModel.confirmRecall() }

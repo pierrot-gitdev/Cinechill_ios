@@ -354,11 +354,6 @@ final class CineMatchViewModel {
         recalledFacets = []
         // Tout de suite, sans attendre que la tâche parte : un second toucher
         // lançait sinon un second calcul.
-        guard format == .film else {
-            step = .loadingFive
-            await perform { [weak self] in await self?.loadFive() }
-            return
-        }
         isLoadingRecall = true
         step = .recall
         await perform { [weak self] in await self?.loadRecall(for: film) }
@@ -371,7 +366,7 @@ final class CineMatchViewModel {
         recalledFacets = recallFacets.filter { $0 == facet ? !isOn : recalledFacets.contains($0) }
     }
 
-    /// « Voir les films », avec les réponses cochées.
+    /// « Voir les films » (ou « Voir les séries »), avec les réponses cochées.
     func confirmRecall() async {
         guard step == .recall, !isLoadingRecall, !recalledFacets.isEmpty else { return }
         step = .loadingFive

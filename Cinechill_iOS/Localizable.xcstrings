@@ -22139,6 +22139,22 @@
         }
       }
     },
+    "Une série proche de %@ : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A series close to %1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une série proche de %@ : %@"
+          }
+        }
+      }
+    },
     "Une série proche de %@ et %@" : {
       "localizations" : {
         "en" : {
