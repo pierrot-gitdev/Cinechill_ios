@@ -66,18 +66,50 @@
         }
       }
     },
-    "50 films vus pour débloquer CinéMatch" : {
+    "C'est ce qui nous permet de te proposer un film à ton goût, que tu n'as pas encore vu." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "50 movies seen to unlock CinéMatch"
+            "value" : "That's how we can suggest a movie you'll like and haven't seen yet."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "50 films vus pour débloquer CinéMatch"
+            "value" : "C'est ce qui nous permet de te proposer un film à ton goût, que tu n'as pas encore vu."
+          }
+        }
+      }
+    },
+    "CinéMatch se débloque à partir de %lld films vus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CinéMatch unlocks once you've marked %lld movies as seen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CinéMatch se débloque à partir de %lld films vus."
+          }
+        }
+      }
+    },
+    "Pour bien te conseiller, on doit savoir ce que tu as déjà vu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To recommend the right movie, we need to know what you've already seen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour bien te conseiller, on doit savoir ce que tu as déjà vu."
           }
         }
       }
@@ -5802,22 +5834,6 @@
         }
       }
     },
-    "Avec 50 films dans ta galerie, CinéMatch peut te proposer ton film du soir." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With 50 movies in your gallery, CinéMatch can suggest your movie for tonight."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec 50 films dans ta galerie, CinéMatch peut te proposer ton film du soir."
-          }
-        }
-      }
-    },
     "Avec ce film, %@ entre dans ton hall of fame" : {
       "localizations" : {
         "en" : {
@@ -8795,22 +8811,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dire ce qui m'a déçu"
-          }
-        }
-      }
-    },
-    "Dis-nous quels films tu as déjà vus." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tell us which movies you've already seen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dis-nous quels films tu as déjà vus."
           }
         }
       }

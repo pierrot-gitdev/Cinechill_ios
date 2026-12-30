@@ -18,15 +18,33 @@ struct OnboardingTastesPage: View {
     private static let columns = 10
 
     var body: some View {
+        // La phrase du seuil se lit sous le compteur. Quand la page ne tient
+        // pas (petit écran, texte agrandi), elle passerait sous le bouton :
+        // elle monte alors au-dessus des affiches, et la page défile.
+        ViewThatFits(in: .vertical) {
+            page(thresholdOnTop: false)
+            ScrollView { page(thresholdOnTop: true) }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+        }
+        .task { await fill() }
+    }
+
+    private func page(thresholdOnTop: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             OnboardingHeading(
                 eyebrow: String(localized: "Tes goûts", bundle: .app),
-                title: String(localized: "Dis-nous quels films tu as déjà vus.", bundle: .app),
-                text: String(localized: "Avec 50 films dans ta galerie, CinéMatch peut te proposer ton film du soir.", bundle: .app)
+                title: String(localized: "Pour bien te conseiller, on doit savoir ce que tu as déjà vu.", bundle: .app),
+                text: String(localized: "C'est ce qui nous permet de te proposer un film à ton goût, que tu n'as pas encore vu.", bundle: .app)
             )
 
+            if thresholdOnTop {
+                threshold
+                    .padding(.top, 14)
+            }
+
             cells
-                .padding(.top, 32)
+                .padding(.top, thresholdOnTop ? 24 : 32)
                 .accessibilityHidden(true)
 
             HStack(alignment: .firstTextBaseline) {
@@ -36,7 +54,9 @@ struct OnboardingTastesPage: View {
                         .monospacedDigit()
                         .foregroundStyle(Ink.ink)
                         .contentTransition(.numericText())
-                    Text(String(localized: "sur \(Self.target)", bundle: .app))
+                    Text(filled > 1
+                        ? String(localized: "films vus", bundle: .app)
+                        : String(localized: "film vu", bundle: .app))
                         .planFont(14)
                         .foregroundStyle(Ink.ink3)
                 }
@@ -52,24 +72,36 @@ struct OnboardingTastesPage: View {
                 .animation(.easeOut(duration: 0.2), value: filled >= Self.target)
             }
             .padding(.top, 14)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "50 films vus pour débloquer CinéMatch", bundle: .app))
+            // La phrase sous le filet dit le seuil : le compteur, qui défile,
+            // n'ajoute rien à la lecture d'écran.
+            .accessibilityHidden(true)
 
-            Text("Juste après, on te montre comment les ajouter.", bundle: .app)
-                .planFont(13)
-                .foregroundStyle(Ink.ink3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 12)
-                .overlay(alignment: .top) { Rectangle().fill(Ink.rule).frame(height: 1) }
-                .padding(.top, 18)
+            VStack(alignment: .leading, spacing: 8) {
+                if !thresholdOnTop {
+                    threshold
+                }
+                Text("Juste après, on te montre comment les ajouter.", bundle: .app)
+                    .planFont(13)
+                    .foregroundStyle(Ink.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 14)
+            .overlay(alignment: .top) { Rectangle().fill(Ink.rule).frame(height: 1) }
+            .padding(.top, 18)
+            .padding(.bottom, 16)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Metrics.margin)
         .padding(.top, 16)
-        .planScrollsIfNeeded()
-        .task { await fill() }
+    }
+
+    private var threshold: some View {
+        Text("CinéMatch se débloque à partir de \(Self.target) films vus.", bundle: .app)
+            .planFont(15)
+            .foregroundStyle(Ink.ink)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Dix colonnes, cinq rangées : cinquante affiches miniatures, posées sur
