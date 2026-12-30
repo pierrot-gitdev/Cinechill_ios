@@ -66,6 +66,23 @@
         }
       }
     },
+    "Adoré" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adoré"
+          }
+        }
+      }
+    },
     "Ajoute un genre que tu n'as pas encore" : {
       "localizations" : {
         "en" : {
@@ -78,6 +95,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoute un genre que tu n'as pas encore"
+          }
+        }
+      }
+    },
+    "Au cinéma" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In theaters"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au cinéma"
           }
         }
       }
@@ -178,6 +212,23 @@
         }
       }
     },
+    "Depuis que tu balaies ce soir." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since you started swiping tonight."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis que tu balaies ce soir."
+          }
+        }
+      }
+    },
     "Dis ce qui t'a déçu · %lld sur %lld" : {
       "localizations" : {
         "en" : {
@@ -190,22 +241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dis ce qui t'a déçu · %lld sur %lld"
-          }
-        }
-      }
-    },
-    "Encore 1 film pour l'étape Films vus." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 more film for the Films watched step."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore 1 film pour l'étape Films vus."
           }
         }
       }
@@ -226,22 +261,6 @@
         }
       }
     },
-    "Encore 1 série pour l'étape Séries vues." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 more series for the Series watched step."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore 1 série pour l'étape Séries vues."
-          }
-        }
-      }
-    },
     "Encore 1 série à ajouter" : {
       "localizations" : {
         "en" : {
@@ -258,22 +277,6 @@
         }
       }
     },
-    "Encore %lld films pour l'étape Films vus." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more films for the Films watched step."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore %lld films pour l'étape Films vus."
-          }
-        }
-      }
-    },
     "Encore %lld films à ajouter" : {
       "localizations" : {
         "en" : {
@@ -286,22 +289,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encore %lld films à ajouter"
-          }
-        }
-      }
-    },
-    "Encore %lld séries pour l'étape Séries vues." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more series for the Series watched step."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore %lld séries pour l'étape Séries vues."
           }
         }
       }
@@ -3278,22 +3265,6 @@
         }
       }
     },
-    "%lld films vus sur %lld." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld movies seen out of %2$lld."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld films vus sur %lld."
-          }
-        }
-      }
-    },
     "%lld h %@" : {
       "localizations" : {
         "en" : {
@@ -3514,22 +3485,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld séries remplacées."
-          }
-        }
-      }
-    },
-    "%lld séries vues sur %lld." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld shows seen out of %2$lld."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld séries vues sur %lld."
           }
         }
       }
@@ -9935,22 +9890,6 @@
         }
       }
     },
-    "Encore %lld films et CinéMatch s'ouvre. Il te proposera le film de ce soir, d'après tes goûts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more movies and CinéMatch opens. It will suggest tonight's movie, based on your taste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore %lld films et CinéMatch s'ouvre. Il te proposera le film de ce soir, d'après tes goûts."
-          }
-        }
-      }
-    },
     "Encore %lld jours" : {
       "localizations" : {
         "en" : {
@@ -9999,22 +9938,6 @@
         }
       }
     },
-    "Encore %lld séries et CinéMatch des séries s'ouvre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more shows and CinéMatch for shows opens."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore %lld séries et CinéMatch des séries s'ouvre."
-          }
-        }
-      }
-    },
     "Encore 1 film" : {
       "localizations" : {
         "en" : {
@@ -10043,38 +9966,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encore 1 film avant son entrée dans ton hall of fame"
-          }
-        }
-      }
-    },
-    "Encore 1 film et CinéMatch s'ouvre. Il te proposera le film de ce soir, d'après tes goûts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 more movie and CinéMatch opens. It will suggest tonight's movie, based on your taste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore 1 film et CinéMatch s'ouvre. Il te proposera le film de ce soir, d'après tes goûts."
-          }
-        }
-      }
-    },
-    "Encore 1 série et CinéMatch des séries s'ouvre." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 more show and CinéMatch for shows opens."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore 1 série et CinéMatch des séries s'ouvre."
           }
         }
       }

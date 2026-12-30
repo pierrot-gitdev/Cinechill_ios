@@ -103,6 +103,9 @@ nonisolated struct SwipeCard: Identifiable, Hashable, Sendable, Codable {
 
     var isSeries: Bool { mediaType == .tv }
 
+    /// Un film encore à l'affiche, glissé dans le deck par le serveur.
+    var inTheaters: Bool { source == "theaters" }
+
     /// La même série, à la saison que range une décision.
     func season(_ listing: TVSeasonListing, nextEpisode: Int? = nil) -> SwipeCard {
         var copy = SwipeCard(

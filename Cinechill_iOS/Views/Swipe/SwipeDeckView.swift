@@ -37,7 +37,6 @@ struct SwipeDeckView: View {
     private static let deckScaleStep: CGFloat = 0.05
 
     /// La légende grandit avec le texte : sa place aussi.
-    @ScaledMetric(relativeTo: .body) private var plateReserve = SwipeCardView.plateHeight
 
     @State private var drag: CGSize = .zero
     /// Vrai tant que le doigt tient la carte. iOS le remet à faux même quand il
@@ -118,37 +117,10 @@ struct SwipeDeckView: View {
     private static let loveHintStreak = 8
     private static let loveHintRetiredAfter = 5
 
-    /// La planche des coups de cœur — voir `TasteGridSheet`. Elle s'ajoute au
-    /// rappel, qu'elle ne remplace pas : le rappel apprend le geste, la planche
-    /// rattrape les cœurs que le geste a laissé passer.
-    @State private var loveGrid: TasteGridKind?
-    @State private var cardsSinceLoveGrid = 0
-    /// Films en galerie avant la première planche des coups de cœur : en
-    /// dessous, un retard n'est que du bruit.
-    private static let loveGridMinimumGallery = 15
-    /// Films en galerie avant la première planche des déceptions : en dessous,
-    /// la carte des goûts n'a pas assez de « oui » pour qu'un « non » corrige
-    /// quoi que ce soit.
-    private static let deceptionGridMinimumGallery = 30
-    /// Le retard qui fait poser la question, en part de l'étape : un cœur sur
-    /// six, deux films à revoir sur douze.
-    private static let lovedMinimumLag = 1.0 / 6
-    private static let dislikedMinimumLag = 2.0 / 12
-    /// En dessous, la planche aurait trop peu de films à proposer.
-    private static let loveGridMinimumEntries = 6
-    /// Ce qui s'efface quand un autre compte se connecte : ses paliers fêtés
-    /// et les planches déjà proposées ne sont pas ceux du suivant.
-    static var accountScopedKeys: [String] {
-        TasteGridSheet.accountScopedKeys + MediaFormat.allCases.map { goalMilestonesKey($0) }
-    }
+    /// Ce qui s'efface quand un autre compte se connecte : les planches déjà
+    /// proposées ne sont pas celles du suivant.
+    static var accountScopedKeys: [String] { TasteGridSheet.accountScopedKeys }
 
-    private static func goalMilestonesKey(_ format: MediaFormat) -> String {
-        "swipe.goalMilestones.\(format.rawValue)"
-    }
-
-    /// Le nombre de films à annoncer quand un palier de la galerie est franchi,
-    /// tant que CinéMatch est fermé.
-    @State private var goalMilestone: Int?
     /// Le détail des étapes de la Porte, ouvert depuis la jauge.
     @State private var showDoorSteps = false
     /// L'étape choisie dans ce détail, ouverte une fois la feuille refermée.
@@ -179,8 +151,6 @@ struct SwipeDeckView: View {
             }
             .navigationBarHidden(true)
             .tabRoot()
-            .overlay { milestoneOverlay }
-            .overlay { goalMilestoneOverlay }
             .overlay { guideOverlay }
             .trailerTheater($playingTrailer)
             .sheet(item: $readingCard) { card in
@@ -254,17 +224,6 @@ struct SwipeDeckView: View {
                     offerSagasAfterGrid(ticked)
                 }
             }
-            // Les coups de cœur attendent leur tour derrière tout le reste :
-            // ils ne sont jamais urgents.
-            .fullScreenCover(item: loveGridBinding, onDismiss: { popupQueue.finish(.loveGrid) }) { kind in
-                // La même planche que celle de la Porte, en une page : on est
-                // venu balayer.
-                TasteGridSheet(kind: kind, singlePage: true, judgedIDs: model.judgedIDs) { _ in
-                    loveGrid = nil
-                }
-                .environmentObject(libraryStore)
-                .environment(doorStore)
-            }
         }
         .task {
             model.prepare(format: format)
@@ -291,19 +250,9 @@ struct SwipeDeckView: View {
             if let old { popupQueue.finish(old == .start ? .startGrid : .relanceGrid) }
             if let new { popupQueue.request(new == .start ? .startGrid : .relanceGrid) }
         }
-        .onChange(of: model.celebratedMilestone) { old, new in
-            if old != nil { popupQueue.finish(.sessionMilestone) }
-            // Un palier de session ne vaut qu'à l'instant : l'écran pris, il se
-            // perd.
-            if new != nil, !popupQueue.request(.sessionMilestone) {
-                model.celebratedMilestone = nil
-            }
-        }
         // L'interrupteur a pu basculer ici ou dans CinéMatch : le deck suit.
         .onChange(of: formatRaw) { _, _ in
             toast = nil
-            // Les cartes de séries ne comptent pas pour les planches de films.
-            cardsSinceLoveGrid = 0
             Task { await model.setFormat(format) }
         }
         // Une autre carte en tête : la recherche de la précédente s'arrête, et
@@ -477,11 +426,9 @@ struct SwipeDeckView: View {
     }
 
     private func seriesAnswered(_ decisions: [PendingSwipe]) {
-        model.sessionMilestonesEnabled = memoryIsDone
         pendingQuestion = nil
         model.seriesAnswered(decisions)
         if decisions.contains(where: { $0.decision == .seen }) {
-            checkGoalMilestone()
         }
     }
 
@@ -585,10 +532,10 @@ struct SwipeDeckView: View {
         let usableWidth = available.width - Self.deckHorizontalInset * 2
         // Les cartes du dessous débordent vers le bas, il leur faut leur place.
         let usableHeight = available.height - Self.deckVerticalInset * 2 - Self.backingCardsOverhang
-        // L'affiche à ses proportions, puis la légende sous elle.
-        let plate = min(plateReserve, SwipeCardView.plateHeight * 1.35)
-        let width = max(0, min(usableWidth, (usableHeight - plate) / Self.posterRatio))
-        return CGSize(width: width, height: width * Self.posterRatio + plate)
+        // La carte a les proportions d'une affiche : elle la remplit bord à
+        // bord, la légende posée dessus.
+        let width = max(0, min(usableWidth, usableHeight / Self.posterRatio))
+        return CGSize(width: width, height: width * Self.posterRatio)
     }
 
     /// Les trois réponses, posées sur la carte et immobiles pendant que
@@ -808,59 +755,6 @@ struct SwipeDeckView: View {
             .id(mark.id)
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 10)
-        }
-    }
-
-    @ViewBuilder
-    private var milestoneOverlay: some View {
-        if popupQueue.current == .sessionMilestone, let milestone = model.celebratedMilestone {
-            ZStack {
-                Ink.ground.opacity(0.55)
-                    .ignoresSafeArea()
-                SwipeMilestoneOverlay(count: milestone, isSeries: format == .series)
-            }
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
-            .allowsHitTesting(false)
-            .task(id: milestone) {
-                Haptics.success()
-                AccessibilityNotification.Announcement(
-                    SwipeMilestoneOverlay.spokenText(count: milestone, isSeries: format == .series)
-                ).post()
-                try? await Task.sleep(for: .milliseconds(1900))
-                withAnimation(.easeOut(duration: 0.3)) {
-                    model.celebratedMilestone = nil
-                }
-            }
-        }
-    }
-
-    /// Les films vus sont la seule étape qui reste.
-    private var opensDoor: Bool {
-        doorProgress(doorStore.door(for: format)).remaining.allSatisfy { $0.key == .memoire }
-    }
-
-    @ViewBuilder
-    private var goalMilestoneOverlay: some View {
-        if popupQueue.current == .goal, let milestone = goalMilestone, let target = memoryArtifact?.target {
-            ZStack {
-                Ink.ground.opacity(0.55)
-                    .ignoresSafeArea()
-                SwipeGoalMilestoneOverlay(count: milestone, target: target, isSeries: format == .series, opensDoor: opensDoor)
-            }
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
-            .allowsHitTesting(false)
-            .task(id: milestone) {
-                Haptics.success()
-                AccessibilityNotification.Announcement(
-                    SwipeGoalMilestoneOverlay.spokenText(count: milestone, target: target, isSeries: format == .series, opensDoor: opensDoor)
-                ).post()
-                // Plus long que le palier de session : il y a une phrase à lire.
-                try? await Task.sleep(for: .milliseconds(2600))
-                withAnimation(.easeOut(duration: 0.25)) {
-                    goalMilestone = nil
-                }
-                popupQueue.finish(.goal)
-            }
         }
     }
 
@@ -1093,10 +987,8 @@ struct SwipeDeckView: View {
             askWhere(card, answer: answer)
             return
         }
-        model.sessionMilestonesEnabled = memoryIsDone
         model.swipe(direction, answer: answer)
         if case .right = direction {
-            checkGoalMilestone()
             updateLoveHint(after: answer)
         } else if showsLoveHint {
             withAnimation(.easeOut(duration: 0.15)) { showsLoveHint = false }
@@ -1109,7 +1001,6 @@ struct SwipeDeckView: View {
         // Une feuille « dans la même veine » arrivée pendant un geste attend
         // le geste suivant, entre deux cartes.
         presentPendingSheetIfIdle()
-        offerLoveGridIfDue(after: direction, answer: answer, card: card)
 
         // Après `swipe`, parce que c'est lui qui sait si un palier vient d'être
         // franchi : la célébration plein écran dit déjà que le film est rangé, et
@@ -1239,74 +1130,6 @@ struct SwipeDeckView: View {
         sagaOffer = next
     }
 
-    /// Une planche de goût, seulement quand elle compte pour ouvrir CinéMatch.
-    ///
-    /// Le rythme : les quatre étapes de la Porte s'allument ensemble à cent
-    /// films. À N films, chaque étape de goût devrait en être à N %. Son retard
-    /// est l'écart entre cette part attendue et la part faite. La planche posée
-    /// est celle de l'étape la plus en retard, si le retard est réel (2 cœurs,
-    /// ou 4 films à revoir). Une étape faite, ou à l'heure, n'est jamais
-    /// demandée.
-    ///
-    /// Au plus une planche toutes les vingt cartes, après un « vu », pour ne
-    /// pas freiner le balayage qui remplit la galerie. Toutes les dix dès
-    /// quatre-vingt-cinq films, pour que le goût ne retarde pas l'ouverture.
-    /// Des coups de cœur restés vides deux pages de suite attendent quarante
-    /// cartes ; les déceptions avancent même vides et ne sont pas espacées.
-    /// Toujours par le guichet : jamais sur un geste qui vient d'ouvrir une
-    /// autre fenêtre.
-    ///
-    /// Les avis donnés dans le geste comptent dès le lâcher, avant d'être
-    /// revenus du serveur : qui dit ce qu'il pense en balayant n'a pas à le
-    /// redire dans une planche.
-    private func offerLoveGridIfDue(after direction: SwipeDirection, answer: SwipeAnswer, card: SwipeCard) {
-        cardsSinceLoveGrid += 1
-        // Une carte qui ouvre sa saga lui laisse la place : la feuille de saga
-        // arrive après le réseau, et la planche, demandée tout de suite,
-        // l'aurait écartée alors qu'elle passe avant elle. Un « Pas aimé »
-        // n'ouvre pas de saga.
-        guard case .right = direction, format == .film, !card.isSeries, loveGrid == nil,
-              answer == .disliked || !card.hasSagaToOffer, isDiscoverFront else { return }
-
-        let door = doorStore.door(for: .film)
-        let films = libraryStore.galleryFilms
-        let pace = min(1, Double(films.count) / Double(max(1, door.artifact(.memoire)?.target ?? 50)))
-        let judged = model.judgedIDs
-        let open = films.filter { !$0.isLoved && $0.dislikedAt == nil && !judged.contains($0.id) }.count
-        guard open >= Self.loveGridMinimumEntries else { return }
-
-        // Une page de déceptions fait avancer l'étape même vide : rien ne
-        // l'espace. Une page de coups de cœur vide n'apporte rien : deux de
-        // suite, la question attend quarante cartes, même près du but.
-        func spacing(_ kind: TasteGridKind) -> Int {
-            if kind == .loved, TasteGridSheet.emptyPages(kind) >= 2 { return 40 }
-            // Près du but, la question revient plus vite : 85 % de la Porte,
-            // quel que soit le nombre de films qu'elle demande.
-            return pace >= 0.85 ? 10 : 20
-        }
-        /// Le retard d'une étape de goût, ou `nil` si elle n'est pas à poser.
-        func lag(_ kind: TasteGridKind) -> Double? {
-            let key: DoorArtifactKey = kind == .loved ? .coeur : .deceptions
-            let minimumGallery = kind == .loved ? Self.loveGridMinimumGallery : Self.deceptionGridMinimumGallery
-            guard let artifact = door.artifact(key), !artifact.done, artifact.target > 0,
-                  films.count >= minimumGallery, cardsSinceLoveGrid >= spacing(kind) else { return nil }
-            let value = pace - Double(tasteCount(artifact)) / Double(artifact.target)
-            let minimum = kind == .loved ? Self.lovedMinimumLag : Self.dislikedMinimumLag
-            return value >= minimum ? value : nil
-        }
-
-        let kind: TasteGridKind
-        switch (lag(.loved), lag(.disliked)) {
-        case let (loved?, disliked?): kind = loved >= disliked ? .loved : .disliked
-        case (.some, nil): kind = .loved
-        case (nil, .some): kind = .disliked
-        case (nil, nil): return
-        }
-        guard popupQueue.request(.loveGrid) else { return }
-        cardsSinceLoveGrid = 0
-        loveGrid = kind
-    }
-
     /// Où en est une étape de la Porte, avis du deck compris : ceux qui sont en
     /// main ou partis, et que la galerie n'a pas encore rendus.
     private func tasteCount(_ artifact: DoorArtifact) -> Int {
@@ -1320,15 +1143,6 @@ struct SwipeDeckView: View {
         case .memoire, .eventail, nil:
             return artifact.current
         }
-    }
-
-    /// La planche des coups de cœur à présenter, tenue tant qu'autre chose
-    /// occupe l'écran.
-    private var loveGridBinding: Binding<TasteGridKind?> {
-        Binding(
-            get: { popupQueue.current == .loveGrid ? loveGrid : nil },
-            set: { if $0 == nil { loveGrid = nil } }
-        )
     }
 
     /// La mosaïque à présenter, tenue tant qu'autre chose occupe l'écran.
@@ -1487,13 +1301,11 @@ struct SwipeDeckView: View {
         }
     }
 
-    // MARK: - Le palier de la galerie
+    // MARK: - La Porte
 
     private var memoryArtifact: DoorArtifact? {
         doorStore.door(for: format).artifact(.memoire)
     }
-
-    private var memoryIsDone: Bool { memoryArtifact?.done == true }
 
     /// Ce que la Porte compte, d'après la bibliothèque locale : des films, ou
     /// des séries distinctes. La carte encore en main compte déjà.
@@ -1508,29 +1320,6 @@ struct SwipeDeckView: View {
         var ids = Set(libraryStore.galleryFilms.map(\.tmdbId))
         for card in pending where !card.isSeries { ids.insert(card.tmdbId) }
         return ids.count
-    }
-
-    /// Le palier franchi par ce « vu », s'il y en a un, une fois par palier et
-    /// par format dans la vie du compte : annuler puis reranger ne le refête pas.
-    ///
-    /// Le compte vient de la galerie, carte en main comprise. Il partait de la
-    /// galerie du premier film de la session plus les balayages suivants : les
-    /// films cochés dans une mosaïque ou une feuille de saga n'y entraient
-    /// jamais, et la planche annonçait 25 films à qui en avait 34.
-    private func checkGoalMilestone() {
-        guard !memoryIsDone, libraryStore.hasLoadedGalleryOnce,
-              let target = memoryArtifact?.target, target > 0 else { return }
-        let count = localMemoryCount
-        let storageKey = Self.goalMilestonesKey(format)
-        var celebrated = Set(UserDefaults.standard.array(forKey: storageKey) as? [Int] ?? [])
-        guard let step = SwipeGoalMilestoneOverlay.steps(for: target).last(where: { $0 <= count }),
-              count - step < 3, !celebrated.contains(step)
-        else { return }
-        celebrated.insert(step)
-        UserDefaults.standard.set(Array(celebrated).sorted(), forKey: storageKey)
-        // Le vrai nombre, pas le palier : à 27, la planche dit 27.
-        goalMilestone = count
-        popupQueue.request(.goal)
     }
 
     private func toggleSynopsis() {

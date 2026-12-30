@@ -36,6 +36,8 @@ struct SagaSheet: View {
 
     @State private var saga: Saga?
     @State private var selection: Set<String> = []
+    /// L'avis donné sur un film coché. Facultatif : sans lui, c'est un « vu ».
+    @State private var opinions: [String: SwipeAnswer] = [:]
     @State private var isLoading = true
     @State private var isSaving = false
     @State private var errorMessage: String?
@@ -176,13 +178,15 @@ struct SagaSheet: View {
         let isOwned = ownedIDs.contains(part.libraryID)
         let isOn = selection.contains(part.libraryID)
 
-        return Button {
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
             guard !isOwned, !isSaving else { return }
             // Pas de vibration à la coche : la mosaïque n'en a pas, et une
             // liste de huit lignes en jouerait huit.
             withAnimation(Metrics.shift) {
                 if isOn {
                     selection.remove(part.libraryID)
+                    opinions[part.libraryID] = nil
                 } else {
                     selection.insert(part.libraryID)
                 }
@@ -215,10 +219,6 @@ struct SagaSheet: View {
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.vertical, 9)
-            // Le fond levé double le point : à 6 pt, le signe seul ne porte pas
-            // une case à cocher, et c'est le remplissage qui doit se lire d'un
-            // coup d'œil sur une liste de huit lignes.
-            .background(isOn ? Ink.ground2 : .clear)
             .contentShape(Rectangle())
             .opacity(isOwned ? 0.45 : 1)
         }
@@ -235,6 +235,57 @@ struct SagaSheet: View {
                 : (isOn ? String(localized: "Coché", bundle: .app) : "")
         )
         .accessibilityAddTraits(isOn ? [.isSelected] : [])
+
+            if isOn, !isOwned {
+                HStack(spacing: 8) {
+                    opinionPill(.loved, String(localized: "Adoré", bundle: .app), for: part)
+                    opinionPill(.disliked, String(localized: "Pas aimé", bundle: .app), for: part)
+                }
+                // Sous le titre, à l'aplomb de l'affiche voisine.
+                .padding(.leading, Metrics.margin + 52)
+                .padding(.bottom, 10)
+                .transition(.opacity)
+            }
+        }
+        // Le fond levé double le point : à 6 pt, le signe seul ne porte pas
+        // une case à cocher, et c'est le remplissage qui doit se lire d'un
+        // coup d'œil sur une liste de huit lignes.
+        .background(isOn ? Ink.ground2 : .clear)
+    }
+
+    /// Un second toucher retire l'avis.
+    private func opinionPill(_ answer: SwipeAnswer, _ label: String, for part: SagaPart) -> some View {
+        let isSet = opinions[part.libraryID] == answer
+        let tint = answer == .loved ? DetailLoveButton.tint : Ink.ink2
+        return Button {
+            guard !isSaving else { return }
+            Haptics.impact(.light, intensity: 0.6)
+            opinions[part.libraryID] = isSet ? nil : answer
+        } label: {
+            HStack(spacing: 6) {
+                if answer == .loved {
+                    Image(systemName: isSet ? "heart.fill" : "heart")
+                        .planFont(13, weight: .semibold)
+                        .foregroundStyle(isSet ? tint : Ink.ink2)
+                }
+                Text(label)
+                    .planFont(13, weight: isSet ? .semibold : .regular)
+                    .foregroundStyle(isSet ? Ink.ink : Ink.ink2)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(isSet ? tint.opacity(0.18) : .clear,
+                        in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                    .strokeBorder(isSet ? tint : Ink.rule, lineWidth: 1)
+            )
+            // 44 pt de cible autour d'une pastille de 36.
+            .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.96))
+        .accessibilityLabel("\(part.title), \(label)")
+        .accessibilityAddTraits(isSet ? [.isSelected] : [])
     }
 
     /// Ce qui est déjà en galerie porte le point de lumière, le seul signe
@@ -420,7 +471,10 @@ struct SagaSheet: View {
         // à côté de l'un d'eux en lisant vite.
         let isPicks = picks != nil
         let decisions = seen.map {
-            PendingSwipe(card: card(for: $0), decision: .seen, via: isPicks ? .sheet : .saga)
+            PendingSwipe(card: card(for: $0), decision: .seen,
+                         loved: opinions[$0.libraryID] == .loved,
+                         disliked: opinions[$0.libraryID] == .disliked,
+                         via: isPicks ? .sheet : .saga)
         } + skipped.map {
             PendingSwipe(card: card(for: $0), decision: .skipped, via: isPicks ? .sheet : .saga, soft: isPicks)
         }

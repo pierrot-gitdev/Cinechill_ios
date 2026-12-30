@@ -82,7 +82,7 @@ struct SeriesWhereSheet: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Ink.ground3)
-        .presentationCornerRadius(SwipeCardView.radius)
+        .presentationCornerRadius(28)
         .interactiveDismissDisabled(isSaving)
         .task { await load() }
     }

@@ -16,7 +16,7 @@ import SwiftUI
 ///   pour ce qui est prévu — le vocabulaire de `LibraryMark`, de la fiche film et
 ///   des grilles. L'écran reste lisible en niveaux de gris.
 /// - **Un aplat de nuit, un filet.** Ni matériau translucide, ni ombre portée :
-///   c'est la plaque de `SwipeMilestoneOverlay` à une autre échelle.
+///   c'est une plaque à une autre échelle.
 struct PlanToast: View {
     /// Ce qui vient d'être rangé.
     let title: String

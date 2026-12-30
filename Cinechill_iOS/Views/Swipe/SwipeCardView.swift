@@ -53,17 +53,15 @@ enum SwipeTrailerState: Equatable {
     case failed
 }
 
-/// La carte du deck : l'affiche entière, et sa légende qui la prolonge.
+/// La carte du deck : l'affiche, bord à bord, et sa légende posée dessus.
 ///
-/// La légende n'est pas posée sur l'affiche mais sous elle, sur un aplat : la
-/// typographie y garde la même valeur quelle que soit l'image. Les coins sont
-/// ronds, **exception voulue** au rayon unique de l'application (30 décembre
-/// 2026) : une carte qu'on lance du pouce se lisait mal avec des bords vifs.
-/// Le résumé fait grandir la légende vers le haut, sans second calque.
+/// La carte a les proportions d'une affiche, elle n'a donc ni marge ni cadre
+/// autour de l'image. La légende est une barre sur un aplat presque opaque, en
+/// bas : le titre y garde la même valeur quelle que soit l'affiche. Le résumé
+/// la fait grandir vers le haut.
 struct SwipeCardView: View {
-    static let radius: CGFloat = 28
-    /// La hauteur de la légende repliée, que le deck réserve sous l'affiche.
-    static let plateHeight: CGFloat = 82
+    /// L'écart entre la barre et les bords de la carte.
+    private static let barInset: CGFloat = 8
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -80,8 +78,8 @@ struct SwipeCardView: View {
     var isSynopsisOpen = false
     /// Le doigt est posé sur la carte : on nomme les trois issues.
     var showsCompass = false
-    /// La hauteur de la plaque : la colonne des réponses se cale au-dessus,
-    /// pour ne pas couvrir le titre.
+    /// La place que la barre prend en bas de la carte : la colonne des réponses
+    /// se cale au-dessus, pour ne pas couvrir le titre.
     var onPlateHeight: ((CGFloat) -> Void)?
     var onTap: () -> Void = {}
     /// Deux taps sur l'affiche : le coup de cœur.
@@ -101,29 +99,28 @@ struct SwipeCardView: View {
     private var isOverviewCut: Bool { fullOverviewHeight > shownOverviewHeight + 1 }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+        RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
     }
 
     var body: some View {
-        // L'affiche et la plaque se partagent la hauteur au lieu de se
-        // superposer : la plaque prend ce que son texte demande, l'affiche
-        // occupe tout le reste. C'est cette séparation qui permet de la montrer
-        // entière — empilées, il fallait la faire déborder sous la plaque, donc
-        // la rogner.
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             poster
                 .contentShape(Rectangle())
                 // Le double tap passe en premier : un tap seul n'ouvre le
-                // synopsis qu'une fois sûr qu'aucun second ne suit. La plaque,
+                // synopsis qu'une fois sûr qu'aucun second ne suit. La barre,
                 // elle, ne connaît que le tap seul et répond sans délai.
                 .gesture(
                     TapGesture(count: 2).onEnded(onDoubleTap)
                         .exclusively(before: TapGesture().onEnded(onTap))
                 )
             plate
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onPlateHeight?($0) }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onPlateHeight?($0 + Self.barInset) }
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onTap)
+                .padding(Self.barInset)
+        }
+        .overlay(alignment: .topLeading) {
+            if card.inTheaters { theaterBadge }
         }
         .overlay(compass)
         .overlay(shape.strokeBorder(Ink.rule, lineWidth: 1))
@@ -154,6 +151,7 @@ struct SwipeCardView: View {
     /// d'abord, puis ce qui le situe, et le résumé quand il est ouvert.
     private var accessibilityTitle: String {
         var parts = [card.title]
+        if card.inTheaters { parts.append(String(localized: "Au cinéma", bundle: .app)) }
         if hasYear { parts.append(card.displayYear) }
         if let seasons = seasonsText { parts.append(seasons) }
         if let genre, !genre.isEmpty { parts.append(genre) }
@@ -174,15 +172,29 @@ struct SwipeCardView: View {
 
     // MARK: - L'affiche
 
-    /// L'affiche, entière et à ses proportions, bord à bord. Quand la légende
-    /// prend de la place (titre sur deux lignes, résumé ouvert), elle rétrécit
-    /// sans être coupée et le fond de la carte paraît sur les côtés.
+    /// L'affiche remplit la carte. Elles sont toutes deux à 2:3, à un cheveu
+    /// près selon les films : ce cheveu est rogné plutôt que montré en marge.
     private var poster: some View {
-        PosterImageView(url: card.posterURL, contentMode: .fit, waitsFor: posterWaitsFor)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Color.clear
+            .overlay {
+                PosterImageView(url: card.posterURL, contentMode: .fill, waitsFor: posterWaitsFor)
+            }
+            .clipped()
             // Le synopsis ouvert, l'affiche recule d'un cran : le texte a la
             // valeur haute, l'image devient le fond dont elle parle.
             .overlay(Ink.ground.opacity(isSynopsisOpen ? 0.45 : 0))
+    }
+
+    private var theaterBadge: some View {
+        Text("Au cinéma", bundle: .app)
+            .planFont(13, weight: .bold)
+            .foregroundStyle(Ink.ground)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Ink.paper, in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
+            .padding(12)
+            .allowsHitTesting(false)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     // MARK: - La plaque
@@ -209,13 +221,12 @@ struct SwipeCardView: View {
                     .transition(.opacity)
             }
         }
-        .padding(.leading, 18)
-        .padding(.trailing, 14)
-        .padding(.top, 14)
-        .padding(.bottom, 16)
-        // La place que le deck réserve : plus basse, la légende laissait un
-        // liseré au-dessus et au-dessous de l'affiche.
-        .frame(maxWidth: .infinity, minHeight: Self.plateHeight, alignment: .leading)
+        .padding(.leading, 14)
+        .padding(.trailing, 10)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Ink.ground3.opacity(0.93), in: shape)
+        .overlay(shape.strokeBorder(Ink.rule, lineWidth: 1))
     }
 
     /// Le résumé, sur sept lignes au plus, quatre en très grand texte : au-delà
@@ -224,7 +235,8 @@ struct SwipeCardView: View {
     private func synopsis(_ overview: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             overviewText(overview)
-                .lineLimit(typeSize.isAccessibilitySize ? 4 : 7)
+                // En très grand texte la barre sortirait de la carte.
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 7)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownOverviewHeight = $0 }
                 // Le même texte sans limite, jamais montré : c'est lui qui dit
@@ -268,12 +280,26 @@ struct SwipeCardView: View {
     /// L'année, le nombre de saisons, le genre et la note, sous le titre.
     private var metaText: String {
         var parts: [String] = []
-        if hasYear { parts.append(card.displayYear) }
+        if let release = theaterRelease {
+            parts.append(release)
+        } else if hasYear {
+            parts.append(card.displayYear)
+        }
         if let seasons = seasonsText { parts.append(seasons) }
         if let genre, !genre.isEmpty { parts.append(genre) }
-        if card.hasRating { parts.append(card.voteAverageText) }
+        // La note d'un film sorti cette semaine repose sur trois votes.
+        if card.hasRating, !card.inTheaters { parts.append(card.voteAverageText) }
         // Le tiret ne tient la ligne que s'il est seul.
         return parts.isEmpty ? card.displayYear : parts.joined(separator: " · ")
+    }
+
+    /// « Sorti le 17 décembre », pour un film à l'affiche.
+    private var theaterRelease: String? {
+        guard card.inTheaters, let raw = card.releaseDate,
+              let date = try? Date(raw, strategy: .iso8601.year().month().day())
+        else { return nil }
+        let day = date.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale))
+        return String(localized: "Sorti le \(day)", bundle: .app)
     }
 
     private var seasonsText: String? {

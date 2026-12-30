@@ -84,13 +84,8 @@ final class SwipeDeckViewModel {
     private(set) var errorMessage: String?
     /// Films marqués « vu » depuis l'ouverture de l'onglet.
     private(set) var addedThisSession = 0
-    /// Palier tout juste franchi, à célébrer puis à remettre à `nil`.
+    /// Palier tout juste franchi, à annoncer puis à remettre à `nil`.
     var celebratedMilestone: Int?
-    /// Les paliers de session ne parlent qu'une fois CinéMatch ouvert. Avant,
-    /// c'est la vue qui fête la galerie entière, rapportée aux films qui
-    /// ouvrent CinéMatch : « 50 films ajoutés » dans la session ne disait pas
-    /// où l'on en était.
-    var sessionMilestonesEnabled = true
     private(set) var canUndo = false
     /// Films ou séries : le profil que le deck remplit en ce moment.
     private(set) var format: MediaFormat = .film
@@ -323,7 +318,7 @@ final class SwipeDeckViewModel {
 
         if direction.decision == .seen {
             addedThisSession += 1
-            if sessionMilestonesEnabled, Self.milestones.contains(addedThisSession) {
+            if Self.milestones.contains(addedThisSession) {
                 celebratedMilestone = addedThisSession
             }
         }
@@ -357,7 +352,7 @@ final class SwipeDeckViewModel {
         sentSeen = Array((sentSeen + seen).suffix(30))
         for swipe in seen where swipe.isJudged { sentJudgedIDs.insert(swipe.card.mediaItem.id) }
         addedThisSession += 1
-        if sessionMilestonesEnabled, Self.milestones.contains(addedThisSession) {
+        if Self.milestones.contains(addedThisSession) {
             celebratedMilestone = addedThisSession
         }
         BadgesViewModel.noteDecision()
@@ -453,6 +448,8 @@ final class SwipeDeckViewModel {
     /// Les seuils sont posés à l'estime ; le journal du serveur dira s'ils
     /// tiennent.
     private func applyGuards(after card: SwipeCard, decision: SwipeDecision) {
+        // Ne pas avoir vu un film à l'affiche ne dit rien du deck.
+        guard !card.inTheaters else { return }
         // Un « à voir » n'est pas une carte perdue : il compte comme un « vu ».
         let seen = decision != .skipped
         outcomes.append(DeckOutcome(cardID: card.id, seen: seen, families: card.families))

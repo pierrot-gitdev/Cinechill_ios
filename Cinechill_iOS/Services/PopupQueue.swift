@@ -43,8 +43,6 @@ final class PopupQueue {
         case badge
         /// Un artiste entre dans le hall of fame.
         case hallOfFame
-        /// « N films sur 100 » : le palier de la galerie.
-        case goal
         /// « Sauvegarder mes films », une fois, à 50 films, pour qui n'a pas
         /// de compte (`SaveFilmsPrompt`).
         case saveFilms
@@ -54,10 +52,6 @@ final class PopupQueue {
         case relanceGrid
         /// La demande d'autorisation des notifications.
         case notificationPrompt
-        /// La planche « lesquels as-tu adorés ? ».
-        case loveGrid
-        /// Le palier de la session (10, 25 films ce soir).
-        case sessionMilestone
 
         static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
 
@@ -65,7 +59,7 @@ final class PopupQueue {
         /// que différée quand l'écran est pris.
         var isMomentary: Bool {
             switch self {
-            case .saga, .sessionMilestone, .loveGrid: true
+            case .saga: true
             default: false
             }
         }
@@ -73,7 +67,7 @@ final class PopupQueue {
         /// Facultative : ne suit jamais de près une autre fenêtre.
         var isOptional: Bool {
             switch self {
-            case .loveGrid, .sessionMilestone, .notificationPrompt, .saveFilms: true
+            case .notificationPrompt, .saveFilms: true
             default: false
             }
         }

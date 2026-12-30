@@ -37,6 +37,8 @@ struct MainTabView: View {
     /// Le guichet des fenêtres : badges, Porte, feuilles et planches de
     /// Découvrir passent une à la fois, dans l'ordre de `PopupQueue.Kind`.
     @State private var popupQueue = PopupQueue()
+    /// Dans Découvrir, ce qu'on débloque s'annonce en haut sans arrêter le deck.
+    @State private var toasts = UnlockToasts()
     @State private var selectedTab = 0
     /// Onglets déjà ouverts au moins une fois. Ils restent montés pour garder
     /// leur état — position de scroll, pile de navigation, réponses en cours —
@@ -118,6 +120,7 @@ struct MainTabView: View {
         .environment(\.tabRoots, tabRoots)
         .environment(\.tabBarFold, tabBarFold)
         .overlay(alignment: .top) { writeFailureToast }
+        .overlay(alignment: .top) { UnlockToastHost(toasts: toasts) }
         .overlay { celebrationOverlay }
         .overlay { doorOverlay }
         .overlay { onboarding }
@@ -175,15 +178,27 @@ struct MainTabView: View {
         // repassent par lui : le second attend la respiration.
         .onChange(of: badgesModel.currentCelebration?.id, initial: true) { old, new in
             if old != nil { popupQueue.finish(.badge) }
-            if new != nil { popupQueue.request(.badge) }
+            guard new != nil else { return }
+            if isSwiping { announceBadge() } else { popupQueue.request(.badge) }
         }
         .onChange(of: doorStore.celebration, initial: true) { old, new in
             if old != nil { popupQueue.finish(.door) }
-            if new != nil { popupQueue.request(.door) }
+            guard new != nil else { return }
+            // Une étape de plus se dit en haut. L'ouverture de CinéMatch, elle,
+            // garde son plein écran : elle n'arrive qu'une fois.
+            if isSwiping, !doorStore.celebrationDoor.unlocked {
+                announceDoorStep()
+            } else {
+                popupQueue.request(.door)
+            }
         }
         .onChange(of: hall.celebration?.id, initial: true) { old, new in
             if old != nil { popupQueue.finish(.hallOfFame) }
-            if new != nil { popupQueue.request(.hallOfFame) }
+            guard new != nil else { return }
+            if isSwiping { announceHallEntry() } else { popupQueue.request(.hallOfFame) }
+        }
+        .onChange(of: swipeModel.celebratedMilestone) { _, count in
+            if let count { announceMilestone(count) }
         }
         .task(id: popupQueue.current == .hallOfFame ? hall.celebration?.id : nil) {
             guard popupQueue.current == .hallOfFame, let celebration = hall.celebration else { return }
@@ -547,6 +562,69 @@ struct MainTabView: View {
             .transition(.opacity)
             .zIndex(10)
         }
+    }
+
+    // MARK: - Les annonces de Découvrir
+
+    private var isSwiping: Bool { selectedTab == 2 && !tour.isRunning }
+
+    private func announceBadge() {
+        guard let celebration = badgesModel.currentCelebration else { return }
+        switch celebration {
+        case .badge(let badge, _):
+            toasts.show(UnlockNotice(
+                id: celebration.id, art: .badge(badge),
+                title: String(localized: "Nouveau badge", bundle: .app), detail: badge.name
+            ))
+        case .distinction(let distinction):
+            toasts.show(UnlockNotice(
+                id: celebration.id, art: .distinction(distinction),
+                title: distinction.citation, detail: distinction.label
+            ))
+        }
+        badgesModel.dismissCurrentCelebration()
+    }
+
+    private func announceDoorStep() {
+        guard let key = doorStore.celebration else { return }
+        let door = doorStore.celebrationDoor
+        let format: MediaFormat = door.series ? .series : .film
+        let done = door.litCount <= 1
+            ? String(localized: "\(door.litCount) étape sur \(door.stepCount)", bundle: .app)
+            : String(localized: "\(door.litCount) étapes sur \(door.stepCount)", bundle: .app)
+        toasts.show(UnlockNotice(
+            id: "door-\(format.rawValue)-\(key.rawValue)", art: .door(key),
+            title: String(localized: "\(key.displayName(series: door.series)) : c'est fait.", bundle: .app),
+            detail: done,
+            open: {
+                doorStore.post(.showDoor(format))
+                selectedTab = 1
+            }
+        ))
+        doorStore.dismissCelebration()
+    }
+
+    private func announceHallEntry() {
+        guard let celebration = hall.celebration, let first = celebration.entries.first else { return }
+        toasts.show(UnlockNotice(
+            id: "hall-\(celebration.id)", art: .artist(first.artist),
+            title: celebration.entries.count == 1
+                ? String(localized: "\(first.artist.name) entre dans ton hall of fame", bundle: .app)
+                : String(localized: "\(celebration.entries.count) artistes entrent dans ton hall of fame", bundle: .app),
+            open: { presentNotificationSheet(.hallOfFame) }
+        ))
+        hall.dismissCelebration()
+    }
+
+    private func announceMilestone(_ count: Int) {
+        toasts.show(UnlockNotice(
+            id: "milestone-\(count)", art: .count,
+            title: swipeModel.format == .series
+                ? String(localized: "\(count) séries ajoutées à ta galerie", bundle: .app)
+                : String(localized: "\(count) films ajoutés à ta galerie", bundle: .app),
+            detail: String(localized: "Depuis que tu balaies ce soir.", bundle: .app)
+        ))
+        swipeModel.celebratedMilestone = nil
     }
 
     /// L'artéfact gagné, annoncé où que l'on soit.
