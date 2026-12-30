@@ -29,13 +29,14 @@ final class CineMatchViewModel {
     /// `.style` et `.anchor` sont les deux écrans du départ ; `.refine`
     /// (« Plutôt du côté de… ? ») et `.tweak` (« Comme Heat, mais… ? »)
     /// affinent, et se passent quand le serveur n'a rien à y proposer ;
-    /// `.reference` est l'écran unique de « Un film comme… » ; `.loadingFive`
-    /// est l'attente des cinq.
+    /// `.reference` est la recherche de « Un film comme… », et `.recall` sa
+    /// question (« Tu veux retrouver quoi de Shrek ? ») ; `.loadingFive` est
+    /// l'attente des cinq.
     ///
     /// Deux touchers ne suffisaient pas (retour de Pierre, 12 octobre) : le
     /// film choisi dit le genre d'histoire, pas la direction ni le ton.
     enum Step: Equatable {
-        case home, style, anchor, refine, tweak, reference, loadingFive, five, daily, conclusion
+        case home, style, anchor, refine, tweak, reference, recall, loadingFive, five, daily, conclusion
     }
 
     /// Ce qu'on a dit d'un des cinq. Un film marqué ne se lance plus : il se
@@ -87,9 +88,22 @@ final class CineMatchViewModel {
     /// La retouche (« Comme Heat, mais… ? »). `nil` : « Pareil ».
     private(set) var chosenTweak: CineMatchTweak?
 
+    /// Ce que les cinq doivent partager avec le film de départ, dans l'un ou
+    /// l'autre parcours.
+    var askedFacets: [CineMatchFacet] {
+        isReferenceRun ? recalledFacets : chosenFacet.map { [$0] } ?? []
+    }
+
     // MARK: « Un film comme… »
 
-    /// Le parcours d'un seul geste : `anchor` vient de la recherche et non de
+    /// Ce qu'on peut vouloir retrouver du film cherché. Vide pendant que la
+    /// question arrive, et quand le serveur n'en a pas.
+    private(set) var recallFacets: [CineMatchFacet] = []
+    private(set) var isLoadingRecall = false
+    /// Les réponses cochées, dans l'ordre de l'écran.
+    private(set) var recalledFacets: [CineMatchFacet] = []
+
+    /// Le parcours court : `anchor` vient de la recherche et non de
     /// la galerie, les cinq lui ressemblent avant tout, et « Retour » ramène
     /// à la recherche.
     private(set) var isReferenceRun = false
@@ -171,7 +185,7 @@ final class CineMatchViewModel {
     /// calcule sur les mêmes.
     private var fiveAnchorID: Int?
     private var fiveSecondID: Int?
-    private var fiveFacet: String?
+    private var fiveFacets: [String] = []
     private var fiveTweak: CineMatchTweak?
     private var fiveStyle: CineMatchStyle?
 
@@ -329,16 +343,63 @@ final class CineMatchViewModel {
         beginEvening()
     }
 
-    /// Un film touché, parmi les résultats ou ses coups de cœur : on part
-    /// chercher les cinq, sans autre question.
+    /// Un film touché, parmi les résultats ou ses coups de cœur : on demande ce
+    /// qu'il faut en retrouver, puis on part chercher les cinq. Les fiches des
+    /// séries ne posent pas encore la question.
     func chooseReference(_ film: CineMatchGalleryFilm) async {
         guard step == .reference else { return }
         anchor = film
         referenceOpensKeyboard = false
+        recallFacets = []
+        recalledFacets = []
         // Tout de suite, sans attendre que la tâche parte : un second toucher
         // lançait sinon un second calcul.
+        guard format == .film else {
+            step = .loadingFive
+            await perform { [weak self] in await self?.loadFive() }
+            return
+        }
+        isLoadingRecall = true
+        step = .recall
+        await perform { [weak self] in await self?.loadRecall(for: film) }
+    }
+
+    /// Une réponse cochée ou décochée.
+    func toggleRecall(_ facet: CineMatchFacet) {
+        guard step == .recall, recallFacets.contains(facet) else { return }
+        let isOn = recalledFacets.contains(facet)
+        recalledFacets = recallFacets.filter { $0 == facet ? !isOn : recalledFacets.contains($0) }
+    }
+
+    /// « Voir les films », avec les réponses cochées.
+    func confirmRecall() async {
+        guard step == .recall, !isLoadingRecall, !recalledFacets.isEmpty else { return }
         step = .loadingFive
         await perform { [weak self] in await self?.loadFive() }
+    }
+
+    /// « Un peu de tout » : le film entier compte. Vaut aussi pendant que la
+    /// question charge : on n'est pas obligé de l'attendre.
+    func skipRecall() async {
+        guard step == .recall else { return }
+        recalledFacets = []
+        isLoadingRecall = false
+        step = .loadingFive
+        await perform { [weak self] in await self?.loadFive() }
+    }
+
+    private func loadRecall(for film: CineMatchGalleryFilm) async {
+        // Une question qui n'arrive pas ne prive personne de ses cinq films :
+        // on part sans elle, et `loadFive` dira la panne s'il y en a une.
+        let facets = (try? await client.recall(anchorID: film.id, situation: situation,
+                                               format: format, evening: eveningID)) ?? []
+        guard !Task.isCancelled, step == .recall else { return }
+        isLoadingRecall = false
+        guard facets.count >= 2 else {
+            await loadFive()
+            return
+        }
+        recallFacets = facets
     }
 
     // MARK: - Le départ
@@ -450,7 +511,8 @@ final class CineMatchViewModel {
     /// « Retour » : une marche en arrière, jusqu'au dernier écran où l'on a
     /// répondu. Des cinq à la retouche, de la retouche au second film, du
     /// second film aux films de départ, puis aux styles et à l'accueil. Dans
-    /// « Un film comme… », des cinq à la recherche, puis à l'accueil. Ce
+    /// « Un film comme… », des cinq à la question, à la recherche, puis à
+    /// l'accueil. Ce
     /// qu'on retrouve est ce qu'on avait laissé, sans nouveau chargement.
     func goBack() {
         switch step {
@@ -463,8 +525,9 @@ final class CineMatchViewModel {
             chosenTweak = nil
             if isReferenceRun {
                 // `anchor` reste : c'est la ligne à retrouver dans la liste.
-                // Le prochain film touché le remplace.
-                step = .reference
+                // Le prochain film touché le remplace. Les réponses cochées
+                // restent aussi, pour en changer une.
+                step = recallFacets.isEmpty ? .reference : .recall
             } else if anchor == nil {
                 step = .style
             } else if hasTweaks {
@@ -491,6 +554,11 @@ final class CineMatchViewModel {
             errorMessage = nil
             lastFailedAction = nil
             leaveRefinement()
+        case .recall:
+            stopInflight()
+            recallFacets = []
+            recalledFacets = []
+            step = .reference
         case .anchor:
             recordStarterExposure()
             stopInflight()
@@ -656,6 +724,7 @@ final class CineMatchViewModel {
         case .refine: "refine"
         case .tweak: "tweak"
         case .reference: "reference"
+        case .recall: "recall"
         case .loadingFive: "loading"
         case .five: "five"
         case .daily: "daily"
@@ -693,7 +762,7 @@ final class CineMatchViewModel {
         }
         do {
             let response = try await client.picks(
-                situation: situation, anchorID: fiveAnchorID, secondID: fiveSecondID, facet: fiveFacet,
+                situation: situation, anchorID: fiveAnchorID, secondID: fiveSecondID, facets: fiveFacets,
                 tweak: fiveTweak, style: fiveStyle, likesAnchor: isReferenceRun, format: format,
                 replacing: CineMatchReplacement(
                     sessionID: sessionID, keepIDs: keepIDs, seenIDs: seenIDs, refusedIDs: refusedIDs,
@@ -838,14 +907,14 @@ final class CineMatchViewModel {
     private func loadFive() async {
         let anchorID = anchor?.id
         let secondID = anchor == nil ? nil : secondFilm?.id
-        let facet = anchor == nil ? nil : chosenFacet?.key
+        let facets = anchor == nil ? [] : askedFacets.map(\.key)
         let tweak = anchor == nil ? nil : chosenTweak
         let style = anchor == nil ? nil : selectedStyle
         step = .loadingFive
         errorMessage = nil
         do {
             let response = try await client.picks(
-                situation: situation, anchorID: anchorID, secondID: secondID, facet: facet,
+                situation: situation, anchorID: anchorID, secondID: secondID, facets: facets,
                 tweak: tweak, style: style, likesAnchor: isReferenceRun, format: format,
                 replacing: nil, evening: eveningID
             )
@@ -858,7 +927,7 @@ final class CineMatchViewModel {
             sessionID = response.sessionID
             fiveAnchorID = anchorID
             fiveSecondID = secondID
-            fiveFacet = facet
+            fiveFacets = facets
             fiveTweak = tweak
             fiveStyle = style
             marks = [:]
@@ -926,6 +995,7 @@ final class CineMatchViewModel {
         isLoadingStyles = false
         isLoadingStarters = false
         isLoadingNear = false
+        isLoadingRecall = false
         pendingStyle = nil
     }
 
@@ -985,6 +1055,8 @@ final class CineMatchViewModel {
         visitStarterIDs = []
         cycleStarterIDs = []
         isReferenceRun = false
+        recallFacets = []
+        recalledFacets = []
         referenceOpensKeyboard = true
         errorMessage = nil
         lastFailedAction = nil
@@ -1003,7 +1075,7 @@ final class CineMatchViewModel {
         sessionID = nil
         fiveAnchorID = nil
         fiveSecondID = nil
-        fiveFacet = nil
+        fiveFacets = []
         fiveTweak = nil
         fiveStyle = nil
     }

@@ -169,14 +169,14 @@ struct CineMatchView: View {
     private var stage: Int {
         switch viewModel.step {
         case .home: 0
-        case .style, .anchor, .refine, .tweak, .loadingFive: 1
+        case .style, .anchor, .refine, .tweak, .recall, .loadingFive: 1
         case .five: 2
         case .daily: 3
         // Le film lancé reste dans la vue qui l'a proposé : la salle s'y
         // éteint sans changer de décor.
         case .conclusion: concludedFromDaily ? 3 : 2
-        // « Un film comme… » : la recherche, puis l'attente des cinq, la même
-        // que celle du parcours guidé.
+        // « Un film comme… » : la recherche, puis sa question et l'attente des
+        // cinq, dans la même vue que le parcours guidé.
         case .reference: 4
         }
     }
@@ -199,7 +199,7 @@ struct CineMatchView: View {
         switch viewModel.step {
         case .home:
             CineMatchHomeView(viewModel: viewModel, onProfileTap: { showProfile = true })
-        case .style, .anchor, .refine, .tweak, .loadingFive:
+        case .style, .anchor, .refine, .tweak, .recall, .loadingFive:
             CineMatchStartView(viewModel: viewModel)
         case .reference:
             CineMatchReferenceView(viewModel: viewModel)

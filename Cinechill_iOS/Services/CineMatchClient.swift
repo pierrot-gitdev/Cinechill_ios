@@ -51,13 +51,18 @@ protocol CineMatchFetching: Sendable {
     /// ont un sens pour lui. Pas de films quand choisir parmi eux ne
     /// changerait pas la proposition : l'écran se saute.
     func near(anchorID: Int, format: MediaFormat, evening: String?) async throws -> CineMatchNearPage
-    /// Les cinq, proches de `anchorID` (et de `secondID` ou de la facette
-    /// `facet`, retouchés par `tweak`), ou d'après les coups de cœur sans film
+    /// « Tu veux retrouver quoi de Shrek ? », la question de « Un film
+    /// comme… ». Vide quand le serveur n'a rien à proposer pour ce film :
+    /// l'écran se saute.
+    func recall(anchorID: Int, situation: CineMatchSituation, format: MediaFormat,
+                evening: String?) async throws -> [CineMatchFacet]
+    /// Les cinq, proches de `anchorID` (et de `secondID` ou des facettes
+    /// `facets`, retouchés par `tweak`), ou d'après les coups de cœur sans film
     /// de départ. `likesAnchor` : « Un film comme… », le film de départ est
     /// choisi par recherche et la ressemblance passe avant le reste. Avec
     /// `replacing`, le serveur ne renvoie que les remplaçants des films
     /// marqués.
-    func picks(situation: CineMatchSituation, anchorID: Int?, secondID: Int?, facet: String?,
+    func picks(situation: CineMatchSituation, anchorID: Int?, secondID: Int?, facets: [String],
                tweak: CineMatchTweak?, style: CineMatchStyle?, likesAnchor: Bool, format: MediaFormat,
                replacing: CineMatchReplacement?, evening: String?) async throws -> CineMatchFiveResponse
     /// `nil` quand aucun film ne correspond au scénario. `replacingSeen` : le
@@ -143,16 +148,27 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
         return CineMatchNearPage(
             anchorID: anchorID,
             films: (decoded.films ?? []).map(\.film),
-            facets: (decoded.facets ?? []).compactMap { dto in
-                guard let key = dto.key, let label = dto.label, !key.isEmpty, !label.isEmpty else { return nil }
-                return CineMatchFacet(key: key, label: label)
-            },
+            facets: (decoded.facets ?? []).compactMap(\.facet),
             // Une retouche que l'app ne connaît pas est laissée de côté.
             tweaks: (decoded.tweaks ?? []).compactMap(CineMatchTweak.init(rawValue:))
         )
     }
 
-    func picks(situation: CineMatchSituation, anchorID: Int?, secondID: Int?, facet: String?,
+    func recall(anchorID: Int, situation: CineMatchSituation, format: MediaFormat,
+                evening: String?) async throws -> [CineMatchFacet] {
+        #if DEBUG
+        if let fixture = DebugFixtures.cineMatchNear(anchorID: anchorID, format: format) { return fixture.facets }
+        #endif
+        let data = try await post(to: APIEndpoints.cineMatchStarters(), body: Self.adding(evening, to: [
+            "format": format.rawValue,
+            "nearId": anchorID,
+            "mode": "like",
+            "situation": Self.payload(for: situation),
+        ]))
+        return try decode(NearResponseDTO.self, from: data).facets?.compactMap(\.facet) ?? []
+    }
+
+    func picks(situation: CineMatchSituation, anchorID: Int?, secondID: Int?, facets: [String],
                tweak: CineMatchTweak?, style: CineMatchStyle?, likesAnchor: Bool, format: MediaFormat,
                replacing: CineMatchReplacement?, evening: String?) async throws -> CineMatchFiveResponse {
         var body: [String: Any] = [
@@ -161,7 +177,12 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
         ]
         if let anchorID { body["anchorId"] = anchorID }
         if let secondID { body["secondId"] = secondID }
-        if let facet { body["facet"] = facet }
+        // Le parcours guidé n'en a qu'une ; « Un film comme… », plusieurs.
+        if likesAnchor {
+            if !facets.isEmpty { body["facets"] = facets }
+        } else if let facet = facets.first {
+            body["facet"] = facet
+        }
         if let tweak { body["tweak"] = tweak.rawValue }
         if let style { body["style"] = style.rawValue }
         if likesAnchor { body["mode"] = "like" }
@@ -449,6 +470,11 @@ private nonisolated struct NearResponseDTO: Decodable, Sendable {
 private nonisolated struct FacetDTO: Decodable, Sendable {
     let key: String?
     let label: String?
+
+    var facet: CineMatchFacet? {
+        guard let key, let label, !key.isEmpty, !label.isEmpty else { return nil }
+        return CineMatchFacet(key: key, label: label)
+    }
 }
 
 private nonisolated struct RentOfferDTO: Decodable, Sendable {

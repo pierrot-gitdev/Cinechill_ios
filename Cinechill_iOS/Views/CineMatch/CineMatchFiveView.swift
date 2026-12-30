@@ -350,10 +350,15 @@ struct CineMatchFiveView: View {
             return nil
         case .facet(let formule), .shared(let formule):
             guard let anchor = viewModel.anchor else { return formule }
-            return String(localized: "Comme \(anchor.title) : \(formule)", bundle: .app)
+            return String(localized: "Comme \(anchor.title) : \(formule.afterColon)", bundle: .app)
         case .loved(let title):
             return String(localized: "Proche de \(title), un de tes coups de cœur", bundle: .app)
         }
+    }
+
+    /// « un duo comique, de la bonne humeur ».
+    private var askedLine: String {
+        viewModel.askedFacets.map(\.label.afterColon).joined(separator: ", ")
     }
 
     /// « Un film proche de Heat et Drive, plus récent ».
@@ -365,8 +370,8 @@ struct CineMatchFiveView: View {
         case (let second?, true):
             String(localized: "Une série proche de \(anchor.title) et \(second.title)", bundle: .app)
         case (nil, false):
-            if let facet = viewModel.chosenFacet {
-                String(localized: "Un film proche de \(anchor.title) : \(facet.label)", bundle: .app)
+            if !viewModel.askedFacets.isEmpty {
+                String(localized: "Un film proche de \(anchor.title) : \(askedLine)", bundle: .app)
             } else {
                 String(localized: "Un film proche de \(anchor.title)", bundle: .app)
             }

@@ -66,13 +66,20 @@ nonisolated enum CineMatchTweak: String, CaseIterable, Hashable, Sendable {
 
 /// « Tu veux retrouver quoi de Heat ? » : un aspect du film choisi, que les
 /// cinq doivent partager (une situation, un lieu, une ambiance…). `key` est
-/// ce que le serveur attend en retour ; `label`, la phrase affichée, écrite
-/// pour ce film.
+/// ce que le serveur attend en retour ; `label`, le texte affiché, dans la
+/// langue de l'app et le même pour tous les films (« Un duo comique »).
 nonisolated struct CineMatchFacet: Identifiable, Hashable, Sendable {
     let key: String
     let label: String
 
     var id: String { key }
+}
+
+nonisolated extension String {
+    /// Le texte d'une facette après deux-points : « Comme Shrek : un duo
+    /// comique ». Le serveur les écrit toutes avec un premier mot courant,
+    /// jamais un nom propre.
+    var afterColon: String { prefix(1).lowercased() + dropFirst() }
 }
 
 /// L'écran qui suit le film de départ : soit ses facettes, soit les films de
@@ -165,11 +172,10 @@ nonisolated struct CineMatchDarkerQuestion: Hashable, Sendable {
 /// Un des cinq films proposés, ou la proposition du jour. Une série y entre
 /// aussi : `item` en est alors le dossier, et la durée celle d'un épisode.
 /// Pourquoi un des cinq est là, dit sous son titre. Le serveur ne la donne
-/// que s'il en a une solide ; les deux premières ne viennent qu'en français,
-/// la langue des fiches.
+/// que s'il en a une solide.
 nonisolated enum CineMatchReason: Hashable, Sendable {
-    /// Le film porte ce qu'on a voulu retrouver du film de départ ; la
-    /// formule est la sienne (« Des banques vidées en deux minutes »).
+    /// Le film porte ce qu'on a voulu retrouver du film de départ (« Un
+    /// braquage »).
     case facet(String)
     /// Il partage avec le film de départ quelque chose de rare.
     case shared(String)

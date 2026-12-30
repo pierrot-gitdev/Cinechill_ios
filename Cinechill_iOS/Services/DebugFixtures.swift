@@ -160,8 +160,8 @@ nonisolated enum DebugFixtures {
         }
     }
 
-    /// Les voisins du film choisi. Le pire cas : cinq facettes, dont la plus
-    /// longue que le serveur laisse passer (huit mots) et une d'un seul mot,
+    /// Les voisins du film choisi. Le pire cas : six facettes, dont les plus
+    /// longues que le serveur écrit et une de deux mots,
     /// six films aux titres longs ou absents d'affiche, et les quatre
     /// retouches. Le vide : ni facette, ni voisin, ni retouche, les écrans sont
     /// passés.
@@ -176,13 +176,16 @@ nonisolated enum DebugFixtures {
                 anchorID: anchorID,
                 films: Array(worstStarters.filter { $0.id != anchorID }.suffix(6)),
                 facets: [
-                    CineMatchFacet(key: "situation|braquage",
-                                   label: "Un braquage préparé au millimètre près, à Los Angeles"),
-                    CineMatchFacet(key: "personnages|flic et criminel", label: "Policier et voleur face à face"),
-                    CineMatchFacet(key: "lieu|ville la nuit", label: "Nuit"),
-                    CineMatchFacet(key: "ambiance|tension froide",
-                                   label: "Une tension sèche, presque silencieuse, qui ne relâche jamais"),
-                    CineMatchFacet(key: "theme|passion du métier", label: "Des vies sacrifiées au métier"),
+                    CineMatchFacet(key: "lieu|petite ville",
+                                   label: "Une petite ville où tout le monde se connaît"),
+                    CineMatchFacet(key: "ambiance|gore", label: "Du gore"),
+                    CineMatchFacet(key: "personnages|parent de substitution",
+                                   label: "Un adulte qui élève l'enfant d'un autre"),
+                    CineMatchFacet(key: "personnages|duo comique", label: "Un duo comique"),
+                    CineMatchFacet(key: "situation|imposture",
+                                   label: "Quelqu'un qui se fait passer pour un autre"),
+                    CineMatchFacet(key: "theme|différence et rejet",
+                                   label: "La différence et le regard des autres"),
                 ],
                 tweaks: CineMatchTweak.allCases
             )

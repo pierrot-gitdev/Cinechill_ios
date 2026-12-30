@@ -16,6 +16,9 @@ import SwiftUI
 /// sans lire un mot de plus. L'écran des films de départ montre six films de la
 /// galerie dans ce style, variés, les coups de cœur d'abord.
 ///
+/// Il porte aussi la question de « Un film comme… » : ce qu'on veut retrouver
+/// du film cherché, en une ou plusieurs réponses.
+///
 /// C'est une page plate, comme les écrans de réglage, et elle porte aussi
 /// l'attente des cinq et ses échecs : on ne change de décor qu'une fois les
 /// cinq arrivés.
@@ -41,7 +44,7 @@ struct CineMatchStartView: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     /// Les pages d'affiches prennent une largeur où les trois colonnes gardent
     /// des affiches de main ; les listes de réponses restent plus étroites.
-    private var pageWidth: CGFloat { viewModel.step == .tweak ? Wide.reading : 720 }
+    private var pageWidth: CGFloat { viewModel.step == .tweak || viewModel.step == .recall ? Wide.reading : 720 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -76,6 +79,7 @@ struct CineMatchStartView: View {
         case .anchor: return "anchor-\(failed)"
         case .refine: return "refine-\(failed)"
         case .tweak: return "tweak-\(failed)"
+        case .recall: return "recall"
         default: return "\(viewModel.step)-\(failed)"
         }
     }
@@ -155,6 +159,8 @@ struct CineMatchStartView: View {
                 refinePage
             case .tweak:
                 tweakPage
+            case .recall:
+                recallPage
             case .loadingFive:
                 waiting
             default:
@@ -507,7 +513,8 @@ struct CineMatchStartView: View {
     // MARK: Les facettes
 
     /// « Tu veux retrouver quoi de Heat ? » : ce que les cinq doivent avoir
-    /// en commun avec le film de départ, dit avec les mots de ce film.
+    /// en commun avec le film de départ, dit avec des mots qui valent pour
+    /// d'autres films.
     /// « Un peu de tout » garde le film entier.
     private func facetPage(_ facets: [CineMatchFacet], anchor: CineMatchGalleryFilm) -> some View {
         ScrollView {
@@ -549,6 +556,63 @@ struct CineMatchStartView: View {
         }
     }
 
+    // MARK: La question de « Un film comme… »
+
+    /// « Tu veux retrouver quoi de Shrek ? » : une ou plusieurs réponses, puis
+    /// « Voir les films ». « Un peu de tout » passe la question, même avant
+    /// qu'elle arrive.
+    @ViewBuilder
+    private var recallPage: some View {
+        if let anchor = viewModel.anchor {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    questionTitle(String(localized: "Tu veux retrouver quoi de \(anchor.title) ?", bundle: .app))
+                    actionLine(String(localized: "Choisis une ou plusieurs réponses.", bundle: .app))
+
+                    if viewModel.isLoadingRecall {
+                        CinechillSpinner(size: 26)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 72)
+                            .accessibilityLabel(String(localized: "Chargement…", bundle: .app))
+                    } else {
+                        VStack(spacing: 7) {
+                            ForEach(viewModel.recallFacets) { facet in
+                                choiceRow(
+                                    title: facet.label, detail: nil,
+                                    isOn: viewModel.recalledFacets.contains(facet),
+                                    isLocked: false, showsCheck: true
+                                ) {
+                                    viewModel.toggleRecall(facet)
+                                }
+                            }
+                        }
+                        .padding(.top, 18)
+                        .transition(.opacity)
+                    }
+                }
+                .padding(.bottom, 12)
+                .animation(.easeOut(duration: 0.2), value: viewModel.isLoadingRecall)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    PlanButton(
+                        title: String(localized: "Voir les films", bundle: .app),
+                        isEnabled: !viewModel.recalledFacets.isEmpty
+                    ) {
+                        Task { await viewModel.confirmRecall() }
+                    }
+                    textLink(String(localized: "Un peu de tout", bundle: .app), tint: Ink.ink) {
+                        Task { await viewModel.skipRecall() }
+                    }
+                }
+                .padding(.top, 10)
+                .background(CineMatchInk.ground)
+            }
+        }
+    }
+
     // MARK: La retouche
 
     /// « Comme Heat, mais… ? » : ce qu'on change au film de départ. Chaque
@@ -563,7 +627,7 @@ struct CineMatchStartView: View {
                     actionLine(String(localized: "Choisis ce qui doit changer.", bundle: .app))
 
                     if let facet = viewModel.chosenFacet {
-                        Text(String(localized: "Proche de \(anchor.title) : \(facet.label)", bundle: .app))
+                        Text(String(localized: "Proche de \(anchor.title) : \(facet.label.afterColon)", bundle: .app))
                             .planFont(12.5)
                             .foregroundStyle(Ink.ink2)
                             .lineLimit(3)
@@ -614,23 +678,35 @@ struct CineMatchStartView: View {
 
     /// Une réponse en ligne : son titre, et ce qu'elle fait s'il faut le dire.
     /// Touchée, elle s'allume ; les autres se figent le temps qu'on parte.
+    /// `showsCheck` : plusieurs réponses possibles. La case vide le dit avant
+    /// le premier toucher.
     private func choiceRow(title: String, detail: String?, isOn: Bool, isLocked: Bool,
+                           showsCheck: Bool = false,
                            action: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
         return Button(action: action) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .planFont(15, weight: .medium)
-                    .foregroundStyle(isOn ? CineMatchInk.ground : Ink.ink)
-                if let detail {
-                    Text(detail)
-                        .planFont(12)
-                        .foregroundStyle(isOn ? CineMatchInk.ground.opacity(0.62) : Ink.ink2)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .planFont(15, weight: .medium)
+                        .foregroundStyle(isOn ? CineMatchInk.ground : Ink.ink)
+                    if let detail {
+                        Text(detail)
+                            .planFont(12)
+                            .foregroundStyle(isOn ? CineMatchInk.ground.opacity(0.62) : Ink.ink2)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if showsCheck {
+                    Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                        .planFont(17)
+                        .foregroundStyle(isOn ? CineMatchInk.ground : Ink.ink3)
+                        .accessibilityHidden(true)
                 }
             }
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: 56)
