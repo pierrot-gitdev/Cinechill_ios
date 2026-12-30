@@ -32,6 +32,8 @@ struct MainTabView: View {
     /// L'état de la porte pour toute l'application : un artéfact se gagne
     /// ailleurs que dans l'onglet CinéMatch, et doit s'annoncer là où l'on est.
     @State private var doorStore = DoorStore()
+    /// La planche lancée depuis l'annonce d'une étape, par-dessus l'onglet.
+    @State private var doorGrid: DoorGridRequest?
     /// Le guichet des fenêtres : badges, Porte, feuilles et planches de
     /// Découvrir passent une à la fois, dans l'ordre de `PopupQueue.Kind`.
     @State private var popupQueue = PopupQueue()
@@ -145,6 +147,11 @@ struct MainTabView: View {
                 .environmentObject(socialStore)
                 .environment(catalog)
                 .environment(badgesModel)
+                .environment(doorStore)
+        }
+        .fullScreenCover(item: $doorGrid) { request in
+            TasteGridSheet(kind: request.kind, format: request.format) { _ in doorGrid = nil }
+                .environmentObject(libraryStore)
                 .environment(doorStore)
         }
         .sheet(item: notificationQuestionBinding) { sheet in
@@ -558,6 +565,10 @@ struct MainTabView: View {
                     dismissDoorCelebration()
                     doorStore.post(.showDoor(format))
                     selectedTab = 1
+                },
+                onStartStep: { step in
+                    dismissDoorCelebration()
+                    doorGrid = DoorGridRequest(step, format: format)
                 }
             )
             .id(key)

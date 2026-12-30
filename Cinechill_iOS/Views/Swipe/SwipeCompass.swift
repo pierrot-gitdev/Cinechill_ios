@@ -85,11 +85,10 @@ struct SwipeCompass: View {
         .padding(.vertical, 8)
         .background(
             Ink.ground.opacity(isEngaged ? 0.92 : 0.82),
-            in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+            in: Capsule()
         )
         .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                .strokeBorder(borderTint(isEngaged: isEngaged, of: direction), lineWidth: 1)
+            Capsule().strokeBorder(borderTint(isEngaged: isEngaged, of: direction), lineWidth: 1)
         )
         // Le repère retenu grossit d'un cran au seuil : le doigt sent le déclic
         // en même temps que la vibration.

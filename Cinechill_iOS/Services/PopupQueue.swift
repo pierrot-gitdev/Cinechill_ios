@@ -34,6 +34,9 @@ final class PopupQueue {
         case startGrid
         /// La planche des gestes, à la première venue sur Découvrir.
         case guide
+        /// « Tu en es où ? », après une série balayée à droite. La question
+        /// appartient au geste : elle passe devant les célébrations.
+        case seriesWhere
         /// Une étape de la Porte de CinéMatch gagnée.
         case door
         /// Un badge ou une distinction.

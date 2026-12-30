@@ -171,19 +171,18 @@ struct SwipeGuideOverlay: View {
         .opacity(showsAnswers ? 1 : 0)
     }
 
-    /// Le schéma d'une carte du deck : l'affiche, le filet, la plaque de légende
-    /// réduite à ses deux lignes. Les mêmes proportions que la vraie — 1/1,62 —
-    /// pour que ce soit reconnaissable comme elle.
+    /// Le schéma d'une carte du deck : l'affiche, puis la légende réduite à
+    /// ses deux lignes, avec les coins ronds de la vraie pour la reconnaître.
     private var schematicCard: some View {
-        VStack(spacing: 0) {
+        // Le rayon de la carte, à l'échelle de la vignette.
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return VStack(spacing: 0) {
             ZStack {
                 Rectangle().fill(Ink.ground)
                 CinechillHallIconView(.salle)
                     .frame(width: 20, height: 20)
                     .foregroundStyle(Ink.ink3.opacity(0.5))
             }
-
-            PlanEdge(tint: Ink.ruleSet)
 
             VStack(alignment: .leading, spacing: 5) {
                 Rectangle().fill(Ink.ink2).frame(width: 46, height: 2)
@@ -192,13 +191,13 @@ struct SwipeGuideOverlay: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 9)
             .padding(.vertical, 11)
+            .background(Ink.ground3)
         }
         .frame(width: Self.cardWidth, height: cardHeight)
         .background(Ink.ground)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
+        .clipShape(shape)
         .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                .strokeBorder(borderTint, lineWidth: 1)
+            shape.strokeBorder(borderTint, lineWidth: 1)
         )
     }
 

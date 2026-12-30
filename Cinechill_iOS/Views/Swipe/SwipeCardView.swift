@@ -53,26 +53,18 @@ enum SwipeTrailerState: Equatable {
     case failed
 }
 
-/// La carte du deck — « la planche ».
+/// La carte du deck : l'affiche entière, et sa légende qui la prolonge.
 ///
-/// La refonte porte sur une seule décision : **la légende n'est plus posée sur
-/// l'affiche, elle est posée à côté**. L'écran empilait un dégradé de 190 pt sur
-/// l'image et écrivait par-dessus ; le titre passait donc du blanc franc au gris
-/// laiteux selon le film, et une affiche claire le perdait. La plaque est un
-/// aplat de nuit, fermée par un filet : la typographie y est toujours à la même
-/// valeur, quelle que soit l'affiche.
-///
-/// Ce que la plaque a permis de gagner ensuite :
-/// - **Une hiérarchie éditoriale.** L'année et le genre passent au-dessus du
-///   titre, en niveau de service : on lit d'abord de quoi il s'agit, puis quoi.
-/// - **La note comme mesure.** Un chiffre seul ne se compare pas ; le filet sous
-///   le chiffre place le film sur l'échelle d'un coup d'œil, avec le composant de
-///   mesure du reste de l'application.
-/// - **Un dépliage au lieu d'un panneau.** Le synopsis fait grandir la plaque
-///   vers le haut plutôt que de recouvrir la carte d'un second calque qui
-///   redonnait le titre : rien ne se dédouble, et le mouvement dit d'où vient le
-///   texte.
+/// La légende n'est pas posée sur l'affiche mais sous elle, sur un aplat : la
+/// typographie y garde la même valeur quelle que soit l'image. Les coins sont
+/// ronds, **exception voulue** au rayon unique de l'application (30 décembre
+/// 2026) : une carte qu'on lance du pouce se lisait mal avec des bords vifs.
+/// Le résumé fait grandir la légende vers le haut, sans second calque.
 struct SwipeCardView: View {
+    static let radius: CGFloat = 28
+    /// La hauteur de la légende repliée, que le deck réserve sous l'affiche.
+    static let plateHeight: CGFloat = 82
+
     @Environment(\.dynamicTypeSize) private var typeSize
 
     let card: SwipeCard
@@ -86,8 +78,6 @@ struct SwipeCardView: View {
     var isArmed = false
     /// Le synopsis est ouvert — géré par le deck pour se refermer au swipe.
     var isSynopsisOpen = false
-    /// Décalage de l'affiche dans son cadre pendant le geste.
-    var parallax: CGSize = .zero
     /// Le doigt est posé sur la carte : on nomme les trois issues.
     var showsCompass = false
     /// La hauteur de la plaque : la colonne des réponses se cale au-dessus,
@@ -111,9 +101,8 @@ struct SwipeCardView: View {
     private var isOverviewCut: Bool { fullOverviewHeight > shownOverviewHeight + 1 }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+        RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
     }
-
 
     var body: some View {
         // L'affiche et la plaque se partagent la hauteur au lieu de se
@@ -139,7 +128,7 @@ struct SwipeCardView: View {
         .overlay(compass)
         .overlay(shape.strokeBorder(Ink.rule, lineWidth: 1))
         .overlay(verdictBorder)
-        .background(Ink.ground)
+        .background(Ink.ground3)
         .clipShape(shape)
         // Le dépliage s'anime ici, au plus près de ce qui bouge : le déplacement
         // de la carte sous le doigt est appliqué par le deck, au-dessus de cette
@@ -185,23 +174,12 @@ struct SwipeCardView: View {
 
     // MARK: - L'affiche
 
-    /// L'affiche, entière et à ses proportions.
-    ///
-    /// Elle remplissait le cadre : une affiche est en 2:3, la carte est plus
-    /// étroite que ça une fois la plaque posée, et remplir revenait à couper les
-    /// bords de presque toutes les images — un visage décentré, un titre gravé
-    /// en bas de l'affiche, la moitié de la composition. Elle tient maintenant
-    /// dans la place qui lui reste sans être coupée ; le fond de la carte paraît
-    /// de part et d'autre, comme une affiche montée sur un carton.
+    /// L'affiche, entière et à ses proportions, bord à bord. Quand la légende
+    /// prend de la place (titre sur deux lignes, résumé ouvert), elle rétrécit
+    /// sans être coupée et le fond de la carte paraît sur les côtés.
     private var poster: some View {
         PosterImageView(url: card.posterURL, contentMode: .fit, waitsFor: posterWaitsFor)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Le jeu vertical que la parallaxe réclame : neuf points au plus de
-            // chaque côté, exactement ce que le décalage peut consommer. Sans
-            // lui l'affiche sortirait de son cadre par le haut au premier point
-            // de geste, et se ferait couper là où l'on vient de la décoiffer.
-            .padding(.vertical, 9)
-            .offset(parallax)
             // Le synopsis ouvert, l'affiche recule d'un cran : le texte a la
             // valeur haute, l'image devient le fond dont elle parle.
             .overlay(Ink.ground.opacity(isSynopsisOpen ? 0.45 : 0))
@@ -210,44 +188,32 @@ struct SwipeCardView: View {
     // MARK: - La plaque
 
     private var plate: some View {
-        // Le voile qui éteignait l'affiche avant le filet est parti avec le
-        // recouvrement : il adoucissait un bord franc tombant au milieu de
-        // l'image, et il n'y a plus de bord au milieu de rien. Le filet suffit,
-        // et l'affiche récupère les quarante-six points qu'il prenait.
-        VStack(spacing: 0) {
-            PlanEdge(tint: Ink.ruleSet)
+        VStack(alignment: .leading, spacing: 0) {
+            titleRow
 
-            VStack(alignment: .leading, spacing: 0) {
-                eyebrow
-                titleRow
-                    .padding(.top, 9)
-                if let artist {
-                    HStack(spacing: 10) {
-                        HallPortrait(artist, isSmall: true).frame(width: 22)
-                        Text(artist.credit)
-                            .planFont(13)
-                            .foregroundStyle(Ink.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .padding(.top, 11)
+            if let artist {
+                HStack(spacing: 10) {
+                    HallPortrait(artist, isSmall: true).frame(width: 22)
+                    Text(artist.credit)
+                        .planFont(13)
+                        .foregroundStyle(Ink.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
-
-                if isSynopsisOpen, let overview = card.overview, !overview.isEmpty {
-                    synopsis(overview)
-                        .padding(.top, 15)
-                        .transition(.opacity)
-                }
+                .padding(.top, 10)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 15)
-            .padding(.bottom, 15)
-            .frame(maxWidth: .infinity, alignment: .leading)
 
-            PlanEdge(tint: Ink.rule)
-            handles
+            if isSynopsisOpen, let overview = card.overview, !overview.isEmpty {
+                synopsis(overview)
+                    .padding(.top, 14)
+                    .transition(.opacity)
+            }
         }
-        .background(Ink.ground)
+        .padding(.leading, 18)
+        .padding(.trailing, 14)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Le résumé, sur sept lignes au plus, quatre en très grand texte : au-delà
@@ -297,24 +263,14 @@ struct SwipeCardView: View {
         card.overview?.isEmpty == false
     }
 
-    /// L'année et le genre, au-dessus du titre : on lit de quoi il s'agit avant
-    /// de lire quoi.
-    private var eyebrow: some View {
-        Text(eyebrowText)
-            .planLabel()
-            .foregroundStyle(Ink.ink2)
-            .lineLimit(1)
-    }
-
-    /// Pour une série, le nombre de saisons s'intercale : c'est lui, et non le
-    /// mot « série », qui dit ce qu'on regarde.
-    private var eyebrowText: String {
+    /// L'année, le nombre de saisons, le genre et la note, sous le titre.
+    private var metaText: String {
         var parts: [String] = []
         if hasYear { parts.append(card.displayYear) }
         if let seasons = seasonsText { parts.append(seasons) }
         if let genre, !genre.isEmpty { parts.append(genre) }
-        // Le tiret ne tient la ligne que s'il est seul : « — · Drame » lisait
-        // une valeur absente comme un premier mot.
+        if card.hasRating { parts.append(card.voteAverageText) }
+        // Le tiret ne tient la ligne que s'il est seul.
         return parts.isEmpty ? card.displayYear : parts.joined(separator: " · ")
     }
 
@@ -325,120 +281,112 @@ struct SwipeCardView: View {
             : String(localized: "\(count) saisons", bundle: .app)
     }
 
+    /// Le titre, ce qui le situe et les deux boutons. Côte à côte quand tout
+    /// tient ; sur une carte étroite la ligne de détails passe dessous, sur
+    /// toute la largeur ; en très grand texte les boutons passent dessous aussi.
+    @ViewBuilder
     private var titleRow: some View {
-        HStack(alignment: .bottom, spacing: 14) {
-            Text(card.title)
-                .planTitle(25)
-                .foregroundStyle(Ink.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.72)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-
-            if card.hasRating { rating }
-        }
-    }
-
-    /// La note, et la mesure qui la situe. Un 8,4 seul ne se compare à rien ; le
-    /// filet dit tout de suite où le film tombe sur l'échelle.
-    private var rating: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            Text(card.voteAverageText)
-                .planFont(13, weight: .semibold)
-                .monospacedDigit()
-                .foregroundStyle(Ink.ink)
-
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(Ink.rule)
-                    .frame(width: 30, height: 1)
-                Rectangle()
-                    .fill(Ink.ink2)
-                    .frame(width: 30 * ratingFraction, height: 1)
-            }
-        }
-        .padding(.bottom, 3)
-        .accessibilityHidden(true)
-    }
-
-    private var ratingFraction: CGFloat {
-        guard let voteAverage = card.voteAverage else { return 0 }
-        return min(1, max(0, CGFloat(voteAverage) / 10))
-    }
-
-    /// Le bas de la plaque : le résumé à gauche, la bande-annonce à droite. En
-    /// très grand texte, l'un sous l'autre : côte à côte, les deux mots se coupent.
-    private var handles: some View {
-        let isStacked = typeSize.isAccessibilitySize
-        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        return layout {
-            if hasOverview {
-                synopsisHandle
-            }
-            trailerButton
-                .overlay(alignment: isStacked ? .top : .leading) {
-                    if hasOverview {
-                        Rectangle().fill(Ink.rule).frame(width: isStacked ? nil : 1, height: isStacked ? 1 : nil)
-                    }
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    title(lines: 2)
+                    meta(lines: 2)
                 }
+                buttons
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        title(lines: 1)
+                        meta(lines: 1)
+                    }
+                    Spacer(minLength: 0)
+                    buttons
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        title(lines: 2)
+                        Spacer(minLength: 0)
+                        buttons
+                    }
+                    meta(lines: 1)
+                }
+            }
         }
     }
 
-    /// La poignée du synopsis. Elle n'est pas un bouton : c'est toute la carte
-    /// qui ouvre et referme — la poignée dit seulement que c'est possible, et
-    /// dans quel sens ça va bouger.
-    private var synopsisHandle: some View {
+    private func title(lines: Int) -> some View {
+        Text(card.title)
+            .planTitle(20)
+            .foregroundStyle(Ink.ink)
+            .lineLimit(lines)
+            .minimumScaleFactor(0.75)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Sans bande-annonce, la ligne le dit : une icône éteinte ne l'explique pas.
+    private func meta(lines: Int) -> some View {
+        Text(trailer == .missing
+             ? String(localized: "Pas de bande-annonce", bundle: .app)
+             : metaText)
+            .planFont(13)
+            .foregroundStyle(Ink.ink2)
+            .lineLimit(lines)
+            .minimumScaleFactor(0.8)
+    }
+
+    private var buttons: some View {
         HStack(spacing: 8) {
-            Text(isSynopsisOpen ? String(localized: "Fermer", bundle: .app) : String(localized: "Résumé", bundle: .app))
-                .planFont(13)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .contentTransition(.identity)
-            Spacer(minLength: 0)
-            SwipeArrowGlyph(direction: isSynopsisOpen ? .down : .up, side: 11)
+            if hasOverview { synopsisButton }
+            trailerButton
         }
-        .foregroundStyle(Ink.ink2)
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, minHeight: 44)
     }
 
-    /// La bande-annonce, cherchée au toucher. Sans réponse, le bouton le dit
-    /// à sa place : pas de fenêtre pour une vidéo absente.
+    private var synopsisButton: some View {
+        Button(action: onTap) {
+            roundIcon {
+                Image(systemName: isSynopsisOpen ? "chevron.down" : "text.alignleft")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.92))
+        .accessibilityLabel(isSynopsisOpen
+                            ? String(localized: "Fermer", bundle: .app)
+                            : String(localized: "Résumé", bundle: .app))
+    }
+
+    /// La bande-annonce, cherchée au toucher.
     private var trailerButton: some View {
         Button(action: onTrailer) {
-            HStack(spacing: 8) {
-                Text(trailerTitle)
-                    .planFont(13)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                ZStack {
-                    if trailer == .loading {
-                        CinechillSpinner(size: 12)
-                    } else if trailer != .missing {
-                        DetailGlyph(kind: .play)
-                            .stroke(style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
-                            .frame(width: 14, height: 14)
-                    }
+            roundIcon {
+                switch trailer {
+                case .loading:
+                    CinechillSpinner(size: 14)
+                case .failed:
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 15, weight: .semibold))
+                case .idle, .missing:
+                    DetailGlyph(kind: .play)
+                        .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                        .frame(width: 15, height: 15)
                 }
-                .frame(width: 14, height: 14)
             }
-            .foregroundStyle(trailer == .missing ? Ink.ink3 : Ink.ink2)
-            .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PressableScaleStyle(scale: 0.97))
+        .buttonStyle(PressableScaleStyle(scale: 0.92))
         .disabled(trailer == .loading || trailer == .missing)
+        .opacity(trailer == .missing ? 0.4 : 1)
+        .accessibilityLabel(trailer == .failed
+                            ? String(localized: "Réessayer", bundle: .app)
+                            : String(localized: "Bande-annonce", bundle: .app))
     }
 
-    private var trailerTitle: String {
-        switch trailer {
-        case .idle, .loading: String(localized: "Bande-annonce", bundle: .app)
-        case .missing: String(localized: "Pas de bande-annonce", bundle: .app)
-        case .failed: String(localized: "Réessayer", bundle: .app)
-        }
+    private func roundIcon(@ViewBuilder _ icon: () -> some View) -> some View {
+        icon()
+            .foregroundStyle(Ink.ink)
+            .frame(width: 44, height: 44)
+            .background(Ink.ink.opacity(0.12), in: Circle())
+            .contentShape(Circle())
     }
 
     // MARK: - Verdict

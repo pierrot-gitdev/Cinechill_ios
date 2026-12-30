@@ -63,18 +63,6 @@ enum SwipeMotion {
         let angle = Double(translation.width) / 22 * (grabbedHigh ? 1 : -1)
         return (angle, UnitPoint(x: 0.5, y: grabbedHigh ? 1 : 0))
     }
-
-    /// Le décalage de l'affiche sous la plaque pendant le geste.
-    ///
-    /// L'affiche traîne de quelques points derrière son cadre : la carte prend
-    /// une épaisseur qu'un simple aplat n'a pas. Borné, sinon le cadre se vide
-    /// par un bord.
-    static func parallax(for translation: CGSize) -> CGSize {
-        CGSize(
-            width: min(9, max(-9, -translation.width * 0.05)),
-            height: min(9, max(-9, -translation.height * 0.05))
-        )
-    }
 }
 
 // MARK: - Ce que dit une direction

@@ -47,6 +47,9 @@ nonisolated struct SwipeCard: Identifiable, Hashable, Sendable, Codable {
     /// Ce que le serveur a dit de la carte en la servant, renvoyé tel quel
     /// avec la décision pour le journal du deck.
     var serving: SwipeServing? = nil
+    /// L'épisode à lancer, pour la saison qu'on regarde et qui part en « à
+    /// voir ». `nil` partout ailleurs.
+    var nextEpisode: Int? = nil
 
     /// Explicite, et non synthétisé : les deux champs de saga sont arrivés
     /// après les autres, et leur valeur par défaut évite de reprendre les cinq
@@ -100,14 +103,31 @@ nonisolated struct SwipeCard: Identifiable, Hashable, Sendable, Codable {
 
     var isSeries: Bool { mediaType == .tv }
 
+    /// La même série, à la saison que range une décision.
+    func season(_ listing: TVSeasonListing, nextEpisode: Int? = nil) -> SwipeCard {
+        var copy = SwipeCard(
+            tmdbId: tmdbId,
+            title: title,
+            posterPath: listing.posterPath ?? posterPath,
+            overview: overview,
+            voteAverage: listing.voteAverage ?? voteAverage,
+            voteCount: voteCount,
+            genreIds: genreIds,
+            releaseDate: listing.airDate ?? releaseDate,
+            source: source,
+            mediaType: mediaType,
+            seasonCount: seasonCount,
+            season: listing.number,
+            originalLanguage: originalLanguage,
+            serving: serving
+        )
+        copy.nextEpisode = nextEpisode
+        return copy
+    }
+
     /// Y a-t-il une saga à proposer derrière ce film ?
     var hasSagaToOffer: Bool {
         collectionID != nil && (collectionCount ?? 0) >= 2
-    }
-
-    /// Y a-t-il d'autres saisons à proposer derrière celle qu'on vient de ranger ?
-    var hasSeasonsToOffer: Bool {
-        isSeries && (seasonCount ?? 0) >= 2
     }
 
     /// Ce que range une décision « vu » ou « à voir » : le film, ou une saison
@@ -170,6 +190,7 @@ nonisolated struct SwipeCard: Identifiable, Hashable, Sendable, Codable {
             "genreIds": genreIds,
             "releaseDate": releaseDate as Any,
             "originalLanguage": originalLanguage as Any,
+            "nextEpisode": nextEpisode as Any,
         ]
     }
 }
@@ -242,6 +263,9 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
     /// l'apprend comme un demi-« pas vu », sans rien écrire : personne n'a
     /// rien répondu, et la bibliothèque n'en garde aucune trace.
     let soft: Bool
+    /// « J'ai arrêté » sans avoir fini de saison : la série ne doit plus être
+    /// proposée. Accompagne un `skipped`.
+    var stopped = false
 
     init(
         card: SwipeCard,
@@ -272,6 +296,7 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
             via: try values.decode(SwipeVia.self, forKey: .via),
             soft: try values.decode(Bool.self, forKey: .soft)
         )
+        stopped = try values.decodeIfPresent(Bool.self, forKey: .stopped) ?? false
     }
 
     /// Le film a reçu un avis, dans un sens ou dans l'autre.
@@ -284,6 +309,7 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
             "disliked": disliked,
             "via": via.rawValue,
             "soft": soft,
+            "stopped": stopped,
             "item": card.jsonPayload(for: decision),
         ]
         if let serving = card.serving {

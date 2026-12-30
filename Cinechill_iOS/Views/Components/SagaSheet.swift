@@ -47,13 +47,7 @@ struct SagaSheet: View {
     @State private var bottomInset: CGFloat = 0
 
     private let client: any SagaFetching = BackendSagaClient()
-    private let tvClient = TVClient()
     private let recorder: any SwipeFeedFetching = BackendSwipeFeedClient()
-
-    private var isSeries: Bool {
-        if case .series = offer.source { return true }
-        return false
-    }
 
     /// La liste du deck : les autres films d'un réalisateur, ou des films
     /// proches. Elle n'est pas une saga, mais elle se coche pareil.
@@ -106,7 +100,7 @@ struct SagaSheet: View {
             if picks.kind == .director, let name = picks.name { return name }
             return String(localized: "Dans la même veine", bundle: .app)
         }
-        return saga?.displayName ?? (isSeries ? offer.title : String(localized: "La saga", bundle: .app))
+        return saga?.displayName ?? String(localized: "La saga", bundle: .app)
     }
 
     // MARK: - Les opus
@@ -175,14 +169,7 @@ struct SagaSheet: View {
         if let picks, picks.kind == .director, let name = picks.name {
             return String(localized: "\(name) a aussi réalisé ces films. Coche ceux que tu as vus, on les range dans ta galerie.", bundle: .app)
         }
-        // L'avis donné dans le geste vaut pour la série : la phrase le dit
-        // avant qu'on coche.
-        if isSeries, offer.loved {
-            return String(localized: "Tu as adoré la saison 1. Coche les autres saisons que tu as vues : elles iront dans ta galerie, en coup de cœur elles aussi.", bundle: .app)
-        }
-        return isSeries
-            ? String(localized: "Tu as vu la saison 1. Coche les autres saisons que tu as vues, on les range dans ta galerie.", bundle: .app)
-            : String(localized: "Tu as vu « \(offer.title) ». Coche ceux que tu as vus aussi, on les range dans ta galerie.", bundle: .app)
+        return String(localized: "Tu as vu « \(offer.title) ». Coche ceux que tu as vus aussi, on les range dans ta galerie.", bundle: .app)
     }
 
     private func row(_ part: SagaPart) -> some View {
@@ -296,9 +283,7 @@ struct SagaSheet: View {
 
             // Le seul effet de la validation, dit avant qu'on valide.
             if !selection.isEmpty {
-                Text(isSeries
-                     ? String(localized: "On ne touche pas à celles que tu ne coches pas.", bundle: .app)
-                     : String(localized: "On ne touche pas à ceux que tu ne coches pas.", bundle: .app))
+                Text("On ne touche pas à ceux que tu ne coches pas.", bundle: .app)
                     .planFont(11.5)
                     // `ink3` ne descend pas sous 13 pt.
                     .foregroundStyle(Ink.ink2)
@@ -312,15 +297,9 @@ struct SagaSheet: View {
             // Toujours à sa place, pour que le bas de la feuille ne bouge pas
             // pendant qu'on coche.
             Button {
-                if isSeries {
-                    onClose()
-                } else {
-                    submit(seen: [], skipped: selectable)
-                }
+                submit(seen: [], skipped: selectable)
             } label: {
-                Text(isSeries
-                     ? String(localized: "Je n'ai vu que la première", bundle: .app)
-                     : String(localized: "Je n'en ai vu aucun", bundle: .app))
+                Text("Je n'en ai vu aucun", bundle: .app)
                     .planFont(13, weight: .medium)
                     .foregroundStyle(Ink.ink2)
                     .frame(maxWidth: .infinity)
@@ -340,16 +319,9 @@ struct SagaSheet: View {
         let ticked = selection.intersection(Set(selectable.map(\.libraryID))).count
         if ticked == 0 {
             if selectable.count == 1 {
-                return isSeries
-                    ? String(localized: "Je l'ai vue aussi", bundle: .app)
-                    : String(localized: "Je l'ai vu aussi", bundle: .app)
+                return String(localized: "Je l'ai vu aussi", bundle: .app)
             }
             return String(localized: "J'ai vu les \(selectable.count)", bundle: .app)
-        }
-        if isSeries {
-            return ticked == 1
-                ? String(localized: "Ajouter 1 saison", bundle: .app)
-                : String(localized: "Ajouter \(ticked) saisons", bundle: .app)
         }
         return ticked == 1
             ? String(localized: "Ajouter 1 film", bundle: .app)
@@ -373,9 +345,7 @@ struct SagaSheet: View {
             Spacer(minLength: 0)
             PlanEmptyState(
                 icon: .salle,
-                title: isSeries
-                    ? String(localized: "Impossible de charger les saisons", bundle: .app)
-                    : String(localized: "Impossible de charger la saga", bundle: .app),
+                title: String(localized: "Impossible de charger la saga", bundle: .app),
                 message: message,
                 // Hors ligne un instant, on peut réessayer sans perdre la
                 // feuille : elle ne se rouvre pas d'elle-même.
@@ -399,13 +369,9 @@ struct SagaSheet: View {
                 icon: .hall,
                 title: picks != nil
                     ? String(localized: "Tu les as tous", bundle: .app)
-                    : isSeries
-                    ? String(localized: "Tu as toutes ses saisons", bundle: .app)
                     : String(localized: "Tu as toute la saga", bundle: .app),
                 message: picks != nil
                     ? String(localized: "Ils sont tous dans ta galerie.", bundle: .app)
-                    : isSeries
-                    ? String(localized: "Elles sont toutes dans ta galerie.", bundle: .app)
                     : String(localized: "Elle est entière dans ta galerie.", bundle: .app),
                 actionTitle: String(localized: "Fermer", bundle: .app),
                 action: onClose
@@ -429,8 +395,6 @@ struct SagaSheet: View {
             switch offer.source {
             case .collection(let id):
                 saga = try await client.saga(id: id)
-            case .series(let id):
-                saga = Self.sagaOfSeasons(try await tvClient.series(id: id))
             case .picks(let picks):
                 saga = Saga(id: 0, name: picks.name ?? "", parts: picks.cards.map(SagaPart.init(card:)))
             }
@@ -456,7 +420,7 @@ struct SagaSheet: View {
         // à côté de l'un d'eux en lisant vite.
         let isPicks = picks != nil
         let decisions = seen.map {
-            PendingSwipe(card: card(for: $0), decision: .seen, loved: offer.loved, via: isPicks ? .sheet : .saga)
+            PendingSwipe(card: card(for: $0), decision: .seen, via: isPicks ? .sheet : .saga)
         } + skipped.map {
             PendingSwipe(card: card(for: $0), decision: .skipped, via: isPicks ? .sheet : .saga, soft: isPicks)
         }
@@ -485,35 +449,11 @@ struct SagaSheet: View {
     private func card(for part: SagaPart) -> SwipeCard {
         picks?.cards.first(where: { $0.id == part.libraryID }) ?? part.swipeCard
     }
-
-    /// Une série est une saga de saisons : ses saisons sorties, chacune comme
-    /// un opus.
-    static func sagaOfSeasons(_ series: TVSeriesDetail) -> Saga {
-        Saga(
-            id: series.id,
-            name: series.name,
-            parts: series.seasons.filter(\.isReleased).map { season in
-                SagaPart(
-                    tmdbId: series.id,
-                    title: String(localized: "Saison \(season.number)", bundle: .app),
-                    posterPath: season.posterPath ?? series.posterPath,
-                    overview: nil,
-                    voteAverage: season.voteAverage,
-                    voteCount: nil,
-                    genreIds: series.genreIds,
-                    releaseDate: season.airDate,
-                    season: season.number,
-                    seriesName: series.name
-                )
-            }
-        )
-    }
 }
 
-/// D'où vient la feuille : la saga d'un film, ou les saisons d'une série.
+/// D'où vient la feuille.
 enum SagaSource: Hashable {
     case collection(Int)
-    case series(Int)
     /// Une liste servie par le deck après un « vu » : réalisateur ou films
     /// proches.
     case picks(DeckSheetOffer)
@@ -528,12 +468,8 @@ struct SagaOffer: Identifiable, Equatable {
     /// le sait pas encore : le deck envoie ses décisions par paquets, et la
     /// feuille s'ouvre bien avant que Firestore ait rendu la main.
     let originID: String
-    /// Le titre du film rangé, ou le nom de la série.
+    /// Le titre du film rangé.
     let title: String
-    /// « J'ai adoré », dit de la série dans Découvrir : le cœur va aux
-    /// saisons cochées, pas à la seule première. Une saga de films n'en
-    /// hérite pas, on n'adore pas huit Harry Potter pour en avoir adoré un.
-    var loved = false
     /// La saga déjà chargée par `prepared(excluding:)` : la feuille s'ouvre
     /// sur elle sans second chargement.
     var preloaded: Saga? = nil
@@ -541,7 +477,6 @@ struct SagaOffer: Identifiable, Equatable {
     var id: String {
         switch source {
         case .collection(let id): "collection-\(id)"
-        case .series(let id): "series-\(id)"
         case .picks(let picks): "picks-\(picks.kind.rawValue)-\(originID)"
         }
     }
@@ -575,8 +510,6 @@ extension SagaOffer {
             switch source {
             case .collection(let id):
                 saga = try await BackendSagaClient().saga(id: id)
-            case .series(let id):
-                saga = SagaSheet.sagaOfSeasons(try await TVClient().series(id: id))
             case .picks:
                 return self
             }

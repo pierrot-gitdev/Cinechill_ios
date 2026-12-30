@@ -66,6 +66,38 @@
         }
       }
     },
+    "Ajoute un genre que tu n'as pas encore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a genre you don't have yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute un genre que tu n'as pas encore"
+          }
+        }
+      }
+    },
+    "Aucune saison sortie pour cette série." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No season of this series is out yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune saison sortie pour cette série."
+          }
+        }
+      }
+    },
     "C'est ce qui nous permet de te proposer un film à ton goût, que tu n'as pas encore vu." : {
       "localizations" : {
         "en" : {
@@ -78,6 +110,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C'est ce qui nous permet de te proposer un film à ton goût, que tu n'as pas encore vu."
+          }
+        }
+      }
+    },
+    "Choisir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir"
+          }
+        }
+      }
+    },
+    "Choisis tes coups de cœur · %lld sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your favourites · %1$lld of %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis tes coups de cœur · %lld sur %lld"
           }
         }
       }
@@ -98,6 +162,406 @@
         }
       }
     },
+    "Commencer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer"
+          }
+        }
+      }
+    },
+    "Dis ce qui t'a déçu · %lld sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say what let you down · %1$lld of %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dis ce qui t'a déçu · %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Encore 1 film pour l'étape Films vus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more film for the Films watched step."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 film pour l'étape Films vus."
+          }
+        }
+      }
+    },
+    "Encore 1 film à ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more film to add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 film à ajouter"
+          }
+        }
+      }
+    },
+    "Encore 1 série pour l'étape Séries vues." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more series for the Series watched step."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 série pour l'étape Séries vues."
+          }
+        }
+      }
+    },
+    "Encore 1 série à ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more series to add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore 1 série à ajouter"
+          }
+        }
+      }
+    },
+    "Encore %lld films pour l'étape Films vus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more films for the Films watched step."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld films pour l'étape Films vus."
+          }
+        }
+      }
+    },
+    "Encore %lld films à ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more films to add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld films à ajouter"
+          }
+        }
+      }
+    },
+    "Encore %lld séries pour l'étape Séries vues." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more series for the Series watched step."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld séries pour l'étape Séries vues."
+          }
+        }
+      }
+    },
+    "Encore %lld séries à ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more series to add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore %lld séries à ajouter"
+          }
+        }
+      }
+    },
+    "Faite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faite"
+          }
+        }
+      }
+    },
+    "J'ai arrêté en route" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I stopped along the way"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai arrêté en route"
+          }
+        }
+      }
+    },
+    "J'ai tout vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I've seen it all"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai tout vu"
+          }
+        }
+      }
+    },
+    "Je la regarde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'm watching it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je la regarde"
+          }
+        }
+      }
+    },
+    "Je n'ai fini aucune saison" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I haven't finished any season"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n'ai fini aucune saison"
+          }
+        }
+      }
+    },
+    "La saison va dans ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The season goes to your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La saison va dans ta galerie"
+          }
+        }
+      }
+    },
+    "Les %lld saisons vont dans ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %lld seasons go to your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les %lld saisons vont dans ta galerie"
+          }
+        }
+      }
+    },
+    "On garde les saisons que tu as finies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We keep the seasons you finished"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On garde les saisons que tu as finies"
+          }
+        }
+      }
+    },
+    "On ne te proposera plus cette série." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We won't suggest this series again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On ne te proposera plus cette série."
+          }
+        }
+      }
+    },
+    "On note ta saison et ton épisode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We note your season and episode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On note ta saison et ton épisode"
+          }
+        }
+      }
+    },
+    "Plus que %lld étapes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld steps left"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus que %lld étapes"
+          }
+        }
+      }
+    },
+    "Plus qu'une étape" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step left"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus qu'une étape"
+          }
+        }
+      }
+    },
+    "Plus qu'une étape : touche les films que tu as adorés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step left: tap the films you loved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus qu'une étape : touche les films que tu as adorés."
+          }
+        }
+      }
+    },
+    "Plus qu'une étape : touche les films qui t'ont déçu. Si aucun ne t'a déçu, ça compte aussi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step left: tap the films that let you down. If none did, that counts too."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus qu'une étape : touche les films qui t'ont déçu. Si aucun ne t'a déçu, ça compte aussi."
+          }
+        }
+      }
+    },
+    "Plus qu'une étape : touche les saisons que tu as adorées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step left: tap the seasons you loved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus qu'une étape : touche les saisons que tu as adorées."
+          }
+        }
+      }
+    },
     "Pour bien te conseiller, on doit savoir ce que tu as déjà vu." : {
       "localizations" : {
         "en" : {
@@ -110,6 +574,182 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour bien te conseiller, on doit savoir ce que tu as déjà vu."
+          }
+        }
+      }
+    },
+    "Pour ouvrir CinéMatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To open CinéMatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ouvrir CinéMatch"
+          }
+        }
+      }
+    },
+    "Pour ouvrir CinéMatch des séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To open CinéMatch for series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ouvrir CinéMatch des séries"
+          }
+        }
+      }
+    },
+    "Prochain épisode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prochain épisode"
+          }
+        }
+      }
+    },
+    "Quelle est la dernière saison que tu as finie ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's the last season you finished?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle est la dernière saison que tu as finie ?"
+          }
+        }
+      }
+    },
+    "Quelle saison regardes-tu ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which season are you on?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle saison regardes-tu ?"
+          }
+        }
+      }
+    },
+    "Saison %lld dans ta galerie. On ne te proposera pas la suite." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %lld goes to your gallery. We won't suggest the rest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saison %lld dans ta galerie. On ne te proposera pas la suite."
+          }
+        }
+      }
+    },
+    "Saison %lld dans ta galerie. Saison %lld dans ta watchlist, à l'épisode %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %1$lld goes to your gallery. Season %2$lld goes to your watchlist, at episode %3$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saison %lld dans ta galerie. Saison %lld dans ta watchlist, à l'épisode %lld."
+          }
+        }
+      }
+    },
+    "Saison %lld dans ta watchlist, à l'épisode %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %1$lld goes to your watchlist, at episode %2$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saison %lld dans ta watchlist, à l'épisode %lld."
+          }
+        }
+      }
+    },
+    "Saisons %lld à %lld dans ta galerie. On ne te proposera pas la suite." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seasons %1$lld to %2$lld go to your gallery. We won't suggest the rest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisons %lld à %lld dans ta galerie. On ne te proposera pas la suite."
+          }
+        }
+      }
+    },
+    "Saisons %lld à %lld dans ta galerie. Saison %lld dans ta watchlist, à l'épisode %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seasons %1$lld to %2$lld go to your gallery. Season %3$lld goes to your watchlist, at episode %4$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisons %lld à %lld dans ta galerie. Saison %lld dans ta watchlist, à l'épisode %lld."
+          }
+        }
+      }
+    },
+    "Tu en es où ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How far are you?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu en es où ?"
           }
         }
       }
@@ -670,70 +1310,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est dans ton hall of fame"
-          }
-        }
-      }
-    },
-    "Encore %lld films pour débloquer CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more movies to unlock CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore %lld films pour débloquer CinéMatch"
-          }
-        }
-      }
-    },
-    "Encore %lld séries pour débloquer CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more shows to unlock CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore %lld séries pour débloquer CinéMatch"
-          }
-        }
-      }
-    },
-    "Encore 1 film pour débloquer CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 more movie to unlock CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore 1 film pour débloquer CinéMatch"
-          }
-        }
-      }
-    },
-    "Encore 1 série pour débloquer CinéMatch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 more show to unlock CinéMatch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore 1 série pour débloquer CinéMatch"
           }
         }
       }
@@ -4698,22 +5274,6 @@
         }
       }
     },
-    "Ajouter %lld saisons" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add %lld seasons"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter %lld saisons"
-          }
-        }
-      }
-    },
     "Ajouter 1 film" : {
       "localizations" : {
         "en" : {
@@ -4726,22 +5286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter 1 film"
-          }
-        }
-      }
-    },
-    "Ajouter 1 saison" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add 1 season"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter 1 saison"
           }
         }
       }
@@ -9167,22 +9711,6 @@
         }
       }
     },
-    "Elles sont toutes dans ta galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "They're all in your gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elles sont toutes dans ta galerie."
-          }
-        }
-      }
-    },
     "Elle vient de quel pays ?" : {
       "localizations" : {
         "en" : {
@@ -9755,6 +10283,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisode %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Épisode précédent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous episode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épisode précédent"
+          }
+        }
+      }
+    },
+    "Épisode suivant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Following episode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épisode suivant"
           }
         }
       }
@@ -10987,22 +11547,6 @@
         }
       }
     },
-    "Impossible de charger les saisons" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't load the seasons"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de charger les saisons"
-          }
-        }
-      }
-    },
     "Impossible de charger les séries" : {
       "localizations" : {
         "en" : {
@@ -11339,22 +11883,6 @@
         }
       }
     },
-    "Je l'ai vue aussi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I've seen it too"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je l'ai vue aussi"
-          }
-        }
-      }
-    },
     "Je la commence" : {
       "localizations" : {
         "en" : {
@@ -11447,22 +11975,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je n'ai aucune plateforme"
-          }
-        }
-      }
-    },
-    "Je n'ai vu que la première" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I've only seen the first"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je n'ai vu que la première"
           }
         }
       }
@@ -14311,22 +14823,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On ne te proposera que des films disponibles sur tes plateformes. Si tu ne coches rien, on te propose tout."
-          }
-        }
-      }
-    },
-    "On ne touche pas à celles que tu ne coches pas." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "We'll leave the ones you don't tick as they are."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On ne touche pas à celles que tu ne coches pas."
           }
         }
       }
@@ -20160,22 +20656,6 @@
         }
       }
     },
-    "Tu as adoré la saison 1. Coche les autres saisons que tu as vues : elles iront dans ta galerie, en coup de cœur elles aussi." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You loved season 1. Tick the other seasons you've watched: they'll go to your gallery, marked as loved too."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as adoré la saison 1. Coche les autres saisons que tu as vues : elles iront dans ta galerie, en coup de cœur elles aussi."
-          }
-        }
-      }
-    },
     "Tu as atteint la limite du jour. Réessaie demain pour les autres." : {
       "localizations" : {
         "en" : {
@@ -20416,22 +20896,6 @@
         }
       }
     },
-    "Tu as toutes ses saisons" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have all its seasons"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as toutes ses saisons"
-          }
-        }
-      }
-    },
     "Tu as vu « %@ ». Coche ceux que tu as vus aussi, on les range dans ta galerie." : {
       "localizations" : {
         "en" : {
@@ -20524,22 +20988,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as vu au moins la moitié de leurs films."
-          }
-        }
-      }
-    },
-    "Tu as vu la saison 1. Coche les autres saisons que tu as vues, on les range dans ta galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You've watched season 1. Tick the other seasons you've watched and we'll add them to your gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as vu la saison 1. Coche les autres saisons que tu as vues, on les range dans ta galerie."
           }
         }
       }

@@ -31,10 +31,13 @@ struct SwipeDeckView: View {
     /// ses propres proportions. Resserrer la carte sur l'affiche ne la
     /// grandirait pas : le titre se replierait sur plus de lignes, la plaque
     /// monterait d'autant, et l'affiche perdrait plus qu'elle ne gagne.
-    private static let cardRatio: CGFloat = 1.62
+    private static let posterRatio: CGFloat = 1.5
     /// L'écart de position et d'échelle d'un cran de pile à l'autre.
     private static let deckStep: CGFloat = 12
     private static let deckScaleStep: CGFloat = 0.05
+
+    /// La légende grandit avec le texte : sa place aussi.
+    @ScaledMetric(relativeTo: .body) private var plateReserve = SwipeCardView.plateHeight
 
     @State private var drag: CGSize = .zero
     /// Vrai tant que le doigt tient la carte. iOS le remet à faux même quand il
@@ -146,6 +149,13 @@ struct SwipeDeckView: View {
     /// Le nombre de films à annoncer quand un palier de la galerie est franchi,
     /// tant que CinéMatch est fermé.
     @State private var goalMilestone: Int?
+    /// Le détail des étapes de la Porte, ouvert depuis la jauge.
+    @State private var showDoorSteps = false
+    /// L'étape choisie dans ce détail, ouverte une fois la feuille refermée.
+    @State private var stepToStart: DoorArtifactKey?
+    @State private var doorGrid: DoorGridRequest?
+    /// La série balayée à droite qui attend « Tu en es où ? ».
+    @State private var pendingQuestion: SeriesQuestion?
     /// Les feuilles de saga des films cochés dans une mosaïque, en attente.
     @State private var queuedSagaOffers: [SagaOffer] = []
     /// Films ou séries : le réglage que Découvrir partage avec CinéMatch.
@@ -182,6 +192,29 @@ struct SwipeDeckView: View {
                     .environmentObject(libraryStore)
                     .environmentObject(authService)
                     .environmentObject(socialStore)
+            }
+            .sheet(isPresented: $showDoorSteps, onDismiss: {
+                guard let key = stepToStart else { return }
+                stepToStart = nil
+                openDoorGrid(key)
+            }) {
+                let door = doorStore.door(for: format)
+                DoorStepsSheet(progress: doorProgress(door), door: door) { key in
+                    stepToStart = key
+                    showDoorSteps = false
+                }
+            }
+            // La planche enchaîne les pages jusqu'à l'étape faite, comme
+            // depuis la Porte : on l'a demandée.
+            .fullScreenCover(item: $doorGrid) { request in
+                TasteGridSheet(kind: request.kind, format: request.format, judgedIDs: model.judgedIDs) { _ in
+                    doorGrid = nil
+                }
+                .environmentObject(libraryStore)
+                .environment(doorStore)
+            }
+            .sheet(item: seriesQuestionBinding, onDismiss: { popupQueue.finish(.seriesWhere) }) { question in
+                SeriesWhereSheet(question: question, onSaved: seriesAnswered)
             }
             // La feuille ne coupe pas le rythme : le balayage est déjà
             // tranché, la carte déjà partie, et la carte suivante est déjà en
@@ -378,73 +411,95 @@ struct SwipeDeckView: View {
 
     // MARK: - Le but
 
-    /// La Porte du format, écrite sous le bandeau tant qu'elle est fermée.
+    /// La Porte du format, sous le bandeau tant qu'elle est fermée.
     ///
-    /// Découvrir sert à ouvrir CinéMatch, et l'écran ne le disait pas : on
-    /// balayait vers un but qu'on ne voyait pas. Un compteur qui avance est ce
-    /// qui fait faire la carte suivante. Il disparaît une fois la Porte ouverte.
+    /// Découvrir sert à ouvrir CinéMatch : la jauge dit à quelle étape on en
+    /// est, et propose sur place celles qui se font sans balayer.
     @ViewBuilder
     private var goalLine: some View {
         let door = doorStore.door(for: format)
-        if !door.unlocked, let memory = door.artifact(.memoire) {
-            // Le même compte que la planche des paliers : la galerie du
-            // téléphone, carte en main comprise. Celui du serveur retardait
-            // d'un film (la dernière décision part au balayage suivant), et
-            // l'en-tête contredisait la planche.
-            let current = libraryStore.hasLoadedGalleryOnce ? localMemoryCount : memory.current
-            // La galerie pleine, l'en-tête disait « 100 sur 100 films » sans
-            // dire ce qui manquait encore : il nomme alors l'étape suivante.
-            let missing = current >= memory.target
-                ? door.keys.first { $0 != .memoire && door.artifact($0)?.done != true }
-                : nil
-            let step = missing.flatMap { door.artifact($0) }
-            let stepCount = step.map { tasteCount($0) } ?? 0
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Group {
-                        if let missing {
-                            Text("Prochaine étape : \(missing.displayName(series: door.series))", bundle: .app)
-                        } else {
-                            Text(goalText(remaining: memory.target - current))
-                        }
-                    }
-                    .planFont(14, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(Ink.ink)
-                    .contentTransition(.numericText())
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Text(verbatim: step.map { "\(min(stepCount, $0.target))/\($0.target)" }
-                         ?? "\(min(current, memory.target))/\(memory.target)")
-                        .planFont(14)
-                        .monospacedDigit()
-                        .foregroundStyle(Ink.ink2)
-                        .fixedSize()
-                        .accessibilityLabel(step.map {
-                            String(localized: "\(min(stepCount, $0.target)) sur \($0.target)", bundle: .app)
-                        } ?? String(localized: "\(min(current, memory.target)) sur \(memory.target)", bundle: .app))
-                }
-                PlanProgressRule(
-                    fraction: step.map { $0.target > 0 ? min(1, Double(stepCount) / Double($0.target)) : 0 }
-                        ?? (memory.target > 0 ? min(1, Double(current) / Double(memory.target)) : 0)
-                )
-            }
+        if !door.unlocked, door.artifact(.memoire) != nil {
+            DoorProgressLine(
+                progress: doorProgress(door),
+                onOpen: {
+                    Haptics.impact(.light, intensity: 0.6)
+                    showDoorSteps = true
+                },
+                onStart: openDoorGrid
+            )
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 8)
-            .animation(Metrics.shift, value: current)
-            .accessibilityElement(children: .combine)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
 
-    /// Ce qu'il reste à ranger. À zéro, tout est là et le serveur ne l'a pas
-    /// encore confirmé : une seconde ou deux.
-    private func goalText(remaining: Int) -> String {
-        switch (format, remaining) {
-        case (_, ...0): String(localized: "CinéMatch se débloque…", bundle: .app)
-        case (.series, 1): String(localized: "Encore 1 série pour débloquer CinéMatch", bundle: .app)
-        case (.series, _): String(localized: "Encore \(remaining) séries pour débloquer CinéMatch", bundle: .app)
-        case (_, 1): String(localized: "Encore 1 film pour débloquer CinéMatch", bundle: .app)
-        default: String(localized: "Encore \(remaining) films pour débloquer CinéMatch", bundle: .app)
+    /// Les comptes montrés : la galerie du téléphone, carte en main comprise.
+    /// Ceux du serveur retardent d'un balayage.
+    private func doorProgress(_ door: DoorState) -> DoorProgress {
+        let steps = door.keys.compactMap { key -> DoorProgress.Step? in
+            guard let artifact = door.artifact(key) else { return nil }
+            let current = switch key {
+            case .memoire: libraryStore.hasLoadedGalleryOnce ? localMemoryCount : artifact.current
+            case .coeur, .deceptions: tasteCount(artifact)
+            case .eventail: artifact.current
+            }
+            return DoorProgress.Step(
+                key: key, current: current, target: artifact.target,
+                isDone: artifact.done || (artifact.target > 0 && current >= artifact.target)
+            )
+        }
+        return DoorProgress(series: door.series, steps: steps)
+    }
+
+    private func openDoorGrid(_ key: DoorArtifactKey) {
+        Haptics.impact(.light, intensity: 0.7)
+        doorGrid = DoorGridRequest(key, format: format)
+    }
+
+    // MARK: - « Tu en es où ? »
+
+    /// La feuille attend son tour au guichet, après le départ de la carte.
+    private func askWhere(_ card: SwipeCard, answer: SwipeAnswer) {
+        model.holdForSeriesAnswer()
+        lastCommitted = nil
+        pendingQuestion = SeriesQuestion(card: card, answer: answer)
+        Task {
+            try? await Task.sleep(for: .milliseconds(260))
+            popupQueue.request(.seriesWhere)
+        }
+    }
+
+    private var seriesQuestionBinding: Binding<SeriesQuestion?> {
+        Binding(
+            get: { popupQueue.current == .seriesWhere ? pendingQuestion : nil },
+            set: { if $0 == nil { cancelSeriesQuestion() } }
+        )
+    }
+
+    private func seriesAnswered(_ decisions: [PendingSwipe]) {
+        model.sessionMilestonesEnabled = memoryIsDone
+        pendingQuestion = nil
+        model.seriesAnswered(decisions)
+        if decisions.contains(where: { $0.decision == .seen }) {
+            checkGoalMilestone()
+        }
+    }
+
+    /// Feuille baissée sans réponse : la carte rentre par où elle est sortie.
+    private func cancelSeriesQuestion() {
+        guard let question = pendingQuestion else { return }
+        pendingQuestion = nil
+        if reduceMotion {
+            model.restore(question.card)
+        } else {
+            returnOffset = Self.returnOrigin(for: .right)
+            returnAngle = Self.returnAngle(for: .right)
+            departing.removeAll { $0.card.id == question.card.id }
+            model.restore(question.card)
+            withAnimation(SwipeMotion.advance) {
+                returnOffset = .zero
+                returnAngle = 0
+            }
         }
     }
 
@@ -530,8 +585,10 @@ struct SwipeDeckView: View {
         let usableWidth = available.width - Self.deckHorizontalInset * 2
         // Les cartes du dessous débordent vers le bas, il leur faut leur place.
         let usableHeight = available.height - Self.deckVerticalInset * 2 - Self.backingCardsOverhang
-        let width = max(0, min(usableWidth, usableHeight / Self.cardRatio))
-        return CGSize(width: width, height: width * Self.cardRatio)
+        // L'affiche à ses proportions, puis la légende sous elle.
+        let plate = min(plateReserve, SwipeCardView.plateHeight * 1.35)
+        let width = max(0, min(usableWidth, (usableHeight - plate) / Self.posterRatio))
+        return CGSize(width: width, height: width * Self.posterRatio + plate)
     }
 
     /// Les trois réponses, posées sur la carte et immobiles pendant que
@@ -587,7 +644,6 @@ struct SwipeDeckView: View {
                     verdictIntensity: currentVerdict?.intensity ?? 0,
                     isArmed: gesture?.isArmed ?? false,
                     isSynopsisOpen: isSynopsisOpen,
-                    parallax: reduceMotion ? .zero : SwipeMotion.parallax(for: drag),
                     showsCompass: (isPressing || showsReminder) && !isSynopsisOpen,
                     onPlateHeight: { height in
                         // Le synopsis ouvert fait grandir la plaque, et le
@@ -778,20 +834,25 @@ struct SwipeDeckView: View {
         }
     }
 
+    /// Les films vus sont la seule étape qui reste.
+    private var opensDoor: Bool {
+        doorProgress(doorStore.door(for: format)).remaining.allSatisfy { $0.key == .memoire }
+    }
+
     @ViewBuilder
     private var goalMilestoneOverlay: some View {
         if popupQueue.current == .goal, let milestone = goalMilestone, let target = memoryArtifact?.target {
             ZStack {
                 Ink.ground.opacity(0.55)
                     .ignoresSafeArea()
-                SwipeGoalMilestoneOverlay(count: milestone, target: target, isSeries: format == .series)
+                SwipeGoalMilestoneOverlay(count: milestone, target: target, isSeries: format == .series, opensDoor: opensDoor)
             }
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             .allowsHitTesting(false)
             .task(id: milestone) {
                 Haptics.success()
                 AccessibilityNotification.Announcement(
-                    SwipeGoalMilestoneOverlay.spokenText(count: milestone, target: target, isSeries: format == .series)
+                    SwipeGoalMilestoneOverlay.spokenText(count: milestone, target: target, isSeries: format == .series, opensDoor: opensDoor)
                 ).post()
                 // Plus long que le palier de session : il y a une phrase à lire.
                 try? await Task.sleep(for: .milliseconds(2600))
@@ -1021,6 +1082,14 @@ struct SwipeDeckView: View {
         drag = .zero
         endGesture()
         isSynopsisOpen = false
+        // Une série vue pose d'abord sa question : rien n'est rangé avant.
+        if card.isSeries, case .right = direction {
+            toast = nil
+            if showsLoveHint { showsLoveHint = false }
+            updateLoveHint(after: answer)
+            askWhere(card, answer: answer)
+            return
+        }
         model.sessionMilestonesEnabled = memoryIsDone
         model.swipe(direction, answer: answer)
         if case .right = direction {
@@ -1079,26 +1148,13 @@ struct SwipeDeckView: View {
     /// retrait de lui-même. Ni après un « Pas aimé » : on ne propose pas les
     /// suites d'un film à qui vient de dire qu'il ne l'a pas aimé.
     ///
-    /// Une série est une saga de saisons : balayer « Dark » vers la droite
-    /// range sa saison 1, et la même feuille propose les deux autres. Celle-là
-    /// attend son tour au lieu de se perdre : le « vu » qui la demande fait
-    /// souvent franchir un palier, dont la planche prenait l'écran, et la
-    /// série restait rangée à sa seule première saison.
+    /// Une série ne passe pas ici : « Tu en es où ? » demande ses saisons.
     private func offerSagaIfAny(for card: SwipeCard, direction: SwipeDirection, answer: SwipeAnswer) {
         guard case .right = direction, answer != .disliked else { return }
         // Un palier occupe déjà l'écran : deux planches l'une sur l'autre ne
         // se lisent pas, et la saga passe son tour.
-        let offer: SagaOffer
-        if card.hasSeasonsToOffer {
-            offer = SagaOffer(
-                source: .series(card.tmdbId), originID: card.mediaItem.id, title: card.title,
-                loved: answer == .loved
-            )
-        } else if card.hasSagaToOffer, let collectionID = card.collectionID {
-            offer = SagaOffer(source: .collection(collectionID), originID: card.mediaItem.id, title: card.title)
-        } else {
-            return
-        }
+        guard card.hasSagaToOffer, let collectionID = card.collectionID else { return }
+        let offer = SagaOffer(source: .collection(collectionID), originID: card.mediaItem.id, title: card.title)
         guard !offeredSagas.contains(offer.id) else { return }
         let owned = Set(libraryStore.galleryItems.map(\.id))
         Task {
@@ -1107,11 +1163,6 @@ struct SwipeDeckView: View {
             // ou la personne a quitté Découvrir : la saga passe alors son tour
             // (elle ne vaut qu'à l'instant). Elle n'est comptée comme proposée
             // qu'une fois réellement montrée.
-            if case .series = offer.source {
-                queuedSagaOffers.insert(ready, at: 0)
-                presentNextQueuedSaga()
-                return
-            }
             guard isDiscoverFront, sagaOffer == nil, popupQueue.request(.saga) else { return }
             offeredSagas.insert(ready.id)
             toast = nil
@@ -1157,8 +1208,7 @@ struct SwipeDeckView: View {
     /// précédente refermée.
     ///
     /// Une mosaïque fait grossir la galerie d'un coup : une étape de la Porte
-    /// ou un badge s'annonce souvent juste après. Les saisons d'une série
-    /// passent par ici aussi, pour la même raison. La feuille attend alors que
+    /// ou un badge s'annonce souvent juste après. La feuille attend alors que
     /// l'écran se libère, une demi-minute au plus, au lieu de se perdre comme
     /// celle d'un simple balayage.
     private func presentNextQueuedSaga(attempt: Int = 0) {
@@ -1316,6 +1366,7 @@ struct SwipeDeckView: View {
     /// une feuille du deck peut s'y présenter.
     private var isDiscoverFront: Bool {
         selectedTab == 2 && !showProfile && readingCard == nil && playingTrailer == nil
+            && !showDoorSteps && doorGrid == nil && pendingQuestion == nil
     }
 
     /// Le retour arrière. La carte rentre par le bord d'où elle est sortie : sans

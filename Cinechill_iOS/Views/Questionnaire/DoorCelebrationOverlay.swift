@@ -24,6 +24,8 @@ struct DoorCelebrationOverlay: View {
     let onDismiss: () -> Void
     /// « Ouvrir CinéMatch », une fois la dernière étape gagnée.
     let onShowDoor: () -> Void
+    /// La planche d'une étape de goût, quand elle est tout ce qui reste.
+    let onStartStep: (DoorArtifactKey) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
@@ -135,6 +137,15 @@ struct DoorCelebrationOverlay: View {
                 ? String(localized: "Il te propose une série à commencer, d'après tes goûts.", bundle: .app)
                 : String(localized: "Il te propose le film de ce soir, d'après tes goûts.", bundle: .app)
         }
+        // Il ne reste que des planches : on dit ce qu'on va y faire.
+        if tasteStep == .deceptions, left == 1 {
+            return String(localized: "Plus qu'une étape : touche les films qui t'ont déçu. Si aucun ne t'a déçu, ça compte aussi.", bundle: .app)
+        }
+        if tasteStep == .coeur, left == 1 {
+            return series
+                ? String(localized: "Plus qu'une étape : touche les saisons que tu as adorées.", bundle: .app)
+                : String(localized: "Plus qu'une étape : touche les films que tu as adorés.", bundle: .app)
+        }
         if left == 1, let missing = door.keys.first(where: { door.artifact($0)?.done != true }) {
             return String(localized: "Plus qu'une étape avant que CinéMatch s'ouvre : \(missing.displayName(series: series)).", bundle: .app)
         }
@@ -143,12 +154,23 @@ struct DoorCelebrationOverlay: View {
             : String(localized: "Plus que \(left) étapes avant que CinéMatch s'ouvre. Il te proposera alors le film de ce soir, d'après tes goûts.", bundle: .app)
     }
 
+    /// La première étape qui reste, quand toutes celles qui restent se font
+    /// sur une planche. Sinon la suite est de balayer, et l'on continue.
+    private var tasteStep: DoorArtifactKey? {
+        let missing = door.keys.filter { door.artifact($0)?.done != true }
+        guard missing.allSatisfy({ $0 == .coeur || $0 == .deceptions }) else { return nil }
+        return missing.first
+    }
+
     // MARK: - Les actions
 
     @ViewBuilder
     private var actions: some View {
         if isUnlocked {
             PlanButton(title: String(localized: "Ouvrir CinéMatch", bundle: .app), action: onShowDoor)
+            textButton(String(localized: "Plus tard", bundle: .app), action: onDismiss)
+        } else if let tasteStep {
+            PlanButton(title: tasteStep.actionTitle) { onStartStep(tasteStep) }
             textButton(String(localized: "Plus tard", bundle: .app), action: onDismiss)
         } else {
             // Une seule issue : la rangée dit déjà ce qu'il reste, et « Voir ce

@@ -337,6 +337,40 @@ final class SwipeDeckViewModel {
         Task { await refillIfNeeded() }
     }
 
+    // MARK: - « Tu en es où ? »
+
+    /// Une série balayée à droite ne range rien tant qu'on n'a pas dit où on en
+    /// est : la carte quitte le deck, et la feuille écrit elle-même.
+    func holdForSeriesAnswer() {
+        guard !cards.isEmpty else { return }
+        commitHeldSwipe()
+        cards.removeFirst()
+        prefetchUpcoming()
+        Task { await refillIfNeeded() }
+    }
+
+    /// La feuille a écrit ces décisions : elles comptent comme des « vu » du
+    /// deck en attendant que la galerie les rende.
+    func seriesAnswered(_ decisions: [PendingSwipe]) {
+        let seen = decisions.filter { $0.decision == .seen }
+        guard !seen.isEmpty else { return }
+        sentSeen = Array((sentSeen + seen).suffix(30))
+        for swipe in seen where swipe.isJudged { sentJudgedIDs.insert(swipe.card.mediaItem.id) }
+        addedThisSession += 1
+        if sessionMilestonesEnabled, Self.milestones.contains(addedThisSession) {
+            celebratedMilestone = addedThisSession
+        }
+        BadgesViewModel.noteDecision()
+    }
+
+    /// La feuille refermée sans réponse : rien n'est écrit, la carte revient.
+    func restore(_ card: SwipeCard) {
+        guard card.isSeries == (format == .series),
+              !cards.contains(where: { $0.id == card.id }) else { return }
+        cards.insert(card, at: 0)
+        prefetchUpcoming()
+    }
+
     /// Les « vu » partis au serveur et pas encore revenus par la galerie. En
     /// balayant vite, le compte de la galerie retardait d'autant : la planche
     /// des paliers annonçait 25 pendant que l'en-tête passait à 26.

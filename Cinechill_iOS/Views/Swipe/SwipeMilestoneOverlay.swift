@@ -67,6 +67,9 @@ struct SwipeGoalMilestoneOverlay: View {
     let count: Int
     let target: Int
     var isSeries = false
+    /// Les autres étapes de la Porte sont faites : ces films ouvrent CinéMatch.
+    /// Sinon la planche ne le promet pas.
+    var opensDoor = true
 
     private var fraction: Double { target > 0 ? min(1, Double(count) / Double(target)) : 0 }
 
@@ -119,7 +122,7 @@ struct SwipeGoalMilestoneOverlay: View {
             .foregroundStyle(Ink.ink3)
             .padding(.top, 6)
 
-            Text(Self.message(count: count, target: target, isSeries: isSeries))
+            Text(Self.message(count: count, target: target, isSeries: isSeries, opensDoor: opensDoor))
                 .planFont(13.5)
                 .foregroundStyle(Ink.ink2)
                 .lineSpacing(2)
@@ -136,11 +139,21 @@ struct SwipeGoalMilestoneOverlay: View {
                 .strokeBorder(Ink.ruleSet, lineWidth: 1)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.spokenText(count: count, target: target, isSeries: isSeries))
+        .accessibilityLabel(Self.spokenText(count: count, target: target, isSeries: isSeries, opensDoor: opensDoor))
     }
 
-    static func message(count: Int, target: Int, isSeries: Bool) -> String {
+    static func message(count: Int, target: Int, isSeries: Bool, opensDoor: Bool) -> String {
         let left = max(0, target - count)
+        guard opensDoor else {
+            if isSeries {
+                return left == 1
+                    ? String(localized: "Encore 1 série pour l'étape Séries vues.", bundle: .app)
+                    : String(localized: "Encore \(left) séries pour l'étape Séries vues.", bundle: .app)
+            }
+            return left == 1
+                ? String(localized: "Encore 1 film pour l'étape Films vus.", bundle: .app)
+                : String(localized: "Encore \(left) films pour l'étape Films vus.", bundle: .app)
+        }
         if isSeries {
             return left == 1
                 ? String(localized: "Encore 1 série et CinéMatch des séries s'ouvre.", bundle: .app)
@@ -151,11 +164,11 @@ struct SwipeGoalMilestoneOverlay: View {
             : String(localized: "Encore \(left) films et CinéMatch s'ouvre. Il te proposera le film de ce soir, d'après tes goûts.", bundle: .app)
     }
 
-    static func spokenText(count: Int, target: Int, isSeries: Bool) -> String {
+    static func spokenText(count: Int, target: Int, isSeries: Bool, opensDoor: Bool) -> String {
         let total = isSeries
             ? String(localized: "\(count) séries vues sur \(target).", bundle: .app)
             : String(localized: "\(count) films vus sur \(target).", bundle: .app)
-        return total + " " + message(count: count, target: target, isSeries: isSeries)
+        return total + " " + message(count: count, target: target, isSeries: isSeries, opensDoor: opensDoor)
     }
 
     /// Les paliers d'une cible : le quart, la moitié, les trois quarts et le
