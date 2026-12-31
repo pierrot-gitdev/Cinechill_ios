@@ -681,17 +681,62 @@ final class CineMatchViewModel {
     }
 
     /// Le lancement part au serveur sans être attendu ; la vue ouvre l'URL.
-    func start(_ film: CineMatchFilm) {
+    /// `addedSeason` : la vue vient de ranger la saison 1 dans la watchlist.
+    func start(_ film: CineMatchFilm, addedSeason: Bool = false) {
         let client = client
         let format = format
         let evening = eveningID
         eveningClosed = true
-        Task { try? await client.recordLaunch(tmdbID: film.id, format: format, evening: evening) }
+        sendLaunch { try? await client.recordLaunch(tmdbID: film.id, format: format, evening: evening) }
         concludedFilm = film
+        launchAddedSeason = addedSeason
         launchedAt = .now
         step = .conclusion
         flushExposureInBackground()
         saveEvening()
+    }
+
+    /// La saison 1 est entrée dans la watchlist par ce lancement, et non avant.
+    private var launchAddedSeason = false
+
+    /// Le dernier envoi d'un lancement ou de son retrait, dans l'ordre : retiré
+    /// avant d'être arrivé, un lancement resterait noté.
+    private var launchSending: Task<Void, Never>?
+
+    private func sendLaunch(_ send: @escaping () async -> Void) {
+        let previous = launchSending
+        launchSending = Task {
+            await previous?.value
+            await send()
+        }
+    }
+
+    /// Vrai quand le film lancé vient des cinq : les autres sont encore là. La
+    /// proposition du jour n'en a pas d'autre à montrer.
+    var canChooseAnother: Bool {
+        guard step == .conclusion, let concludedFilm else { return false }
+        return films.count > 1 && films.contains { $0.id == concludedFilm.id }
+    }
+
+    /// « Choisir un autre film » : la soirée reprend sur les cinq, au film
+    /// qu'on vient de quitter. Rend ce film et dit si sa saison 1 est à sortir
+    /// de la watchlist ; la vue retire ce que le lancement avait posé.
+    func chooseAnother() -> (film: CineMatchFilm, addedSeason: Bool)? {
+        guard canChooseAnother, let film = concludedFilm else { return nil }
+        let client = client
+        let format = format
+        let evening = eveningID
+        sendLaunch { try? await client.recordUnlaunch(tmdbID: film.id, format: format, evening: evening) }
+        leaveResult()
+        let addedSeason = launchAddedSeason
+        concludedFilm = nil
+        launchedAt = nil
+        launchAddedSeason = false
+        eveningClosed = false
+        currentIndex = films.firstIndex { $0.id == film.id } ?? 0
+        step = .five
+        saveEvening()
+        return (film, addedSeason)
     }
 
     // MARK: - Films marqués
@@ -1108,7 +1153,7 @@ final class CineMatchViewModel {
             films: films, currentIndex: currentIndex, marks: marks, refusalReasons: refusalReasons,
             widening: widening, sessionID: sessionID, isReferenceRun: isReferenceRun,
             anchor: anchor, secondFilm: secondFilm, facets: askedFacets, tweak: chosenTweak, style: fiveStyle,
-            concludedFilm: concludedFilm, launchedAt: launchedAt
+            concludedFilm: concludedFilm, launchedAt: launchedAt, launchAddedSeason: launchAddedSeason
         ))
     }
 
@@ -1150,6 +1195,7 @@ final class CineMatchViewModel {
         fiveStyle = saved.style
         concludedFilm = saved.concludedFilm
         launchedAt = saved.launchedAt
+        launchAddedSeason = saved.launchAddedSeason ?? false
         step = saved.concludedFilm == nil ? .five : .conclusion
     }
 
@@ -1244,6 +1290,7 @@ final class CineMatchViewModel {
     private func clearFive() {
         CineMatchEveningStore.clear()
         launchedAt = nil
+        launchAddedSeason = false
         marks = [:]
         refusalReasons = [:]
         freshFilmIDs = []

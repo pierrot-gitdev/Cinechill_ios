@@ -9,10 +9,13 @@ import FirebaseAuth
 /// « Sauvegarder mes films » : rattacher le compte du téléphone à Apple ou
 /// Google, pour retrouver sa galerie sur un autre appareil.
 ///
-/// La même feuille porte la suite, quand ce compte Apple ou Google a déjà une
-/// galerie : elle demande avant de réunir les deux (voir
-/// `AuthService.saveFilms`). La feuille ne se ferme alors pas d'un geste : il
-/// faut choisir.
+/// Qui a créé son compte par email y entre aussi d'ici. Avant, « J'ai déjà un
+/// compte » n'existait que sur l'accueil : une fois dans l'app, il fallait
+/// effacer ses données pour y revenir.
+///
+/// La même feuille porte la suite, quand ce compte a déjà une galerie : elle
+/// demande avant de réunir les deux (voir `AuthService.saveFilms`). La feuille
+/// ne se ferme alors pas d'un geste : il faut choisir.
 ///
 /// S'ouvre depuis les réglages, et une seule fois d'elle-même, à 50 films
 /// (`SaveFilmsPrompt`).
@@ -22,17 +25,27 @@ struct SaveFilmsSheet: View {
 
     private enum Phase {
         case choose
+        case email
         case merge(AccountMerge)
     }
+
+    private enum FormField: Hashable { case email, password }
 
     @State private var phase: Phase = .choose
     @State private var working: AuthService.SaveProvider?
     @State private var isMerging = false
+    @State private var isEntering = false
+    @State private var isSendingReset = false
+    @State private var email = ""
+    @State private var password = ""
+    /// L'adresse à qui le lien vient de partir.
+    @State private var resetSentTo: String?
+    @FocusState private var focus: FormField?
     @State private var failure: AuthFailure?
     @State private var contentHeight: CGFloat = 320
     @State private var bottomInset: CGFloat = 0
 
-    private var isBusy: Bool { working != nil || isMerging }
+    private var isBusy: Bool { working != nil || isMerging || isEntering || isSendingReset }
 
     private var pendingMerge: AccountMerge? {
         if case .merge(let merge) = phase { return merge }
@@ -45,6 +58,8 @@ struct SaveFilmsSheet: View {
                 switch phase {
                 case .choose:
                     choose
+                case .email:
+                    signIn
                 case .merge(let merge):
                     mergeQuestion(merge)
                 }
@@ -61,6 +76,7 @@ struct SaveFilmsSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.safeAreaInsets.bottom
         } action: { inset in
@@ -111,9 +127,77 @@ struct SaveFilmsSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 2)
+            quiet(String(localized: "J'ai déjà un compte avec un email", bundle: .app), tint: Ink.ink) {
+                openSignIn()
+            }
             quiet(String(localized: "Plus tard", bundle: .app)) { dismiss() }
         }
         .padding(.top, 24)
+    }
+
+    // MARK: - L'ancien compte par email
+
+    @ViewBuilder
+    private var signIn: some View {
+        heading(
+            String(localized: "Me connecter", bundle: .app),
+            String(localized: "On retrouve ta galerie, et on te demande avant d'y ajouter les films de cet appareil.", bundle: .app)
+        )
+
+        VStack(alignment: .leading, spacing: 24) {
+            PlanField(
+                label: String(localized: "Email", bundle: .app), text: $email, field: .email, focus: $focus,
+                keyboard: .emailAddress,
+                contentType: .username,
+                error: message(for: .email),
+                isDisabled: isBusy,
+                onSubmit: { focus = .password }
+            )
+            PlanField(
+                label: String(localized: "Mot de passe", bundle: .app), text: $password, field: .password, focus: $focus,
+                placeholder: "••••••••",
+                isSecure: true,
+                contentType: .password,
+                submitLabel: .go,
+                accessory: .action(String(localized: "Oublié ?", bundle: .app)) { sendReset() },
+                error: message(for: .password),
+                note: resetSentTo.map {
+                    String(localized: "Si un compte existe pour \($0), tu recevras un email dans la minute. Pense à regarder dans tes spams.", bundle: .app)
+                },
+                isDisabled: isBusy,
+                onSubmit: { if canSignIn { enter() } }
+            )
+        }
+        .padding(.top, 24)
+
+        alert
+
+        VStack(spacing: 10) {
+            PlanButton(
+                title: String(localized: "Se connecter", bundle: .app),
+                loadingTitle: String(localized: "Connexion…", bundle: .app),
+                isLoading: isEntering,
+                isEnabled: canSignIn && !isSendingReset
+            ) {
+                enter()
+            }
+            quiet(String(localized: "Retour", bundle: .app)) {
+                focus = nil
+                failure = nil
+                password = ""
+                resetSentTo = nil
+                withAnimation(Metrics.shift) { phase = .choose }
+            }
+        }
+        .padding(.top, 24)
+    }
+
+    private var canSignIn: Bool {
+        AuthService.isPlausibleEmail(AuthService.normalize(email)) && !password.isEmpty
+    }
+
+    private func message(for field: AuthField) -> String? {
+        failure?.field == field ? failure?.message : nil
     }
 
     // MARK: - La réunion
@@ -122,16 +206,25 @@ struct SaveFilmsSheet: View {
     private func mergeQuestion(_ merge: AccountMerge) -> some View {
         heading(
             String(localized: "Tu as déjà un compte Cinechill", bundle: .app),
-            String(localized: "Sa galerie contient \(merge.existingFilms) films.", bundle: .app)
-                + " "
-                + String(localized: "On peut y ajouter les \(merge.phoneFilms) films de cet appareil.", bundle: .app)
+            galleries(merge)
         )
+
+        if let profile = merge.phoneProfile {
+            Text(lostProfile(profile))
+                .planFont(14.5, weight: .medium)
+                .foregroundStyle(Ink.ink)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
+        }
 
         alert
 
         VStack(spacing: 10) {
             PlanButton(
-                title: String(localized: "Réunir mes films", bundle: .app),
+                title: merge.phoneGallery.isEmpty
+                    ? String(localized: "Utiliser ce compte", bundle: .app)
+                    : String(localized: "Réunir mes films", bundle: .app),
                 isLoading: isMerging,
                 isEnabled: !isMerging
             ) {
@@ -142,6 +235,34 @@ struct SaveFilmsSheet: View {
             }
         }
         .padding(.top, 24)
+    }
+
+    private func galleries(_ merge: AccountMerge) -> String {
+        let existing = merge.existingGallery.isEmpty
+            ? String(localized: "Sa galerie est vide.", bundle: .app)
+            : String(localized: "Sa galerie contient \(contents(merge.existingGallery)).", bundle: .app)
+        guard !merge.phoneGallery.isEmpty else { return existing }
+        return existing + " "
+            + String(localized: "On peut y ajouter celle de cet appareil : \(contents(merge.phoneGallery)).", bundle: .app)
+    }
+
+    /// « 84 films et 12 séries », sans ce qui manque.
+    private func contents(_ gallery: AccountMerge.Gallery) -> String {
+        let films = String(localized: "\(gallery.films) films", bundle: .app)
+        let series = String(localized: "\(gallery.series) séries", bundle: .app)
+        if gallery.series == 0 { return films }
+        if gallery.films == 0 { return series }
+        return String(localized: "\(films) et \(series)", bundle: .app)
+    }
+
+    /// Le profil public du téléphone ne suit pas dans l'autre compte.
+    private func lostProfile(_ profile: AccountMerge.Profile) -> String {
+        let handle = "@\(profile.handle)"
+        return switch profile.followers {
+        case 0: String(localized: "Ton pseudo \(handle) ne sera pas conservé.", bundle: .app)
+        case 1: String(localized: "Ton pseudo \(handle) et ton abonné ne seront pas conservés.", bundle: .app)
+        default: String(localized: "Ton pseudo \(handle) et tes \(profile.followers) abonnés ne seront pas conservés.", bundle: .app)
+        }
     }
 
     // MARK: - Les pièces
@@ -164,18 +285,33 @@ struct SaveFilmsSheet: View {
 
     @ViewBuilder
     private var alert: some View {
-        if let failure {
-            PlanAlert(message: failure.message, retry: nil)
-                .padding(.top, 20)
-                .transition(.opacity)
+        if let failure, failure.field == .form {
+            VStack(alignment: .leading, spacing: 0) {
+                PlanAlert(message: failure.message, retry: nil)
+                if failure.existingEmail != nil {
+                    Button { openSignIn(with: failure.existingEmail) } label: {
+                        Text("Me connecter avec cet email", bundle: .app)
+                            .planFont(14, weight: .medium)
+                            .underline()
+                            .foregroundStyle(Ink.ink)
+                            .frame(minHeight: Metrics.control)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressableScaleStyle(scale: 0.97))
+                    .disabled(isBusy)
+                }
+            }
+            .padding(.top, 20)
+            .transition(.opacity)
         }
     }
 
-    private func quiet(_ title: String, action: @escaping () -> Void) -> some View {
+    private func quiet(_ title: String, tint: Color = Ink.ink2, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .planFont(14, weight: .medium)
-                .foregroundStyle(Ink.ink2)
+                .foregroundStyle(tint)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: Metrics.control)
                 .contentShape(Rectangle())
@@ -185,6 +321,60 @@ struct SaveFilmsSheet: View {
     }
 
     // MARK: - Les gestes
+
+    private func openSignIn(with address: String? = nil) {
+        if let address, !address.isEmpty { email = address }
+        failure = nil
+        withAnimation(Metrics.shift) { phase = .email }
+    }
+
+    private func enter() {
+        guard !isBusy, canSignIn else { return }
+        focus = nil
+        isEntering = true
+        failure = nil
+        resetSentTo = nil
+        Task {
+            defer { isEntering = false }
+            do {
+                switch try await authService.saveFilms(email: email, password: password) {
+                case .saved:
+                    Haptics.success()
+                    dismiss()
+                case .cancelled:
+                    break
+                case .merge(let merge):
+                    password = ""
+                    withAnimation(Metrics.shift) { phase = .merge(merge) }
+                }
+            } catch let error as AuthFailure {
+                report(error)
+            } catch {
+                report(AuthFailure(field: .form, message: error.localizedDescription))
+            }
+        }
+    }
+
+    /// « Oublié ? » : le lien part à l'adresse déjà saisie, sans changer
+    /// d'écran.
+    private func sendReset() {
+        guard !isBusy else { return }
+        isSendingReset = true
+        failure = nil
+        resetSentTo = nil
+        Task {
+            defer { isSendingReset = false }
+            do {
+                try await authService.sendPasswordReset(email: email)
+                focus = nil
+                resetSentTo = AuthService.normalize(email)
+            } catch let error as AuthFailure {
+                report(error)
+            } catch {
+                report(AuthFailure(field: .form, message: error.localizedDescription))
+            }
+        }
+    }
 
     private func save(with provider: AuthService.SaveProvider) {
         guard !isBusy else { return }

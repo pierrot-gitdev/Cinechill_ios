@@ -762,21 +762,59 @@ struct CineMatchFiveView: View {
                         openPlatform(for: film)
                     }
                 }
-                Button {
-                    viewModel.backToHome()
-                } label: {
-                    Text("Retour à l'accueil", bundle: .app)
-                        .planFont(13.5, weight: .medium)
-                        .foregroundStyle(Ink.ink2)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: Metrics.control)
-                        .contentShape(Rectangle())
+                // Côte à côte, et l'une sous l'autre quand le texte agrandi
+                // ne tient plus sur la ligne.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { launchedExits(film) }
+                    VStack(spacing: 0) { launchedExits(film) }
                 }
-                .buttonStyle(PressableScaleStyle(scale: 0.97))
             }
             .padding(.top, 14)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func launchedExits(_ film: CineMatchFilm) -> some View {
+        if viewModel.canChooseAnother {
+            launchedExit(
+                film.isSeries
+                    ? String(localized: "Choisir une autre série", bundle: .app)
+                    : String(localized: "Choisir un autre film", bundle: .app),
+                tint: Ink.ink,
+                action: chooseAnother
+            )
+        }
+        launchedExit(String(localized: "Retour à l'accueil", bundle: .app), tint: Ink.ink2) {
+            viewModel.backToHome()
+        }
+    }
+
+    private func launchedExit(_ title: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .planFont(13.5, weight: .medium)
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: Metrics.control)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.97))
+    }
+
+    /// Le lancement n'a pas eu lieu : ce qu'il avait posé s'en va (la question
+    /// du lendemain, sa notification, la saison 1 entrée dans la watchlist), et
+    /// la salle se rallume sur les cinq.
+    private func chooseAnother() {
+        guard let (film, addedSeason) = viewModel.chooseAnother() else { return }
+        PendingVerdict.clear(tmdbID: film.id)
+        LocalReminders.cancelVerdict(ifAnyOf: [film.item.id])
+        if addedSeason { libraryStore.takeBackFromWatchlist(film.firstSeason) }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .easeInOut(duration: 0.45)) {
+            launch = 0
+        }
     }
 
     /// « Lancer sur Netflix » ; sans nom de plateforme, « Lancer le film ».
@@ -1507,16 +1545,21 @@ struct CineMatchFiveView: View {
         // Commencer une série, c'est mettre sa saison 1 dans la file, au
         // premier épisode : c'est la watchlist qui prendra le relais dès le
         // soir suivant. Une saison 1 déjà dans la file garde son épisode.
-        if film.isSeries, libraryStore.watchlistEntry(for: film.firstSeason) == nil {
-            addToWatchlist(film)
-        }
-        viewModel.start(film)
+        let addsSeason = film.isSeries && libraryStore.watchlistEntry(for: film.firstSeason) == nil
+        if addsSeason { addToWatchlist(film) }
+        viewModel.start(film, addedSeason: addsSeason)
         // Demain, à la première ouverture de l'app, on demande comment
         // c'était : films et séries, notifications autorisées ou non.
         PendingVerdict.save(film.item)
         // Un film : demain à 19 h, on demande comment c'était.
         if !film.isSeries {
-            Task { await NotificationPermission.shared.filmStarted(film.item) }
+            Task {
+                await NotificationPermission.shared.filmStarted(film.item)
+                // Un autre film a pu être choisi pendant la demande d'autorisation.
+                if viewModel.concludedFilm?.id != film.id, viewModel.step == .five {
+                    LocalReminders.cancelVerdict(ifAnyOf: [film.item.id])
+                }
+            }
         }
         // Avant d'ouvrir la plateforme : une fois l'app passée en arrière-plan,
         // iOS refuserait de démarrer l'activité.
@@ -1530,6 +1573,7 @@ struct CineMatchFiveView: View {
         }
         Task {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 250 : 950))
+            guard viewModel.concludedFilm?.id == film.id else { return }
             openPlatform(for: film)
         }
     }

@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// La feuille du scénario de la soirée : avec qui, combien de temps, et où. Pour une série, aussi : combien de saisons on accepte.
+/// La feuille du scénario de la soirée : avec des enfants ou non, combien de temps, et où. Pour une série, aussi : combien de saisons on accepte.
 ///
 /// Chaque réponse s'applique **au tap**, comme dans les réglages : refermer la
 /// feuille d'un geste garde ce qu'on a choisi. « C'est bon » ne fait que la
@@ -34,6 +34,13 @@ struct CineMatchSituationSheet: View {
         )
     }
 
+    private var withChildren: Binding<Bool> {
+        Binding(
+            get: { viewModel.situation.company == .family },
+            set: { isOn in apply { $0.company = isOn ? .family : .alone } }
+        )
+    }
+
     private var includesRentals: Binding<Bool> {
         Binding(
             get: { viewModel.situation.includesRentals },
@@ -49,22 +56,8 @@ struct CineMatchSituationSheet: View {
                     .foregroundStyle(Ink.ink)
                     .accessibilityAddTraits(.isHeader)
 
-                question(isSeries
-                    ? String(localized: "Tu la regardes avec qui ?", bundle: .app)
-                    : String(localized: "Tu le regardes avec qui ?", bundle: .app))
+                children
                     .padding(.top, 18)
-
-                FlowLayout(spacing: 6) {
-                    ForEach(CineMatchCompany.allCases, id: \.self) { company in
-                        PlanChip(
-                            title: company.scenarioLabel,
-                            isOn: viewModel.situation.company == company
-                        ) {
-                            apply { $0.company = company }
-                        }
-                    }
-                }
-                .padding(.top, 9)
 
                 question(isSeries
                     ? String(localized: "Des épisodes de quelle longueur ?", bundle: .app)
@@ -164,11 +157,31 @@ struct CineMatchSituationSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// La seule compagnie qui change les propositions. « Seul » et « À
+    /// plusieurs » donnaient les mêmes films (décision du 31 décembre 2026).
+    private var children: some View {
+        option(
+            isOn: withChildren,
+            title: String(localized: "Des enfants regardent", bundle: .app),
+            detail: isSeries
+                ? String(localized: "On écarte l'horreur et les séries interdites aux moins de 16 ans.", bundle: .app)
+                : String(localized: "On écarte l'horreur et les films interdits aux moins de 16 ans.", bundle: .app)
+        )
+    }
+
     private var rentals: some View {
-        Toggle(isOn: includesRentals) {
+        option(
+            isOn: includesRentals,
+            title: String(localized: "Ajouter les films à louer", bundle: .app),
+            detail: String(localized: "La location est payante. On te dit où louer.", bundle: .app)
+        )
+    }
+
+    private func option(isOn: Binding<Bool>, title: String, detail: String) -> some View {
+        Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 4) {
-                question(String(localized: "Ajouter les films à louer", bundle: .app))
-                Text("La location est payante. On te dit où louer.", bundle: .app)
+                question(title)
+                Text(detail)
                     .planFont(12)
                     .foregroundStyle(Ink.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -253,17 +266,6 @@ private struct CineMatchSituationRetry: ViewModifier {
     private func retryIfChanged() {
         guard let before, before != viewModel.situation else { return }
         Task { await viewModel.retry() }
-    }
-}
-
-extension CineMatchCompany {
-    /// Le libellé de la puce, repris mot pour mot dans le bandeau de l'accueil.
-    var scenarioLabel: String {
-        switch self {
-        case .alone: String(localized: "Seul", bundle: .app)
-        case .duo: String(localized: "À plusieurs", bundle: .app)
-        case .family: String(localized: "En famille", bundle: .app)
-        }
     }
 }
 

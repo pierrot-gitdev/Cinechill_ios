@@ -79,6 +79,8 @@ protocol CineMatchFetching: Sendable {
                     evening: String?) async throws
     /// « Je le garde, en fait » : le refus est retiré.
     func recordUnpass(tmdbID: Int, format: MediaFormat, evening: String?) async throws
+    /// « Choisir un autre film » : le lancement est retiré.
+    func recordUnlaunch(tmdbID: Int, format: MediaFormat, evening: String?) async throws
     /// « À voir plus tard » : le film proposé est entré dans la watchlist. Ce
     /// n'est ni un refus ni un lancement.
     func recordLater(tmdbID: Int, format: MediaFormat, evening: String?) async throws
@@ -259,6 +261,12 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
     func recordUnpass(tmdbID: Int, format: MediaFormat, evening: String?) async throws {
         _ = try await post(to: APIEndpoints.sessionOutcome(), body: Self.adding(evening, to: [
             "kind": "unpass", "tmdbId": tmdbID, "format": format.rawValue,
+        ]))
+    }
+
+    func recordUnlaunch(tmdbID: Int, format: MediaFormat, evening: String?) async throws {
+        _ = try await post(to: APIEndpoints.sessionOutcome(), body: Self.adding(evening, to: [
+            "kind": "unlaunch", "tmdbId": tmdbID, "format": format.rawValue,
         ]))
     }
 

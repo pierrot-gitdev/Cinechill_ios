@@ -521,6 +521,18 @@ final class LibraryStore: ObservableObject {
         }
     }
 
+    /// Une saison entrée par un lancement qu'on vient d'annuler : elle ressort
+    /// sans compter comme une série arrêtée, ni proposer de la remettre.
+    func takeBackFromWatchlist(_ item: MediaItem) {
+        Task {
+            // Son entrée peut être encore en route : elle passerait après.
+            while pendingStatus(for: item) == .toWatch {
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            setStatus(.none, for: item, options: ["stopped": false])
+        }
+    }
+
     /// « Annuler » : les titres reviennent tels qu'ils étaient. Le serveur a
     /// gardé qui les recommandait, la vidéo d'origine et l'épisode en cours.
     func undoRemoval(_ removal: WatchlistRemoval) {

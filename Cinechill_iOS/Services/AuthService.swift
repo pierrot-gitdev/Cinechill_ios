@@ -81,6 +81,10 @@ nonisolated struct AuthFailure: LocalizedError, Equatable {
     /// un refus d'Apple. Faux pour un lien expiré ou un compte désactivé, où
     /// « Réessayer » ne mènerait nulle part.
     var isRetryable = false
+    /// L'adresse d'un compte à mot de passe qu'on vient de trouver en voulant
+    /// rattacher Google ou Apple : la feuille propose d'y entrer. Vide quand
+    /// Firebase ne la dit pas.
+    var existingEmail: String?
 
     var errorDescription: String? { message }
 
@@ -95,6 +99,7 @@ nonisolated struct AuthFailure: LocalizedError, Equatable {
             && lhs.message == rhs.message
             && lhs.repair == rhs.repair
             && lhs.isRetryable == rhs.isRetryable
+            && lhs.existingEmail == rhs.existingEmail
     }
 }
 
@@ -333,8 +338,9 @@ final class AuthService: ObservableObject {
     /// refuse le rattachement. On ouvre alors ce compte à côté, sans quitter
     /// celui du téléphone (`AccountMerge`) : la personne choisit ensuite de
     /// réunir les deux galeries (`completeMerge`) ou de rester où elle est
-    /// (`cancelMerge`). Quand l'une des deux galeries est vide, il n'y a rien
-    /// à demander : on réunit tout de suite.
+    /// (`cancelMerge`). Quand l'une des deux galeries est vide et que le
+    /// téléphone n'a pas de pseudo, il n'y a rien à demander : on réunit tout
+    /// de suite.
     func saveFilms(with provider: SaveProvider) async throws -> SaveOutcome {
 #if canImport(FirebaseAuth)
         guard let phone = Auth.auth().currentUser, Self.isUnsaved(phone) else { return .saved }
@@ -387,17 +393,56 @@ final class AuthService: ObservableObject {
 #endif
     }
 
+    /// « J'ai déjà un compte avec un email » : entrer dans un ancien compte à
+    /// mot de passe depuis l'app, sans quitter celui du téléphone. La suite est
+    /// celle d'Apple et de Google.
+    func saveFilms(email: String, password: String) async throws -> SaveOutcome {
+        let address = Self.normalize(email)
+        guard Self.isPlausibleEmail(address) else {
+            throw fail(AuthFailure(field: .email, message: String(localized: "Cette adresse n'est pas valide.", bundle: .app)))
+        }
+        guard !password.isEmpty else {
+            throw fail(AuthFailure(field: .password, message: String(localized: "Saisis ton mot de passe.", bundle: .app)))
+        }
+#if canImport(FirebaseAuth)
+        guard let phone = Auth.auth().currentUser, Self.isUnsaved(phone) else { return .saved }
+        let credential = EmailAuthProvider.credential(withEmail: address, password: password)
+        let merge: AccountMerge
+        do {
+            merge = try await AccountMerge.open(with: credential, phone: phone)
+        } catch {
+            // Rien n'est ouvert : l'erreur vient de l'adresse, du mot de passe
+            // ou du réseau, et se dit sous le bon champ.
+            AccountMerge.close()
+            throw fail(Self.translate(error, during: .signIn))
+        }
+        return try await settle(merge)
+#else
+        throw fail(Self.sdkMissing)
+#endif
+    }
+
 #if canImport(FirebaseAuth)
     private func openExistingAccount(with credential: AuthCredential, keeping phone: FirebaseAuth.User) async throws -> SaveOutcome {
         let merge: AccountMerge
         do {
             merge = try await AccountMerge.open(with: credential, phone: phone)
+        } catch {
+            AccountMerge.close()
+            throw fail(Self.mergeFailure)
+        }
+        return try await settle(merge)
+    }
+
+    /// Le compte retrouvé est ouvert : on demande, ou on réunit tout de suite.
+    private func settle(_ merge: AccountMerge) async throws -> SaveOutcome {
+        do {
             try await merge.preview()
         } catch {
             AccountMerge.close()
             throw fail(Self.mergeFailure)
         }
-        guard merge.phoneFilms == 0 || merge.existingFilms == 0 else { return .merge(merge) }
+        guard !merge.needsAnswer else { return .merge(merge) }
         try await completeMerge(merge)
         return .saved
     }
@@ -775,11 +820,12 @@ final class AuthService: ObservableObject {
         case AuthErrorCode.emailAlreadyInUse.rawValue where operation == .link,
              AuthErrorCode.accountExistsWithDifferentCredential.rawValue where operation == .link:
             // Google sur une adresse déjà inscrite par mot de passe : ce
-            // compte-là ne se retrouve qu'avec son mot de passe, depuis
-            // « J'ai déjà un compte ».
+            // compte-là ne se retrouve qu'avec son mot de passe. La feuille
+            // propose d'y entrer (`existingEmail`).
             return AuthFailure(
                 field: .form,
-                message: String(localized: "Un compte Cinechill existe déjà avec cette adresse email.", bundle: .app)
+                message: String(localized: "Un compte Cinechill existe déjà avec cette adresse email.", bundle: .app),
+                existingEmail: (error as NSError).userInfo[AuthErrors.userInfoEmailKey] as? String ?? ""
             )
 
         case AuthErrorCode.emailAlreadyInUse.rawValue:

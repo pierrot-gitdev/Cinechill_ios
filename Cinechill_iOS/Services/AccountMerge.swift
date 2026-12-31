@@ -8,7 +8,7 @@ import FirebaseAuth
 import FirebaseCore
 
 /// Deux galeries à réunir : celle du téléphone, sans compte, et celle d'un
-/// compte Apple ou Google retrouvé en voulant sauvegarder ses films.
+/// compte Apple, Google ou email retrouvé en voulant sauvegarder ses films.
 ///
 /// Le compte retrouvé (`existing`) est ouvert dans une seconde instance de
 /// Firebase. La session de l'app reste celle du téléphone (`phone`) tant que
@@ -25,12 +25,31 @@ final class AccountMerge: Identifiable {
     let phone: FirebaseAuth.User
     let existing: FirebaseAuth.User
 
-    /// Les films de chaque galerie, comptés par le serveur.
-    private(set) var phoneFilms = 0
-    private(set) var existingFilms = 0
+    /// Ce que contient chaque galerie, compté par le serveur.
+    private(set) var phoneGallery = Gallery()
+    private(set) var existingGallery = Gallery()
+    /// Le profil public du téléphone, qui ne suit pas dans l'autre compte.
+    private(set) var phoneProfile: Profile?
     /// Une réunion a été demandée : sans réponse, on ne sait plus si le
     /// compte du téléphone existe encore.
     private(set) var wasRequested = false
+
+    struct Gallery {
+        var films = 0
+        var series = 0
+        var isEmpty: Bool { films == 0 && series == 0 }
+    }
+
+    struct Profile {
+        let handle: String
+        let followers: Int
+    }
+
+    /// Rien à demander quand une des deux galeries est vide, sauf si un
+    /// pseudo disparaît.
+    var needsAnswer: Bool {
+        phoneProfile != nil || !(phoneGallery.isEmpty || existingGallery.isEmpty)
+    }
 
     init(phone: FirebaseAuth.User, existing: FirebaseAuth.User) {
         self.phone = phone
@@ -57,12 +76,13 @@ final class AccountMerge: Identifiable {
         try? Auth.auth(app: app).signOut()
     }
 
-    /// Compte les films des deux côtés, sans rien changer.
+    /// Compte les titres des deux côtés, sans rien changer.
     func preview() async throws {
         let data = try await post(commit: false)
         let counts = try JSONDecoder().decode(Counts.self, from: data)
-        phoneFilms = counts.fromFilms
-        existingFilms = counts.toFilms
+        phoneGallery = Gallery(films: counts.fromFilms, series: counts.fromSeries ?? 0)
+        existingGallery = Gallery(films: counts.toFilms, series: counts.toSeries ?? 0)
+        phoneProfile = counts.fromHandle.map { Profile(handle: $0, followers: counts.fromFollowers ?? 0) }
     }
 
     /// Ajoute les films du téléphone au compte retrouvé ; le serveur garde
@@ -99,6 +119,11 @@ final class AccountMerge: Identifiable {
     private struct Counts: Decodable {
         let fromFilms: Int
         let toFilms: Int
+        // Absents d'un serveur d'avant janvier 2027.
+        let fromSeries: Int?
+        let toSeries: Int?
+        let fromHandle: String?
+        let fromFollowers: Int?
     }
 
     private enum MergeError: Error { case sourceGone }

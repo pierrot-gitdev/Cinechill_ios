@@ -149,8 +149,10 @@ struct CineMatchHomeView: View {
     private func scenarioStrip(width: CGFloat) -> some View {
         // Une série ajoute sa longueur : combien de saisons on accepte. À
         // quatre, « Où regarder » prend un peu de la place des autres.
-        let columnWidth = isSeries ? width * 0.24 : width / 3
-        let platformsWidth = isSeries ? width * 0.28 : width / 3
+        // « Avec qui » ne paraît que si des enfants regardent.
+        let columns = (isSeries ? 3 : 2) + (hasChildren ? 1 : 0)
+        let columnWidth = columns == 4 ? width * 0.24 : width / CGFloat(columns)
+        let platformsWidth = columns == 4 ? width * 0.28 : columnWidth
 
         return Button {
             showSituation = true
@@ -177,8 +179,10 @@ struct CineMatchHomeView: View {
                 .overlay(alignment: .bottom) { PlanEdge() }
 
                 HStack(spacing: 0) {
-                    scenarioColumn(String(localized: "Avec qui", bundle: .app), width: columnWidth, showsRule: true) {
-                        scenarioValue(viewModel.situation.company.scenarioLabel)
+                    if hasChildren {
+                        scenarioColumn(String(localized: "Avec qui", bundle: .app), width: columnWidth, showsRule: true) {
+                            scenarioValue(String(localized: "Des enfants", bundle: .app))
+                        }
                     }
                     scenarioColumn(durationColumnTitle, width: columnWidth, showsRule: true) {
                         scenarioValue(viewModel.situation.duration.scenarioLabel(series: isSeries))
@@ -311,6 +315,7 @@ struct CineMatchHomeView: View {
         }
     }
 
+    private var hasChildren: Bool { viewModel.situation.company == .family }
     private var includesRentals: Bool { !isSeries && viewModel.situation.includesRentals }
 
     private var scenarioAccessibilityLabel: String {
@@ -319,19 +324,19 @@ struct CineMatchHomeView: View {
         let platforms = names.isEmpty
             ? String(localized: "Partout", bundle: .app)
             : names.joined(separator: ", ")
-        let company = viewModel.situation.company.scenarioLabel
+        let children = hasChildren ? " " + String(localized: "Des enfants regardent.", bundle: .app) : ""
         let duration = viewModel.situation.duration.scenarioLabel(series: isSeries)
         if isSeries {
             let length = viewModel.situation.engagement.scenarioLabel
             return String(
-                localized: "Modifier ta soirée. Avec qui : \(company). Par épisode : \(duration). Longueur : \(length). Où regarder : \(platforms).",
+                localized: "Modifier ta soirée. Par épisode : \(duration). Longueur : \(length). Où regarder : \(platforms).",
                 bundle: .app
-            )
+            ) + children
         }
         return String(
-            localized: "Modifier ta soirée. Avec qui : \(company). Durée : \(duration). Où regarder : \(platforms).",
+            localized: "Modifier ta soirée. Durée : \(duration). Où regarder : \(platforms).",
             bundle: .app
-        )
+        ) + children
     }
 
     // MARK: - La télé

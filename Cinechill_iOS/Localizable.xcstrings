@@ -1256,6 +1256,38 @@
         }
       }
     },
+    "Choisir un autre film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another movie"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un autre film"
+          }
+        }
+      }
+    },
+    "Choisir une autre série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une autre série"
+          }
+        }
+      }
+    },
     "Commencer une nouvelle galerie" : {
       "localizations" : {
         "en" : {
@@ -1284,6 +1316,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "de plus pour l'obtenir"
+          }
+        }
+      }
+    },
+    "Des enfants" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kids"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des enfants"
+          }
+        }
+      }
+    },
+    "Des enfants regardent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kids are watching"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des enfants regardent"
+          }
+        }
+      }
+    },
+    "Des enfants regardent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kids are watching."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des enfants regardent."
           }
         }
       }
@@ -1332,6 +1412,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Essaie une autre durée ou d'autres plateformes."
+          }
+        }
+      }
+    },
+    "J'ai déjà un compte avec un email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I already have an account with an email"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai déjà un compte avec un email"
           }
         }
       }
@@ -2760,6 +2856,38 @@
         }
       }
     },
+    "Me connecter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me connecter"
+          }
+        }
+      }
+    },
+    "Me connecter avec cet email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with this email"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me connecter avec cet email"
+          }
+        }
+      }
+    },
     "Modifier la soirée" : {
       "localizations" : {
         "en" : {
@@ -2772,6 +2900,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier la soirée"
+          }
+        }
+      }
+    },
+    "Modifier ta soirée. Durée : %@. Où regarder : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit your evening. Length: %1$@. Where to watch: %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier ta soirée. Durée : %@. Où regarder : %@."
+          }
+        }
+      }
+    },
+    "Modifier ta soirée. Par épisode : %@. Longueur : %@. Où regarder : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit your evening. Per episode: %1$@. Length: %2$@. Where to watch: %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier ta soirée. Par épisode : %@. Longueur : %@. Où regarder : %@."
           }
         }
       }
@@ -3000,6 +3160,22 @@
         }
       }
     },
+    "On peut y ajouter celle de cet appareil : %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We can add the one on this device: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On peut y ajouter celle de cet appareil : %@."
+          }
+        }
+      }
+    },
     "On pourra te proposer %@ un autre soir." : {
       "localizations" : {
         "en" : {
@@ -3048,6 +3224,22 @@
         }
       }
     },
+    "On retrouve ta galerie, et on te demande avant d'y ajouter les films de cet appareil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll find your gallery, and ask before adding the movies from this device."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On retrouve ta galerie, et on te demande avant d'y ajouter les films de cet appareil."
+          }
+        }
+      }
+    },
     "On te dit ce qu'il te reste avant CinéMatch, et quand un film va quitter ta watchlist." : {
       "localizations" : {
         "en" : {
@@ -3092,6 +3284,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On te rappelle où tu en es"
+          }
+        }
+      }
+    },
+    "On écarte l'horreur et les films interdits aux moins de 16 ans." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We leave out horror and movies rated 16 and over."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On écarte l'horreur et les films interdits aux moins de 16 ans."
+          }
+        }
+      }
+    },
+    "On écarte l'horreur et les séries interdites aux moins de 16 ans." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We leave out horror and series rated 16 and over."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On écarte l'horreur et les séries interdites aux moins de 16 ans."
           }
         }
       }
@@ -3336,6 +3560,38 @@
         }
       }
     },
+    "Sa galerie contient %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its gallery has %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa galerie contient %@."
+          }
+        }
+      }
+    },
+    "Sa galerie est vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its gallery is empty."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa galerie est vide."
+          }
+        }
+      }
+    },
     "Sache quand on te recommande un film" : {
       "localizations" : {
         "en" : {
@@ -3460,6 +3716,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ton profil"
+          }
+        }
+      }
+    },
+    "Ton pseudo %@ et tes %lld abonnés ne seront pas conservés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your username %1$@ and your %2$lld followers won't be kept."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton pseudo %@ et tes %lld abonnés ne seront pas conservés."
+          }
+        }
+      }
+    },
+    "Ton pseudo %@ et ton abonné ne seront pas conservés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your username %@ and your follower won't be kept."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton pseudo %@ et ton abonné ne seront pas conservés."
+          }
+        }
+      }
+    },
+    "Ton pseudo %@ ne sera pas conservé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your username %@ won't be kept."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton pseudo %@ ne sera pas conservé."
           }
         }
       }
@@ -3704,6 +4008,22 @@
         }
       }
     },
+    "Utiliser ce compte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use this account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser ce compte"
+          }
+        }
+      }
+    },
     "Voir l'artiste" : {
       "localizations" : {
         "en" : {
@@ -3876,22 +4196,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À louer sur %@"
-          }
-        }
-      }
-    },
-    "À plusieurs" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With others"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À plusieurs"
           }
         }
       }
@@ -9584,22 +9888,6 @@
         }
       }
     },
-    "En famille" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With family"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En famille"
-          }
-        }
-      }
-    },
     "En streaming aujourd'hui" : {
       "localizations" : {
         "en" : {
@@ -13505,38 +13793,6 @@
         }
       }
     },
-    "Modifier ta soirée. Avec qui : %@. Durée : %@. Où regarder : %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit your evening. Who with: %1$@. Length: %2$@. Where to watch: %3$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier ta soirée. Avec qui : %@. Durée : %@. Où regarder : %@."
-          }
-        }
-      }
-    },
-    "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Où regarder : %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit your evening. Who with: %1$@. Per episode: %2$@. Length: %3$@. Where to watch: %4$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier ta soirée. Avec qui : %@. Par épisode : %@. Longueur : %@. Où regarder : %@."
-          }
-        }
-      }
-    },
     "moins connu" : {
       "localizations" : {
         "en" : {
@@ -15229,46 +15485,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On peut quand même te proposer cinq séries."
-          }
-        }
-      }
-    },
-    "On peut y ajouter les %lld films de cet appareil." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "We can add the movie from this device."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "We can add the %lld movies from this device."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "On peut y ajouter le film de cet appareil."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "On peut y ajouter les %lld films de cet appareil."
-                }
-              }
-            }
           }
         }
       }
@@ -19011,46 +19227,6 @@
         }
       }
     },
-    "Sa galerie contient %lld films." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Its gallery has 1 movie."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Its gallery has %lld movies."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Sa galerie contient 1 film."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Sa galerie contient %lld films."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Sa galerie est vide pour l'instant." : {
       "localizations" : {
         "en" : {
@@ -19925,22 +20101,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses goûts"
-          }
-        }
-      }
-    },
-    "Seul" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alone"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seul"
           }
         }
       }
@@ -22475,22 +22635,6 @@
         }
       }
     },
-    "Tu la regardes avec qui ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Who are you watching with?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu la regardes avec qui ?"
-          }
-        }
-      }
-    },
     "Tu la regardes où ?" : {
       "localizations" : {
         "en" : {
@@ -22519,22 +22663,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu le découvriras en l'obtenant."
-          }
-        }
-      }
-    },
-    "Tu le regardes avec qui ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Who are you watching with?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu le regardes avec qui ?"
           }
         }
       }

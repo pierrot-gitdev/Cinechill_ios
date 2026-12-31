@@ -10,8 +10,9 @@ import Foundation
 // tout type sur le main actor (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`) ;
 // sans `nonisolated`, ces données pures ne pourraient plus être `Sendable`.
 
-/// Avec qui on regarde. `family` fait écarter au serveur l'horreur et les
-/// films interdits aux moins de 16 ans.
+/// Avec qui on regarde. `family`, « Des enfants regardent », fait écarter au
+/// serveur l'horreur et les films interdits aux moins de 16 ans. `duo` ne se
+/// choisit plus ; il reste pour relire une soirée gardée avant.
 nonisolated enum CineMatchCompany: String, CaseIterable, Codable, Sendable {
     case alone, duo, family
 }
