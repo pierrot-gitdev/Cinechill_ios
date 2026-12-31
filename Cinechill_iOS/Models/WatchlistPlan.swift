@@ -72,6 +72,10 @@ struct WatchlistItem: Identifiable, Hashable {
     /// film, ou quand TMDB n'a répondu ni à l'écriture ni depuis.
     var episodes: Int? = nil
 
+    /// Faux tant que le serveur n'a pas répondu : une liste de plateformes vide
+    /// ne veut alors pas dire que le film n'est nulle part.
+    var knowsProviders = true
+
     /// L'identité de bibliothèque, et non `tmdbId` : deux saisons d'une même
     /// série partagent leur `tmdbId`, et une série peut porter celui d'un film.
     var id: String { entry.id }
@@ -133,6 +137,9 @@ struct WatchlistGroup: Identifiable, Hashable {
         case undeclared
         case available
         case elsewhere
+        /// Les plateformes n'ont pas encore été lues : dire « ailleurs »
+        /// serait faux, et le film changerait de groupe sous les yeux.
+        case unread
         /// Une saison dont l'épisode à lancer n'est pas sorti. Ce n'est pas un
         /// état de la saison mais une disponibilité, au même titre que « sur
         /// d'autres plateformes » : on ne peut pas la lancer ce soir.
@@ -162,7 +169,7 @@ struct WatchlistGroup: Identifiable, Hashable {
         self.items = items
     }
 
-    private static func title(of kind: Kind) -> String {
+    static func title(of kind: Kind) -> String {
         switch kind {
         case .leaving: String(localized: "Ils partent bientôt", bundle: .app)
         case .recommended: String(localized: "Recommandés par tes amis", bundle: .app)
@@ -170,6 +177,7 @@ struct WatchlistGroup: Identifiable, Hashable {
         case .undeclared: String(localized: "À voir", bundle: .app)
         case .available: String(localized: "Sur tes plateformes", bundle: .app)
         case .elsewhere: String(localized: "Sur d'autres plateformes", bundle: .app)
+        case .unread: String(localized: "Plateforme pas encore connue", bundle: .app)
         case .awaiting: String(localized: "L'épisode n'est pas sorti", bundle: .app)
         case .dormant: String(localized: "Ajoutés il y a plus de 3 mois", bundle: .app)
         }

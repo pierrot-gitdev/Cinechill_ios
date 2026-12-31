@@ -262,12 +262,14 @@ struct SwipeDeckView: View {
             if !isHeld { recoverInterruptedGesture() }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase != .active else {
+            if phase == .active {
                 // Ce qui n'était pas parti avant la fermeture, ou avant un
                 // relancement, repart au retour.
                 Task { await model.resumePending() }
-                return
             }
+            // Pas dès `.inactive` : baisser le centre de contrôle envoyait la
+            // dernière carte, et « Revenir » disparaissait.
+            guard phase == .background else { return }
             // iOS suspend l'app sitôt quittée : sans ce délai, l'envoi de la
             // dernière décision s'arrêtait en route.
             let grace = BackgroundTask()

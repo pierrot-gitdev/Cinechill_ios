@@ -936,6 +936,22 @@
         }
       }
     },
+    "%@ vus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ watched"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vus"
+          }
+        }
+      }
+    },
     "Ajoute d'abord des films que tu as vus. Tu pourras ensuite dire ce que tu en as pensé." : {
       "localizations" : {
         "en" : {
@@ -1192,6 +1208,22 @@
         }
       }
     },
+    "de plus pour l'obtenir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "more to earn it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de plus pour l'obtenir"
+          }
+        }
+      }
+    },
     "Déjà vu · pas aimé" : {
       "localizations" : {
         "en" : {
@@ -1332,6 +1364,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld saisons dans ta galerie, saison %lld dans ta watchlist"
+          }
+        }
+      }
+    },
+    "%lld titres pas enregistrés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld titles not saved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld titres pas enregistrés"
           }
         }
       }
@@ -3064,6 +3112,38 @@
         }
       }
     },
+    "pas aimé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "didn't like it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pas aimé"
+          }
+        }
+      }
+    },
+    "Plateforme pas encore connue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platform not known yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plateforme pas encore connue"
+          }
+        }
+      }
+    },
     "Pour retrouver tes films sur Android, choisis Google." : {
       "localizations" : {
         "en" : {
@@ -3124,6 +3204,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remettre"
+          }
+        }
+      }
+    },
+    "Retirer « Pas aimé »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove “Didn't like it”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer « Pas aimé »"
           }
         }
       }
@@ -3208,6 +3304,22 @@
         }
       }
     },
+    "Rien vu pour l'instant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing watched yet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien vu pour l'instant"
+          }
+        }
+      }
+    },
     "Sache quand on te recommande un film" : {
       "localizations" : {
         "en" : {
@@ -3288,6 +3400,38 @@
         }
       }
     },
+    "Source : JustWatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source: JustWatch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source : JustWatch"
+          }
+        }
+      }
+    },
+    "Sur aucune plateforme en ce moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not on any platform right now."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur aucune plateforme en ce moment."
+          }
+        }
+      }
+    },
     "Ton profil" : {
       "localizations" : {
         "en" : {
@@ -3316,6 +3460,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touche celles que tu as adorées. On s'en sert d'abord pour te proposer des séries."
+          }
+        }
+      }
+    },
+    "Touche pour le retirer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to remove it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche pour le retirer"
+          }
+        }
+      }
+    },
+    "Tout cocher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select all"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout cocher"
           }
         }
       }
@@ -3364,6 +3540,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as déjà une galerie sur Cinechill. On n'a pas pu la charger. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
+    "Tu as déjà vu %lld films de ce genre sortis dans les années %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've already seen %1$lld movies of this genre from the %2$@s."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as déjà vu %1$lld films de ce genre sortis dans les années %2$@."
+          }
+        }
+      }
+    },
+    "Tu as %lld films de ce genre dans ta galerie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %lld movies of this genre in your gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as %lld films de ce genre dans ta galerie."
+          }
+        }
+      }
+    },
+    "Tu as %lld films de ce genre des années %@ dans ta galerie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %1$lld movies of this genre from the %2$@s in your gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as %1$lld films de ce genre des années %2$@ dans ta galerie."
           }
         }
       }
@@ -3428,6 +3652,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une série de quelle longueur ?"
+          }
+        }
+      }
+    },
+    "Voir l'artiste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the artist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir l'artiste"
           }
         }
       }

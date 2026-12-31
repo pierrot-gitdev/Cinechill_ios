@@ -34,8 +34,10 @@ struct GalleryView: View {
     @State private var confirmsRemoval = false
     /// Les affiches par ligne quand les doigts se sont posés.
     @State private var pinchStart: Int?
-    /// La saga ouverte depuis « Sagas à finir ».
-    @State private var openedSaga: GalleryBand?
+    /// La rangée ouverte en grand, ou la saga ouverte depuis « Sagas à finir ».
+    @State private var openedBand: GalleryBand?
+    /// Ce qu'une sélection n'a pas pu enregistrer.
+    @State private var refused: Set<String> = []
     /// Un film qui manque à une saga, dont on veut voir la fiche.
     @State private var openedMissing: MediaItem?
 
@@ -65,8 +67,8 @@ struct GalleryView: View {
             .navigationDestination(for: MediaItem.self) { item in
                 ItemDetailView(item: item)
             }
-            .navigationDestination(item: $openedSaga) { band in
-                GalleryBandGridView(opened: band, model: model)
+            .navigationDestination(item: $openedBand) { band in
+                bandGrid(band)
             }
             .navigationDestination(item: $openedMissing) { item in
                 ItemDetailView(item: item)
@@ -79,7 +81,7 @@ struct GalleryView: View {
                     .environmentObject(socialStore)
             }
             .librarySheets(model, sheet: $sheet)
-            .overlay(alignment: .bottom) { outcomeBanner }
+            .overlay(alignment: .bottom) { if openedBand == nil { outcomeBanner } }
             .overlay(alignment: .bottom) { selectionBar }
         }
         .sheet(item: $composerItem) { item in
@@ -129,6 +131,10 @@ struct GalleryView: View {
         .onChange(of: isSelectedTab) { _, isSelected in
             if !isSelected { model.stopSelecting() }
         }
+        .onChange(of: refused) { _, ids in
+            if isSelectedTab { model.reselect(ids) }
+            refused = []
+        }
         .onChange(of: catalog.genreNames) { _, _ in syncModel() }
     }
 
@@ -138,6 +144,11 @@ struct GalleryView: View {
 
     private func syncModel() {
         model.update(entries: libraryStore.galleryItems, genreNames: catalog.genreNames)
+    }
+
+    private func bandGrid(_ band: GalleryBand) -> some View {
+        GalleryBandGridView(opened: band, model: model) { tileView($0, isFullPage: true) }
+            .overlay(alignment: .bottom) { outcomeBanner }
     }
 
     @ViewBuilder
@@ -178,7 +189,7 @@ struct GalleryView: View {
                     // Parmi quelques titres filtrés, une saga à finir serait
                     // une réponse à une autre question.
                     if !model.isFiltered, !model.sagasToFinish.isEmpty {
-                        SagasToFinishRow(sagas: model.sagasToFinish, onAll: onAllSagas) { openedSaga = $0.band }
+                        SagasToFinishRow(sagas: model.sagasToFinish, onAll: onAllSagas) { openedBand = $0.band }
                     }
                 }
 
@@ -266,7 +277,7 @@ struct GalleryView: View {
 
     private func bandView(_ band: GalleryBand) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            NavigationLink(destination: GalleryBandGridView(opened: band, model: model)) {
+            Button { openedBand = band } label: {
                 LibraryShelfHeader(
                     title: band.title,
                     subtitle: band.subtitle,
@@ -299,12 +310,12 @@ struct GalleryView: View {
     /// saisons d'un appui long serait un piège. La sélection, elle, les compte
     /// une par une.
     @ViewBuilder
-    private func tileView(_ tile: GalleryTile) -> some View {
+    private func tileView(_ tile: GalleryTile, isFullPage: Bool = false) -> some View {
         if model.isSelecting {
             let ids = tile.entries.map(\.id)
             let isOn = model.selection.isSuperset(of: ids)
             Button { model.toggleSelection(ids) } label: {
-                poster(tile)
+                poster(tile, isFullPage: isFullPage)
                     .overlay {
                         LibrarySelectionMark(isOn: isOn)
                             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
@@ -316,12 +327,12 @@ struct GalleryView: View {
             switch tile {
             case .series:
                 if let destination = tile.destination {
-                    NavigationLink(value: destination) { poster(tile) }
+                    NavigationLink(value: destination) { poster(tile, isFullPage: isFullPage) }
                         .buttonStyle(PressableScaleStyle(scale: 0.96))
                         .accessibilityValue(state(of: tile))
                 }
             case .film(let entry):
-                filmTile(entry, tile)
+                filmTile(entry, tile, isFullPage: isFullPage)
             }
         }
     }
@@ -342,15 +353,17 @@ struct GalleryView: View {
         tile.entries.contains { libraryStore.isLovePending(id: $0.id) }
     }
 
-    private func poster(_ tile: GalleryTile) -> some View {
+    /// - Parameter isFullPage: sur la page d'une rangée, trois par ligne quelle
+    ///   que soit la grille : la plaque y tient toujours.
+    private func poster(_ tile: GalleryTile, isFullPage: Bool) -> some View {
         // Le cœur confirmé seulement : pendant l'écriture, le faisceau prend
         // sa place, et le cœur ne bouge qu'une fois Firestore revenu.
         let isPending = isLovePending(tile)
         let isMoving = isMoving(tile)
-        return LibraryPoster(posterPath: tile.posterPath, title: tile.title, width: posterWidth)
+        return LibraryPoster(posterPath: tile.posterPath, title: tile.title, width: isFullPage ? nil : posterWidth)
             // En haut à gauche : la plaque et le cœur ne se touchent jamais.
             .overlay(alignment: .topLeading) {
-                if showsPlate, let plate = tile.plate { PosterPlate(text: plate) }
+                if showsPlate || isFullPage, let plate = tile.plate { PosterPlate(text: plate) }
             }
             // Sans ce signe, « Coup de cœur » dans le menu ne changeait rien à
             // l'écran.
@@ -393,12 +406,13 @@ struct GalleryView: View {
             tile.plate,
             tile.viewCount > 1 ? String(localized: "vu \(tile.viewCount) fois", bundle: .app) : nil,
             tile.isLoved ? String(localized: "coup de cœur", bundle: .app) : nil,
+            tile.entries.count == 1 && tile.entries[0].isDisliked ? String(localized: "pas aimé", bundle: .app) : nil,
             isQueued ? String(localized: "à revoir", bundle: .app) : nil,
         ].compactMap(\.self).joined(separator: ", ")
     }
 
-    private func filmTile(_ entry: GalleryEntry, _ tile: GalleryTile) -> some View {
-        NavigationLink(value: entry.mediaItem) { poster(tile) }
+    private func filmTile(_ entry: GalleryEntry, _ tile: GalleryTile, isFullPage: Bool) -> some View {
+        NavigationLink(value: entry.mediaItem) { poster(tile, isFullPage: isFullPage) }
             .accessibilityValue(state(of: tile))
             .buttonStyle(PressableScaleStyle(scale: 0.96))
             // Les mêmes actions à l'appui long et dans le rotor de VoiceOver.
@@ -430,6 +444,18 @@ struct GalleryView: View {
             }
         }
         // Pas de second ordre tant que le premier n'est pas revenu.
+        .disabled(isPending)
+
+        Button {
+            Haptics.impact(.light, intensity: 0.8)
+            libraryStore.setOpinion(entry.mediaItem, entry.isDisliked ? .none : .disliked)
+        } label: {
+            if entry.isDisliked {
+                Label(String(localized: "Retirer « Pas aimé »", bundle: .app), systemImage: "hand.thumbsdown.slash")
+            } else {
+                Label(String(localized: "Pas aimé", bundle: .app), systemImage: "hand.thumbsdown")
+            }
+        }
         .disabled(isPending)
 
         Button {
@@ -481,6 +507,7 @@ struct GalleryView: View {
             let unloves = !entries.isEmpty && entries.allSatisfy(\.isLoved)
             LibrarySelectionBar(
                 count: entries.count,
+                isEverythingSelected: model.isEverythingSelected,
                 actions: [
                     LibrarySelectionAction(
                         title: unloves
@@ -499,23 +526,28 @@ struct GalleryView: View {
                         run: { confirmsRemoval = true }
                     ),
                 ],
+                onEverything: { model.toggleEverything() },
                 onDone: { model.stopSelecting() }
             )
         }
     }
 
     private func loveSelection(_ loved: Bool) {
-        for entry in model.selectedEntries where entry.isLoved != loved {
-            libraryStore.setLove(entry.mediaItem, loved: loved)
-        }
-        model.stopSelecting()
+        send(model.selectedEntries.filter { $0.isLoved != loved }.map {
+            .opinion($0.mediaItem, loved ? .loved : .none)
+        })
     }
 
     private func rewatchSelection() {
-        for entry in model.selectedEntries where !libraryStore.isInWatchlist(entry.mediaItem) {
-            libraryStore.rewatch(entry.mediaItem)
-        }
+        send(model.selectedEntries.filter { !libraryStore.isInWatchlist($0.mediaItem) }.map {
+            .status(.toWatch, $0.mediaItem, [.rewatch])
+        })
+    }
+
+    /// L'attente se lit sur chaque affiche. Ce qui n'est pas passé se recoche.
+    private func send(_ writes: [LibraryWrite]) {
         model.stopSelecting()
+        Task { refused = await libraryStore.write(writes) }
     }
 
     private var removalQuestion: String {
@@ -523,8 +555,7 @@ struct GalleryView: View {
     }
 
     private func removeSelection() {
-        for entry in model.selectedEntries { libraryStore.removeFromGallery(entry.mediaItem) }
-        model.stopSelecting()
+        send(model.selectedEntries.map { .status(.none, $0.mediaItem, [.everywhere]) })
     }
 
     // MARK: - Vide

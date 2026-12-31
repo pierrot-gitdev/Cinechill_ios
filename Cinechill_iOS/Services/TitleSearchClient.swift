@@ -13,9 +13,18 @@ import FirebaseAuth
 /// reste côté serveur, comme pour toutes les autres listes.
 protocol TitleSearching: Sendable {
     func searchTitles(_ query: String) async throws -> [MediaItem]
+    /// Une page de résultats. La première mêle films et séries, vingt de chaque ;
+    /// les suivantes ne donnent que le format demandé.
+    func searchTitles(_ query: String, page: Int, type: MediaType?) async throws -> TitleSearchPage
     /// Les titres d'un format qui passent les filtres, vingt par vingt, les
     /// plus connus d'abord. Avec une requête, seulement ceux qui la portent.
     func browse(_ type: MediaType, query: String?, filters: TitleFilters, page: Int) async throws -> TitleBrowsePage
+}
+
+nonisolated struct TitleSearchPage: Sendable {
+    let items: [MediaItem]
+    /// Les formats qui ont une suite.
+    let more: Set<MediaType>
 }
 
 /// Une page de titres filtrés.
@@ -38,6 +47,17 @@ nonisolated struct BackendTitleSearchClient: TitleSearching, Sendable {
     func searchTitles(_ query: String) async throws -> [MediaItem] {
         let data = try await post(to: APIEndpoints.searchTitles(), body: ["query": query])
         return try JSONDecoder().decode(TitleSearchResponseDTO.self, from: data).results.map(\.mediaItem)
+    }
+
+    func searchTitles(_ query: String, page: Int, type: MediaType?) async throws -> TitleSearchPage {
+        var body: [String: Any] = ["query": query, "page": page]
+        if let type { body["format"] = type.rawValue }
+        let data = try await post(to: APIEndpoints.searchTitles(), body: body)
+        let response = try JSONDecoder().decode(TitleSearchResponseDTO.self, from: data)
+        var more: Set<MediaType> = []
+        if response.hasMore?.movie == true { more.insert(.movie) }
+        if response.hasMore?.tv == true { more.insert(.tv) }
+        return TitleSearchPage(items: response.results.map(\.mediaItem), more: more)
     }
 
     func browse(_ type: MediaType, query: String?, filters: TitleFilters, page: Int) async throws -> TitleBrowsePage {
@@ -94,6 +114,13 @@ nonisolated struct BackendTitleSearchClient: TitleSearching, Sendable {
 /// Le format des rangées de l'accueil, que le serveur réutilise tel quel.
 private nonisolated struct TitleSearchResponseDTO: Decodable {
     let results: [TitleRowDTO]
+    /// Absent d'un serveur antérieur, et d'une demande sans page.
+    let hasMore: More?
+
+    nonisolated struct More: Decodable {
+        let movie: Bool?
+        let tv: Bool?
+    }
 }
 
 private nonisolated struct TitleBrowseResponseDTO: Decodable {

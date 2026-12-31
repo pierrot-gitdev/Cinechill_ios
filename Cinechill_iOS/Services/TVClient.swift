@@ -52,6 +52,8 @@ nonisolated struct TVSeriesDetail: Sendable {
     let trailerKey: String?
     let cast: [TMDBDetailCastMember]
     let providers: [TMDBDetailWatchProviderItem]
+    let rentals: [TMDBDetailWatchProviderItem]
+    let offersKnown: Bool
 
     /// Le dossier, dans le vocabulaire de l'app.
     var item: MediaItem {
@@ -158,6 +160,13 @@ nonisolated struct SeasonEnrichment: Codable, Hashable, Sendable {
 /// La date du jour au format de TMDB. Les dates de diffusion sont des chaînes
 /// `YYYY-MM-DD`, et se comparent donc comme des chaînes.
 nonisolated enum TVDate {
+    /// Sorti, ou de date inconnue : on ne retient un geste que si la sortie est
+    /// annoncée pour plus tard.
+    static func isOut(_ iso: String?) -> Bool {
+        guard let iso, iso.count >= 10 else { return true }
+        return iso <= today
+    }
+
     static var today: String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -303,6 +312,8 @@ nonisolated private struct TVSeriesDTO: Decodable {
     let trailerKey: String?
     let credits: TMDBDetailCredits?
     let watchProvidersFR: [TMDBDetailWatchProviderItem]?
+    let rentProviders: [TMDBDetailWatchProviderItem]?
+    let offersKnown: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id, name, overview, tagline, creators, networks, seasons, credits
@@ -316,6 +327,8 @@ nonisolated private struct TVSeriesDTO: Decodable {
         case episodeRunTime = "episode_run_time"
         case trailerKey = "trailer_key"
         case watchProvidersFR = "watch_providers_fr"
+        case rentProviders = "rent_providers"
+        case offersKnown = "offers_known"
     }
 
     var model: TVSeriesDetail {
@@ -337,7 +350,9 @@ nonisolated private struct TVSeriesDTO: Decodable {
             seasons: (seasons ?? []).map(\.model),
             trailerKey: trailerKey,
             cast: credits?.cast ?? [],
-            providers: watchProvidersFR ?? []
+            providers: watchProvidersFR ?? [],
+            rentals: rentProviders ?? [],
+            offersKnown: offersKnown ?? false
         )
     }
 }

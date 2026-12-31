@@ -117,7 +117,7 @@ final class HomeViewModel {
         // « populaire » attend les plateformes, que seul le socle connaît.
         async let rowsTask: Void = loadRows(force: force)
         await loadHome()
-        await refreshPopular(using: await platforms())
+        await refreshPopular(using: await platforms(), force: force)
         await rowsTask
 
         loading = false
@@ -136,6 +136,7 @@ final class HomeViewModel {
         }
         loadedRegion = region
         hasLoadedOnce = true
+        refreshedAt = .now
         // Le pays a changé pendant le chargement, dont la demande a été
         // écartée par `loading` : ce qui vient d'arriver est à l'ancien.
         if WatchRegion.current != region { await loadAll(awaitingPlatforms: platforms) }
@@ -232,31 +233,55 @@ final class HomeViewModel {
         return filteringBannedGenres(items)
     }
 
-    func refreshPopular(using selectedPlatformIDs: Set<String>) async {
+    /// Quand l'écran a été relu pour la dernière fois, et au bout de combien de
+    /// temps il date. Les rangées du serveur se renouvellent toutes les trois heures.
+    private var refreshedAt: Date?
+    private static let freshness: TimeInterval = 3 * 3600
+
+    /// Au retour dans l'app : ce qui est à l'écran a pu y rester trois jours.
+    /// Rien ne bouge en attendant la réponse, et un échec garde l'ancien.
+    func refreshIfStale(preferredPlatformIDs: Set<String>) async {
+        guard hasLoadedOnce, !loading, let last = refreshedAt,
+              Date.now.timeIntervalSince(last) > Self.freshness else { return }
+        refreshedAt = .now
+        refreshRowsInBackground()
+        // Raté : le prochain retour réessaie.
+        if await !refreshPopular(using: preferredPlatformIDs, force: true) { refreshedAt = last }
+    }
+
+    /// - Parameter force: relit la liste même si les plateformes n'ont pas
+    ///   changé. Un échec garde alors celle qui est affichée.
+    /// - Returns: faux si la lecture a échoué.
+    @discardableResult
+    func refreshPopular(using selectedPlatformIDs: Set<String>, force: Bool = false) async -> Bool {
         // Aucune plateforme déclarée ne veut pas dire « aucun résultat » :
         // la liste vide se traduit naturellement en « pas de filtre ».
         let providerIDs = availablePlatforms
             .filter { selectedPlatformIDs.contains($0.id) }
             .map(\.providerID)
             .sorted()
-        guard providerIDs != loadedPopularProviderIDs else { return }
+        let isSameFilter = providerIDs == loadedPopularProviderIDs
+        guard !isSameFilter || force else { return true }
 
         do {
             rawPopularItems = try await repository.loadPopularTop(
                 for: .movie,
                 limit: Self.popularFirstLoad,
                 genreID: nil,
-                providerIDs: providerIDs
+                providerIDs: providerIDs,
+                fresh: force
             )
             popularItems = filteringBannedGenres(rawPopularItems)
             loadedPopularProviderIDs = providerIDs
             hasFullPopular = false
+            return true
         } catch {
-            if error is CancellationError { return }
+            if error is CancellationError || (isSameFilter && !popularItems.isEmpty) { return false }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             rawPopularItems = []
             popularItems = []
             loadedPopularProviderIDs = nil
+            return false
         }
     }
 

@@ -17,12 +17,14 @@ extension View {
         modifier(SeriesLeavingQuestion(entry: entry))
     }
 
-    /// Le mot qui suit un retrait de la watchlist, avec « Remettre ». À poser sur
-    /// les onglets et sur chaque écran qui les recouvre.
+    /// Le mot qui suit un retrait de la watchlist, avec « Remettre », et celui
+    /// d'une écriture qui n'est pas passée. À poser sur les onglets et sur
+    /// chaque écran qui les recouvre : dessous, personne ne les verrait.
     ///
     /// - Parameter announces: un seul des écrans superposés parle à VoiceOver.
-    func removalToast(announces: Bool = false) -> some View {
-        modifier(RemovalToastHost(announces: announces))
+    func libraryToasts(announces: Bool = false) -> some View {
+        modifier(WriteFailureToastHost(announces: announces))
+            .modifier(RemovalToastHost(announces: announces))
     }
 }
 
@@ -74,6 +76,36 @@ private struct SeriesLeavingQuestion: ViewModifier {
             Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
         } message: { _ in
             Text("Si tu l'arrêtes, on ne te la proposera plus.", bundle: .app)
+        }
+    }
+}
+
+/// Une écriture de la bibliothèque qui n'a pas abouti. Le bouton touché est
+/// déjà revenu à son état d'avant : ce mot dit pourquoi, quel que soit l'écran
+/// d'où elle est partie.
+private struct WriteFailureToastHost: ViewModifier {
+    let announces: Bool
+    @EnvironmentObject private var libraryStore: LibraryStore
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if let failure = libraryStore.writeFailure {
+                let title = failure.count > 1
+                    ? String(localized: "\(failure.count) titres pas enregistrés", bundle: .app)
+                    : String(localized: "Pas enregistré", bundle: .app)
+                let advice = String(localized: "Vérifie ta connexion et réessaie.", bundle: .app)
+                PlanToast(title: title, destination: advice, showsMark: false) {
+                    libraryStore.acknowledgeWriteFailure(failure.id)
+                }
+                .id(failure.id)
+                .padding(.horizontal, Metrics.margin)
+                .padding(.top, 10)
+                .task(id: failure.id) {
+                    // Le toast se tait pour ne pas doubler l'annonce du deck ; un
+                    // échec, lui, n'est annoncé par personne d'autre.
+                    if announces { AccessibilityNotification.Announcement("\(title). \(advice)").post() }
+                }
+            }
         }
     }
 }

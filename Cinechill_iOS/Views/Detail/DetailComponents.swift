@@ -210,48 +210,111 @@ struct DetailSectionHeader: View {
     }
 }
 
-/// Où le voir : tes plateformes d'abord, les autres en retrait, rien de caché.
-/// Le même dessin que la fiche film.
+/// Où le voir : tes plateformes d'abord, les autres en retrait, puis où le
+/// louer. Le même dessin sur les trois fiches.
+///
+/// Rien à montrer se dit aussi : la section manquait, et l'on ne savait pas si
+/// c'était une panne. Elle ne se tait que si les plateformes n'ont pas pu être
+/// lues, ou avant la sortie.
 struct DetailProvidersRow: View {
     let providers: [TMDBDetailWatchProviderItem]
+    let rentals: [TMDBDetailWatchProviderItem]
+    let isKnown: Bool
+    var isReleased = true
     let preferredIDs: Set<String>
     /// Le titre à chercher dans l'app de la plateforme.
     let title: String
 
     @Environment(\.openURL) private var openURL
 
+    private var isNowhere: Bool { providers.isEmpty && isKnown && isReleased }
+
     var body: some View {
+        if !providers.isEmpty || !rentals.isEmpty || isNowhere {
+            VStack(alignment: .leading, spacing: 0) {
+                DetailSectionHeader(title: String(localized: "Où le voir", bundle: .app))
+
+                if isNowhere {
+                    Text("Sur aucune plateforme en ce moment.", bundle: .app)
+                        .planFont(14)
+                        .foregroundStyle(Ink.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, Metrics.margin)
+                } else if !providers.isEmpty {
+                    included
+                }
+
+                if !rentals.isEmpty {
+                    Text("À louer", bundle: .app)
+                        .planFont(13)
+                        .foregroundStyle(Ink.ink2)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.horizontal, Metrics.margin)
+                        .padding(.top, providers.isEmpty && !isNowhere ? 0 : 18)
+                        .padding(.bottom, 10)
+                    row {
+                        ForEach(rentals, id: \.providerID) { provider in
+                            button(
+                                provider, isFramed: false, isFaded: false,
+                                note: String(localized: "À louer", bundle: .app)
+                            )
+                        }
+                    }
+                }
+
+                // La provenance des plateformes, que TMDB demande de citer.
+                Text("Source : JustWatch", bundle: .app)
+                    .planFont(11.5)
+                    .foregroundStyle(Ink.ink2)
+                    .padding(.horizontal, Metrics.margin)
+                    .padding(.top, 12)
+            }
+            .padding(.top, 24)
+        }
+    }
+
+    private var included: some View {
         let mine = providers.filter { preferredIDs.contains(String($0.providerID)) }
         let others = providers.filter { !preferredIDs.contains(String($0.providerID)) }
 
-        VStack(alignment: .leading, spacing: 0) {
-            DetailSectionHeader(title: String(localized: "Où le voir", bundle: .app))
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Metrics.gutter) {
-                    ForEach(mine, id: \.providerID) { provider in
-                        button(provider, isMine: true)
-                    }
-
-                    if !mine.isEmpty, !others.isEmpty {
-                        Rectangle()
-                            .fill(Ink.ruleSet)
-                            .frame(width: 1, height: 22)
-                            .padding(.horizontal, 3)
-                    }
-
-                    ForEach(others, id: \.providerID) { provider in
-                        button(provider, isMine: false)
-                    }
-                }
-                .padding(.horizontal, Metrics.margin)
+        return row {
+            ForEach(mine, id: \.providerID) { provider in
+                button(
+                    provider, isFramed: true, isFaded: false,
+                    note: String(localized: "Sur tes plateformes", bundle: .app)
+                )
             }
-            .scrollClipDisabled()
+
+            if !mine.isEmpty, !others.isEmpty {
+                Rectangle()
+                    .fill(Ink.ruleSet)
+                    .frame(width: 1, height: 22)
+                    .padding(.horizontal, 3)
+            }
+
+            ForEach(others, id: \.providerID) { provider in
+                button(
+                    provider, isFramed: false, isFaded: true,
+                    note: String(localized: "Hors de tes plateformes", bundle: .app)
+                )
+            }
         }
-        .padding(.top, 24)
     }
 
-    private func button(_ provider: TMDBDetailWatchProviderItem, isMine: Bool) -> some View {
+    private func row(@ViewBuilder _ logos: () -> some View) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Metrics.gutter) { logos() }
+                .padding(.horizontal, Metrics.margin)
+        }
+        .scrollClipDisabled()
+    }
+
+    /// - Parameters:
+    ///   - isFramed: une plateforme à toi, cernée d'encre.
+    ///   - isFaded: une plateforme que tu n'as pas, en retrait.
+    private func button(
+        _ provider: TMDBDetailWatchProviderItem, isFramed: Bool, isFaded: Bool, note: String
+    ) -> some View {
         Button {
             open(provider)
         } label: {
@@ -270,16 +333,14 @@ struct DetailProvidersRow: View {
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                    .strokeBorder(isMine ? Ink.ink : Ink.rule, lineWidth: 1)
+                    .strokeBorder(isFramed ? Ink.ink : Ink.rule, lineWidth: 1)
             )
-            .opacity(isMine ? 1 : 0.4)
-            .saturation(isMine ? 1 : 0.25)
+            .opacity(isFaded ? 0.4 : 1)
+            .saturation(isFaded ? 0.25 : 1)
         }
         .buttonStyle(PressableScaleStyle(scale: 0.92))
         .accessibilityLabel(provider.providerName)
-        .accessibilityValue(isMine
-                            ? String(localized: "Sur tes plateformes", bundle: .app)
-                            : String(localized: "Hors de tes plateformes", bundle: .app))
+        .accessibilityValue(note)
     }
 
     private func open(_ provider: TMDBDetailWatchProviderItem) {

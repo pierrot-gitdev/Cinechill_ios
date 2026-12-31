@@ -397,7 +397,7 @@ struct PublicProfileView: View {
                 HStack(alignment: .firstTextBaseline) {
                     sectionTitle(String(localized: "Sa galerie", bundle: .app))
                     Spacer()
-                    Text(verbatim: shown.galleryCount.formatted(.number.locale(AppLanguage.current.locale)))
+                    Text(verbatim: (detail?.filmCount ?? shown.galleryCount).formatted(.number.locale(AppLanguage.current.locale)))
                         .planLabel()
                         .monospacedDigit()
                         .foregroundStyle(Ink.ink2)

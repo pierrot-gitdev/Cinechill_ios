@@ -42,7 +42,19 @@ struct GalleryBand: Identifiable, Hashable {
     let subtitle: String?
     let entries: [GalleryEntry]
     /// Pour une saga : ses films que tu n'as pas vus.
-    var missing: [SagaPart] = []
+    let missing: [SagaPart]
+    /// Des titres : trois saisons de Dark font une série, comme les affiches
+    /// de la rangée et le total en haut de l'écran.
+    let count: Int
+
+    init(id: String, title: String, subtitle: String?, entries: [GalleryEntry], missing: [SagaPart] = []) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.entries = entries
+        self.missing = missing
+        count = entries.titleCount
+    }
 
     /// « 7 sur 8 » quand il en manque.
     var countText: String {
@@ -50,10 +62,6 @@ struct GalleryBand: Identifiable, Hashable {
         guard !missing.isEmpty else { return count.formatted(.number.locale(locale)) }
         return String(localized: "\(count) sur \(count + missing.count)", bundle: .app, locale: locale)
     }
-
-    /// Les saisons comptent une par une : le volume d'une bande est celui de
-    /// ce qu'on a regardé, et trois saisons de Dark pèsent trois fois.
-    var count: Int { entries.count }
 
     /// Ce que la frise affiche. Les saisons d'une même série qui partagent la
     /// bande se fondent en une tuile, à la place de la première : le volume
@@ -74,6 +82,18 @@ struct GalleryBand: Identifiable, Hashable {
             }
         }
         return tiles
+    }
+}
+
+extension [GalleryEntry] {
+    /// Les films, et une fois chaque série.
+    var titleCount: Int {
+        var series: Set<Int> = []
+        var films = 0
+        for entry in self {
+            if entry.isSeason { series.insert(entry.tmdbId) } else { films += 1 }
+        }
+        return films + series.count
     }
 }
 

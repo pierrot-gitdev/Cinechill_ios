@@ -44,7 +44,7 @@ struct HallOfFameSection: View {
 
             if !hall.entries.isEmpty {
                 filled
-            } else if hall.phase == .loaded, !hall.isFilling {
+            } else if hall.phase == .loaded && !hall.isFilling || !soon.isEmpty {
                 note(String(localized: "Quand tu as vu la moitié des films d'un acteur ou d'un réalisateur, son portrait s'affiche ici.", bundle: .app))
                 if soon.isEmpty { search }
             } else if hall.phase == .failed {

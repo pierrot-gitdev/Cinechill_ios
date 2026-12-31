@@ -32,7 +32,9 @@ struct HallOfFameView: View {
             // Pas de pile paresseuse autour des sections : la grille l'est déjà.
             VStack(alignment: .leading, spacing: 0) {
                 let soon = hall.soon(in: libraryStore.galleryIDs)
-                if !hall.entries.isEmpty || (hall.phase == .loaded && !(hall.isFilling && soon.isEmpty)) {
+                // La roue seulement quand il n'y a rien à montrer : une relecture
+                // remplaçait « Bientôt » par elle.
+                if !hall.entries.isEmpty || !soon.isEmpty || (hall.phase == .loaded && !hall.isFilling) {
                     tabs(soon: soon.count)
                     if hall.isFilling { HallFillingNote().padding(.bottom, 22) }
                     switch tab {

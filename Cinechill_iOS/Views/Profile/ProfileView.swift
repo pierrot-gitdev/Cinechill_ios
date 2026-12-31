@@ -27,10 +27,10 @@ struct ProfileView: View {
     @State private var showHandleSheet = false
     @State private var showWatchTimeShare = false
 
-    /// Le même total que la galerie, films et saisons : « Vus » ne prétend pas
-    /// compter des films. Seule la distinction, juste au-dessus, compte des
-    /// films — c'est un palier de la Porte.
-    private var galleryCount: Int { libraryStore.galleryItems.count }
+    /// Le même total que la galerie et que le profil public : les films, et une
+    /// fois chaque série. Seule la distinction, juste au-dessus, ne compte que
+    /// des films : c'est un palier de la Porte.
+    private var galleryCount: Int { libraryStore.seenTitleCount }
 
     var body: some View {
         NavigationStack {
@@ -80,7 +80,7 @@ struct ProfileView: View {
             ClaimHandleSheet()
                 .environmentObject(socialStore)
         }
-        .removalToast()
+        .libraryToasts()
         .sheet(isPresented: $showWatchTimeShare) {
             WatchTimeShareSheet(watch: libraryStore.watchTime)
         }

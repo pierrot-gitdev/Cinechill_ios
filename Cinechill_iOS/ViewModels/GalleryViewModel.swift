@@ -87,10 +87,11 @@ final class GalleryViewModel: LibraryBrowsing {
 
     var sagasToFinish: [GallerySaga] { sagas.filter(\.isWorthFinishing) }
 
-    /// La rangée d'une saga telle qu'elle est maintenant : sa page reste
-    /// ouverte pendant qu'on y ajoute des films.
-    func sagaBand(id: String) -> GalleryBand? {
-        sagas.lazy.map(\.band).first { $0.id == id }
+    /// Une rangée telle qu'elle est maintenant : sa page reste ouverte pendant
+    /// qu'on y ajoute ou qu'on en retire des titres. « Sagas à finir » en ouvre
+    /// qui ne sont pas dans le rangement du moment.
+    func band(id: String) -> GalleryBand? {
+        bands.first { $0.id == id } ?? sagas.lazy.map(\.band).first { $0.id == id }
     }
 
     func loadSagas() async {
@@ -134,6 +135,8 @@ final class GalleryViewModel: LibraryBrowsing {
 
     private(set) var matchCount = 0
 
+    var selectableIDs: [String] { bands.flatMap(\.entries).map(\.id) }
+
     var isFiltered: Bool { !filters.active.isEmpty }
 
     func clearFilters() { filters.clear() }
@@ -149,11 +152,6 @@ final class GalleryViewModel: LibraryBrowsing {
         // Une soirée de série n'a pas de durée comparable à celle d'un film.
         facts.length = entry.isSeason ? nil : LengthBand(minutes: entry.runtime)
         return facts
-    }
-
-    /// Des titres : trois saisons d'une série n'en font qu'un.
-    private func titleCount(_ entries: [GalleryEntry]) -> Int {
-        Set(entries.map { $0.isSeason ? "series-\($0.tmdbId)" : $0.id }).count
     }
 
     var axisLabel: String { axis.label }
@@ -179,13 +177,14 @@ final class GalleryViewModel: LibraryBrowsing {
     /// Calculées au rangement et non à chaque dessin : elles repassent sur
     /// toute la galerie.
     private(set) var quickCounts: [LibraryFilter: Int] = [:]
+    private var activeCounts: [LibraryFilter: Int] = [:]
 
     private func countQuickFilters() -> [LibraryFilter: Int] {
         Dictionary(uniqueKeysWithValues: quickFilters.map { filter, _ in
-            (filter, titleCount(entries.filter { entry in
+            (filter, entries.filter { entry in
                 guard let facts = self.facts[entry.id] else { return false }
                 return facts.satisfies(filter) && filters.matches(facts, ignoring: filter)
-            }))
+            }.titleCount)
         })
     }
 
@@ -199,11 +198,14 @@ final class GalleryViewModel: LibraryBrowsing {
 
     var activeOptions: [LibraryOption] {
         filters.active.compactMap { filter in
-            switch filter {
+            // Le compte sur la puce : la barre des genres donne la part du genre
+            // principal, et le filtre garde tous les films qui portent le genre.
+            let count = activeCounts[filter]
+            return switch filter {
             case .genre(let id):
-                option(filter, genreNames[id] ?? String(localized: "Genre \(id)", bundle: .app))
-            case .decade(let decade): option(filter, Self.decadeTitle(decade))
-            case .length(let band): option(filter, band.title)
+                option(filter, genreNames[id] ?? String(localized: "Genre \(id)", bundle: .app), count: count)
+            case .decade(let decade): option(filter, Self.decadeTitle(decade), count: count)
+            case .length(let band): option(filter, band.title, count: count)
             default: nil
             }
         }
@@ -241,9 +243,12 @@ final class GalleryViewModel: LibraryBrowsing {
         shown = filters.isEmpty ? entries : entries.filter { entry in
             facts[entry.id].map { filters.matches($0) } ?? false
         }
-        matchCount = titleCount(shown)
+        matchCount = shown.titleCount
         sagas = knownSagas.isEmpty ? [] : GallerySaga.all(in: entries, sagas: knownSagas)
         quickCounts = isOwn ? countQuickFilters() : [:]
+        activeCounts = Dictionary(filters.active.map { filter in
+            (filter, shown.filter { facts[$0.id]?.satisfies(filter) == true }.titleCount)
+        }, uniquingKeysWith: { first, _ in first })
         bands = buildBands()
         signature = buildSignature()
     }
@@ -479,12 +484,15 @@ final class GalleryViewModel: LibraryBrowsing {
         let now = Date()
         let addedThisMonth = entries.filter {
             calendar.isDate($0.addedAt, equalTo: now, toGranularity: .month)
-        }.count
+        }.titleCount
 
         // Les parts sont calculées sur le genre principal, pas sur tous les
         // genres : c'est la seule façon d'obtenir une barre qui somme à 100 %.
         var counts: [Int: Int] = [:]
+        var countedSeries: Set<Int> = []
         for entry in entries {
+            // Une série pèse une fois, comme dans le total.
+            if entry.isSeason, !countedSeries.insert(entry.tmdbId).inserted { continue }
             guard let genreID = primaryGenreID(of: entry) else { continue }
             counts[genreID, default: 0] += 1
         }
@@ -496,7 +504,7 @@ final class GalleryViewModel: LibraryBrowsing {
         let total = Double(counts.values.reduce(0, +))
         guard total > 0 else {
             return GallerySignature(
-                total: entries.count, addedThisMonth: addedThisMonth, shares: [],
+                total: films + series, addedThisMonth: addedThisMonth, shares: [],
                 films: films, seasons: seasonEntries.count, series: series
             )
         }
@@ -522,7 +530,7 @@ final class GalleryViewModel: LibraryBrowsing {
         }
 
         return GallerySignature(
-            total: entries.count,
+            total: films + series,
             addedThisMonth: addedThisMonth,
             shares: shares,
             films: films,

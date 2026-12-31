@@ -5,18 +5,20 @@
 
 import Foundation
 
-/// Ce qu'on a ouvert depuis la recherche : films, séries, profils.
+/// Ce qu'on a ouvert depuis la recherche : films, séries, artistes, profils.
 ///
 /// On garde ce qui a été ouvert, pas ce qui a été tapé : on y revient en un
 /// toucher, alors qu'une requête retapée relance une recherche. Sur l'appareil,
 /// par compte, quinze au plus : l'écran en montre huit par portée.
 nonisolated enum SearchRecent: Codable, Hashable, Sendable, Identifiable {
     case title(RecentTitle)
+    case artist(RecentArtist)
     case profile(RecentProfile)
 
     var id: String {
         switch self {
         case .title(let title): "title-\(title.mediaType)-\(title.tmdbId)"
+        case .artist(let artist): "artist-\(artist.id)"
         case .profile(let profile): "profile-\(profile.uid)"
         }
     }
@@ -55,6 +57,29 @@ nonisolated enum SearchRecent: Codable, Hashable, Sendable, Identifiable {
                 genreIds: genreIds ?? [],
                 releaseDate: releaseDate,
                 seasonCount: seasonCount
+            )
+        }
+    }
+
+    nonisolated struct RecentArtist: Codable, Hashable, Sendable {
+        let id: Int
+        let name: String
+        let profilePath: String?
+        let isDirector: Bool
+        let isWoman: Bool
+
+        init(_ artist: HallArtist) {
+            id = artist.id
+            name = artist.name
+            profilePath = artist.profilePath
+            isDirector = artist.role == .director
+            isWoman = artist.isWoman
+        }
+
+        var artist: HallArtist {
+            HallArtist(
+                id: id, name: name, profilePath: profilePath,
+                role: isDirector ? .director : .actor, isWoman: isWoman
             )
         }
     }

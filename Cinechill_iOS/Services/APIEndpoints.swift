@@ -144,6 +144,12 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "setgallerylove", queryItems: [])
     }
 
+    /// Plusieurs titres d'un geste.
+    static func setLibraryEntries() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "setlibraryentries", queryItems: [])
+    }
+
     static func enrichCandidates() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }
         return buildURL(baseURL: baseURL, functionName: "enrichcandidates", queryItems: [])

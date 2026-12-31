@@ -12,7 +12,7 @@ struct PersonSheet: View {
 
     var body: some View {
         NavigationStack { ArtistPageView(person: person) }
-            .removalToast()
+            .libraryToasts()
     }
 }
 
@@ -411,11 +411,15 @@ private struct ArtistCreditRow: View {
 
 /// « À voir » et « Vu », pour ranger un film depuis une liste sans l'ouvrir.
 /// Un film vu n'affiche que « Vu », un film à venir que « À voir ».
+///
+/// Un « Vu » posé ici se retire en le retouchant, tant qu'on reste sur l'écran.
+/// Plus tard, c'est à la fiche : elle prévient pour le cœur.
 struct FilmStatusChips: View {
     let item: MediaItem
     var canBeSeen = true
 
     @EnvironmentObject private var libraryStore: LibraryStore
+    @State private var wasMarkedHere = false
 
     private var status: LibraryStore.MediaStatus {
         if libraryStore.isInGallery(item) { return .seen }
@@ -442,9 +446,17 @@ struct FilmStatusChips: View {
                 WaitingChip(
                     title: String(localized: "Vu", bundle: .app),
                     isOn: status == .seen,
-                    isWaiting: pending == .seen
+                    // Défait, le film repart : l'attente se lit sur la même puce.
+                    isWaiting: pending == .seen || (status == .seen && isWaiting),
+                    canUndo: wasMarkedHere
                 ) {
-                    libraryStore.addToGallery(item)
+                    if status == .seen {
+                        wasMarkedHere = false
+                        libraryStore.undoSeen(item)
+                    } else {
+                        wasMarkedHere = true
+                        libraryStore.addToGallery(item)
+                    }
                 }
                 .disabled(isWaiting)
             }
@@ -455,17 +467,18 @@ struct FilmStatusChips: View {
 
 /// La puce de `PlanChip`, avec l'attente en plus : le faisceau prend la place
 /// du mot sans changer la largeur, pour que la ligne ne bouge pas. Une puce
-/// allumée dit un état acquis, et ne se retape pas.
+/// allumée dit un état acquis, et ne se retape que pour le défaire.
 struct WaitingChip: View {
     let title: String
     let isOn: Bool
     let isWaiting: Bool
+    var canUndo = false
     let action: () -> Void
 
     var body: some View {
         Button {
             // VoiceOver active une puce allumée malgré `allowsHitTesting`.
-            guard !isOn, !isWaiting else { return }
+            guard !isOn || canUndo, !isWaiting else { return }
             action()
         } label: {
             Text(title)
@@ -496,9 +509,10 @@ struct WaitingChip: View {
                 .padding(.vertical, -7)
         }
         .buttonStyle(PressableScaleStyle(scale: 0.96))
-        .allowsHitTesting(!isOn)
+        .allowsHitTesting(!isOn || canUndo)
         .fixedSize()
         .accessibilityAddTraits(isOn ? [.isSelected] : [])
         .accessibilityValue(isWaiting ? String(localized: "Enregistrement…", bundle: .app) : "")
+        .accessibilityHint(isOn && canUndo ? String(localized: "Touche pour le retirer", bundle: .app) : "")
     }
 }

@@ -236,24 +236,35 @@ struct BadgeDetailView: View {
         let missing = max(0, progress.target - progress.current)
 
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: "\(missing > 0 ? missing : progress.current)")
-                    .planTitle(26)
-                    .monospacedDigit()
-                    .foregroundStyle(Ink.ink)
+            // Un but unique (« finir une saga ») n'a rien à compter : la phrase
+            // du dessous dit où l'on en est.
+            if progress.target > 1 {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "\(missing > 0 ? missing : progress.current)")
+                        .planTitle(26)
+                        .monospacedDigit()
+                        .foregroundStyle(Ink.ink)
 
-                Text(missing > 0
-                     ? String(localized: "à trouver", bundle: .app)
-                     : String(localized: "sur \(progress.target) · complet", bundle: .app))
-                    .planLabel()
-                    .foregroundStyle(Ink.ink2)
+                    // Des films, des jours, des cartes ou des décennies, selon
+                    // le badge : la condition, au-dessus, les nomme.
+                    Text(missing > 0
+                         ? String(localized: "de plus pour l'obtenir", bundle: .app)
+                         : String(localized: "sur \(progress.target) · complet", bundle: .app))
+                        .planLabel()
+                        .foregroundStyle(Ink.ink2)
 
-                Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                }
+
+                PlanProgressRule(fraction: progress.fraction)
             }
 
-            PlanProgressRule(fraction: progress.fraction)
-
-            if missing > 0, progress.current > 0 {
+            if let detail = progress.detail {
+                Text(verbatim: detail)
+                    .planFont(13)
+                    .foregroundStyle(Ink.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if missing > 0, progress.current > 0 {
                 Text(String(localized: "Tu en as déjà \(progress.current) sur \(progress.target).", bundle: .app))
                     .planFont(12)
                     .foregroundStyle(Ink.ink2)
@@ -262,7 +273,12 @@ struct BadgeDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 34)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "\(progress.current) sur \(progress.target)", bundle: .app))
+        .accessibilityLabel(
+            [
+                progress.target > 1 ? String(localized: "\(progress.current) sur \(progress.target)", bundle: .app) : nil,
+                progress.detail,
+            ].compactMap(\.self).joined(separator: ". ")
+        )
     }
 
     @ViewBuilder

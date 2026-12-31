@@ -44,6 +44,22 @@ enum SearchScope: Hashable, CaseIterable {
 /// qu'une. Les deux sources partent ensemble (le serveur pour les titres,
 /// Firestore pour les profils) et échouent chacune de son côté : un TMDB
 /// injoignable n'empêche pas de trouver quelqu'un.
+/// Où l'on en est des pages d'une recherche.
+struct TitlePaging {
+    /// Ce qui a été cherché : la frappe a pu continuer depuis.
+    var needle = ""
+    var more: Set<MediaType> = []
+    var failed: Set<MediaType> = []
+    private var pages: [MediaType: Int] = [:]
+
+    func page(of type: MediaType) -> Int { pages[type] ?? 1 }
+
+    mutating func advance(_ type: MediaType, hasMore: Bool) {
+        pages[type] = page(of: type) + 1
+        if !hasMore { more.remove(type) }
+    }
+}
+
 @Observable
 @MainActor
 final class SearchViewModel {
@@ -69,6 +85,8 @@ final class SearchViewModel {
     let directory = ProfileDirectory()
 
     private(set) var titles: [MediaItem] = []
+    /// La suite des titres trouvés, format par format.
+    private(set) var titlePaging = TitlePaging()
     private(set) var artists: [ArtistResult] = []
     private(set) var profiles: [PublicProfile] = []
     /// La requête à laquelle les résultats correspondent, citée mot pour mot
@@ -240,6 +258,7 @@ final class SearchViewModel {
             switch (recent, scope) {
             case (.title(let title), .films): title.mediaType == MediaType.movie.rawValue
             case (.title(let title), .series): title.mediaType == MediaType.tv.rawValue
+            case (.artist, .artists): true
             case (.profile, .profiles): true
             default: false
             }
@@ -249,6 +268,10 @@ final class SearchViewModel {
 
     func recordOpened(_ item: MediaItem) {
         recents = recentsStore.record(.title(.init(item)))
+    }
+
+    func recordOpened(_ artist: HallArtist) {
+        recents = recentsStore.record(.artist(.init(artist)))
     }
 
     func recordOpened(_ profile: PublicProfile) {
@@ -270,6 +293,7 @@ final class SearchViewModel {
 
         guard !isQueryTooShort else {
             titles = []
+            titlePaging = TitlePaging()
             artists = []
             profiles = []
             settledQuery = typed
@@ -322,15 +346,37 @@ final class SearchViewModel {
     /// devine d'après elle, une fois les artistes arrivés.
     private func loadTitles(_ needle: String, skip: Bool) async -> Outcome<[MediaItem]> {
         let outcome = await Self.fetchTitles(needle, skip: skip, client: titleClient)
-        guard !Task.isCancelled else { return outcome }
+        guard !Task.isCancelled else { return .failure("") }
         switch outcome {
-        case .success(let items):
-            titles = items
+        case .success(let page):
+            titles = page.items
+            titlePaging = TitlePaging(needle: needle, more: page.more)
             titlesError = nil
+            return .success(page.items)
         case .failure(let message):
             titlesError = message
+            return .failure(message)
         }
-        return outcome
+    }
+
+    /// La suite d'un format, demandée par le bout de sa liste. TMDB déplace des
+    /// titres d'une page à l'autre : un titre déjà là ne revient pas.
+    func loadMoreTitles(_ type: MediaType) async {
+        guard titlePaging.more.contains(type) else { return }
+        let needle = titlePaging.needle
+        titlePaging.failed.remove(type)
+        do {
+            let page = try await titleClient.searchTitles(
+                needle, page: titlePaging.page(of: type) + 1, type: type
+            )
+            guard !Task.isCancelled, titlePaging.needle == needle else { return }
+            let known = Set(titles.map(\.id))
+            titles += page.items.filter { !known.contains($0.id) }
+            titlePaging.advance(type, hasMore: page.more.contains(type))
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError), titlePaging.needle == needle else { return }
+            titlePaging.failed.insert(type)
+        }
     }
 
     private func loadArtists(_ needle: String, skip: Bool) async {
@@ -376,13 +422,15 @@ final class SearchViewModel {
 
     private static func fetchTitles(
         _ needle: String, skip: Bool, client: any TitleSearching
-    ) async -> Outcome<[MediaItem]> {
-        guard !skip else { return .success([]) }
+    ) async -> Outcome<TitleSearchPage> {
+        guard !skip else { return .success(TitleSearchPage(items: [], more: [])) }
         #if DEBUG
-        if let fixture = DebugFixtures.titles(matching: needle) { return .success(fixture) }
+        if let fixture = DebugFixtures.titles(matching: needle) {
+            return .success(TitleSearchPage(items: fixture, more: []))
+        }
         #endif
         do {
-            return .success(try await client.searchTitles(needle))
+            return .success(try await client.searchTitles(needle, page: 1, type: nil))
         } catch {
             return .failure(message(for: error))
         }

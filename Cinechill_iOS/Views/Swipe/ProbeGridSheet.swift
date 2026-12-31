@@ -21,9 +21,10 @@ import SwiftUI
 ///
 /// Ce qui est touché part en « vu ». Ce qui ne l'est pas part en « pas vu » :
 /// la question est « lesquels as-tu vus ? », et une affiche laissée vide y
-/// répond. Envoyée comme un demi-« pas vu » qui n'écrivait rien, elle
-/// revenait ensuite dans le deck de Découvrir. Un film cherché et touché part
-/// en coup de cœur : on l'a cherché parce qu'on l'a aimé.
+/// répond, dès qu'on en a touché une. Une page validée sans rien toucher ne
+/// dit pas autant : on a pu la passer sans la lire. Elle part en demi-« pas
+/// vu », que le serveur apprend sans écarter les films. Un film cherché et
+/// touché part en coup de cœur : on l'a cherché parce qu'on l'a aimé.
 struct ProbeGridSheet: View {
     let kind: ProbeGridKind
     /// Ce qui est rangé ou déjà servi : rien de cela ne doit revenir ici.
@@ -38,7 +39,9 @@ struct ProbeGridSheet: View {
     @State private var stage: ProbeGridStage
     @State private var cards: [SwipeCard] = []
     @State private var searchResults: [SwipeCard] = []
-    @State private var selection: Set<String> = []
+    /// Les films cochés, dans l'ordre des touchers. Les cartes et non leurs
+    /// identifiants : une recherche suivante remplace la liste d'où ils viennent.
+    @State private var picked: [Pick] = []
     @State private var isLoading = true
     @State private var isSaving = false
     @State private var isSearching = false
@@ -57,6 +60,13 @@ struct ProbeGridSheet: View {
         self.onFinish = onFinish
         _stage = State(initialValue: kind == .start ? .start1 : .relance1)
     }
+
+    private struct Pick {
+        let card: SwipeCard
+        let isSearched: Bool
+    }
+
+    private func isPicked(_ card: SwipeCard) -> Bool { picked.contains { $0.card.id == card.id } }
 
     @Environment(\.horizontalSizeClass) private var widthClass
     private var columns: [GridItem] { GridItem.posters(widthClass, spacing: 8, alignment: .top) }
@@ -101,11 +111,18 @@ struct ProbeGridSheet: View {
 
     private var isSearchStage: Bool { stage == .relance2 }
 
-    /// Ce qui s'affiche : les résultats de la recherche quand il y en a une,
-    /// sinon la grille.
-    private var displayed: [SwipeCard] {
+    private var isShowingSearch: Bool {
         isSearchStage && query.trimmingCharacters(in: .whitespaces).count >= 2
-            ? searchResults : cards
+    }
+
+    /// Les résultats de la recherche quand il y en a une, sinon la grille.
+    private var listed: [SwipeCard] { isShowingSearch ? searchResults : cards }
+
+    /// Ce qui s'affiche. Les films cochés dans une autre liste passent en tête :
+    /// le bouton les compte, on doit pouvoir les décocher.
+    private var displayed: [SwipeCard] {
+        let ids = Set(listed.map(\.id))
+        return picked.map(\.card).filter { !ids.contains($0.id) } + listed
     }
 
     // MARK: - Contenu
@@ -128,12 +145,13 @@ struct ProbeGridSheet: View {
                         )
                     }
 
-                    if displayed.isEmpty, isSearchStage, !query.isEmpty, !isSearching, errorMessage == nil {
+                    if listed.isEmpty, isShowingSearch, !isSearching, errorMessage == nil {
                         Text("Aucun film trouvé.", bundle: .app)
                             .planFont(12.5)
                             .foregroundStyle(Ink.ink3)
                             .padding(.top, 8)
-                    } else {
+                    }
+                    if !displayed.isEmpty {
                         LazyVGrid(columns: columns, spacing: 8) {
                             ForEach(displayed) { card in
                                 tile(card)
@@ -177,14 +195,14 @@ struct ProbeGridSheet: View {
     /// son coin. Le titre et l'année restent lisibles sous l'affiche, parce
     /// qu'une affiche étrangère ou ancienne ne se reconnaît pas toujours.
     private func tile(_ card: SwipeCard) -> some View {
-        let isOn = selection.contains(card.id)
+        let isOn = isPicked(card)
         return Button {
             guard !isSaving else { return }
             withAnimation(Metrics.shift) {
                 if isOn {
-                    selection.remove(card.id)
+                    picked.removeAll { $0.card.id == card.id }
                 } else {
-                    selection.insert(card.id)
+                    picked.append(Pick(card: card, isSearched: isShowingSearch))
                 }
             }
         } label: {
@@ -201,7 +219,7 @@ struct ProbeGridSheet: View {
                                 .transition(.opacity)
                         }
                     }
-                    .opacity(isOn || selection.isEmpty ? 1 : 0.72)
+                    .opacity(isOn || picked.isEmpty ? 1 : 0.72)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(card.title)
@@ -253,7 +271,7 @@ struct ProbeGridSheet: View {
                 title: primaryTitle,
                 loadingTitle: String(localized: "Enregistrement…", bundle: .app),
                 isLoading: isSaving,
-                isEnabled: !displayed.isEmpty || !selection.isEmpty,
+                isEnabled: !displayed.isEmpty,
                 height: Metrics.control
             ) {
                 Task { await submit() }
@@ -266,10 +284,10 @@ struct ProbeGridSheet: View {
 
     /// Le libellé dit ce qui va être écrit.
     private var primaryTitle: String {
-        switch selection.count {
+        switch picked.count {
         case 0: String(localized: "Aucun de ceux-là", bundle: .app)
         case 1: String(localized: "Ajouter 1 film", bundle: .app)
-        default: String(localized: "Ajouter \(selection.count) films", bundle: .app)
+        default: String(localized: "Ajouter \(picked.count) films", bundle: .app)
         }
     }
 
@@ -307,13 +325,16 @@ struct ProbeGridSheet: View {
     private func load() async {
         isLoading = true
         errorMessage = nil
+        // La page d'avant est écrite. Gardée, un échec la remontrait sous le
+        // numéro de la suivante, encore cochée.
+        cards = []
+        picked = []
         defer { isLoading = false }
         do {
             let loaded = try await client.fetchProbeGrid(
                 stage: stage, query: nil, excludedIDs: excludedIDs + shownIDs
             )
             cards = loaded
-            selection = []
             PosterImageCache.shared.prefetch(loaded.map(\.posterURL))
             // Une grille vide n'a rien à demander : on passe à la suite.
             if loaded.isEmpty { await advance(tickedAny: false) }
@@ -365,16 +386,14 @@ struct ProbeGridSheet: View {
         errorMessage = nil
         defer { isSaving = false }
 
-        let searched = Set(searchResults.map(\.id))
-        let pool = Dictionary((cards + searchResults).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let ticked = pool.values.filter { selection.contains($0.id) }
+        let ticked = picked.map(\.card)
         // Seules les affiches proposées comptent comme passées : un résultat
         // de recherche qu'on ne touche pas ne dit rien.
-        let untouched = cards.filter { !selection.contains($0.id) }
-        let decisions = ticked.map {
-            PendingSwipe(card: $0, decision: .seen, loved: searched.contains($0.id), via: .grid)
+        let untouched = cards.filter { !isPicked($0) }
+        let decisions = picked.map {
+            PendingSwipe(card: $0.card, decision: .seen, loved: $0.isSearched, via: .grid)
         } + untouched.map {
-            PendingSwipe(card: $0, decision: .skipped, via: .grid)
+            PendingSwipe(card: $0, decision: .skipped, via: .grid, soft: ticked.isEmpty)
         }
 
         let finishing = isLastStage(tickedAny: !ticked.isEmpty)
@@ -389,7 +408,7 @@ struct ProbeGridSheet: View {
         if !ticked.isEmpty { Haptics.success() }
         for card in ticked { tickedFamilies.formUnion(card.families) }
         tickedCards += ticked
-        shownIDs.append(contentsOf: pool.keys)
+        shownIDs.append(contentsOf: Set((ticked + cards + searchResults).map(\.id)))
         await advance(tickedAny: !ticked.isEmpty)
     }
 

@@ -102,11 +102,14 @@ struct SeriesDetailView: View {
                             .padding(.top, 18)
                         }
 
-                        if let providers = detail?.providers, !providers.isEmpty {
+                        if let detail {
                             DetailProvidersRow(
-                                providers: providers,
+                                providers: detail.providers,
+                                rentals: detail.rentals,
+                                isKnown: detail.offersKnown,
+                                isReleased: TVDate.isOut(detail.firstAirDate),
                                 preferredIDs: libraryStore.preferredPlatformIDs,
-                                title: detail?.name ?? item.title
+                                title: detail.name
                             )
                         }
                     }

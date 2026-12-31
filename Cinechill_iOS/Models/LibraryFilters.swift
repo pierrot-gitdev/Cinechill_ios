@@ -233,6 +233,9 @@ protocol LibraryBrowsing: AnyObject, Observable {
     /// Des titres : trois saisons d'une série n'en font qu'un.
     var matchCount: Int { get }
     var isFiltered: Bool { get }
+    /// Ce que « Tout sélectionner » coche : ce qui est à l'écran, filtres
+    /// compris.
+    var selectableIDs: [String] { get }
 
     func clearFilters()
 }
@@ -246,6 +249,21 @@ extension LibraryBrowsing {
     func stopSelecting() {
         isSelecting = false
         selection = []
+    }
+
+    var isEverythingSelected: Bool {
+        !selection.isEmpty && selection.isSuperset(of: selectableIDs)
+    }
+
+    func toggleEverything() {
+        selection = isEverythingSelected ? [] : Set(selectableIDs)
+    }
+
+    /// Ce qui n'a pas pu être enregistré se recoche, prêt à réessayer.
+    func reselect(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        isSelecting = true
+        selection.formUnion(ids)
     }
 
     /// Tout ou rien : l'affiche d'une série coche ensemble les saisons qu'elle

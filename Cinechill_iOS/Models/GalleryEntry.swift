@@ -43,6 +43,11 @@ struct GalleryEntry: Identifiable, Hashable, Codable, Sendable {
 
     var isDisliked: Bool { dislikedAt != nil }
 
+    var opinion: LibraryStore.Opinion {
+        if isLoved { return .loved }
+        return isDisliked ? .disliked : .none
+    }
+
     var isSeason: Bool { seasonFacts != nil }
 
     init(

@@ -203,7 +203,11 @@ struct SearchView: View {
                 recentProfiles(recents)
             } else {
                 ForEach(recents) { recent in
-                    if case .title(let title) = recent { titleRow(title.item) }
+                    switch recent {
+                    case .title(let title): titleRow(title.item)
+                    case .artist(let stored): artistRow(stored.artist)
+                    case .profile: EmptyView()
+                    }
                 }
             }
         }
@@ -221,17 +225,23 @@ struct SearchView: View {
         if !soon.isEmpty {
             sectionHeader(String(localized: "Bientôt dans ton hall of fame", bundle: .app))
             ForEach(soon.prefix(10)) { person in
-                ArtistRow(artist: person.artist, titles: person.titles)
-                    .padding(.horizontal, Metrics.margin)
+                artistRow(person.artist, titles: person.titles)
             }
         }
         if !hall.entries.isEmpty {
             sectionHeader(String(localized: "Déjà dans ton hall of fame", bundle: .app))
             ForEach(hall.ranked(in: libraryStore.galleryIDs)) { entry in
-                ArtistRow(artist: entry.artist, titles: entry.titles)
-                    .padding(.horizontal, Metrics.margin)
+                artistRow(entry.artist, titles: entry.titles)
             }
         }
+    }
+
+    private func artistRow(_ artist: HallArtist, titles: [CountedTitle]? = nil) -> some View {
+        ArtistRow(
+            artist: artist, titles: titles ?? HallOfFameStore.shared.titles(of: artist.id),
+            onOpen: { model.recordOpened(artist) }
+        )
+        .padding(.horizontal, Metrics.margin)
     }
 
     /// Les personnes trouvées. Sous la première, les films qui la font
@@ -242,7 +252,8 @@ struct SearchView: View {
                 artist: result.artist,
                 titles: HallOfFameStore.shared.titles(of: result.id),
                 // Les affiches de la première ligne disent déjà ses films.
-                fallback: index == 0 ? "" : result.knownFor.prefix(2).map(\.title).joined(separator: ", ")
+                fallback: index == 0 ? "" : result.knownFor.prefix(2).map(\.title).joined(separator: ", "),
+                onOpen: { model.recordOpened(result.artist) }
             )
             .padding(.horizontal, 18)
 
@@ -530,12 +541,25 @@ struct SearchView: View {
         switch model.scope {
         case .films:
             ForEach(model.films) { titleRow($0) }
+            moreTitles(.movie)
         case .series:
             ForEach(model.series) { titleRow($0) }
+            moreTitles(.tv)
         case .artists:
             artistResults
         case .profiles:
             ForEach(model.profiles) { profileRow($0, note: nil) }
+        }
+    }
+
+    /// La suite d'une recherche, sauf si la frappe l'a déjà remplacée.
+    @ViewBuilder
+    private func moreTitles(_ type: MediaType) -> some View {
+        let paging = model.titlePaging
+        if paging.more.contains(type), model.isSettled {
+            listEnd(page: paging.page(of: type), failed: paging.failed.contains(type)) {
+                await model.loadMoreTitles(type)
+            }
         }
     }
 
@@ -568,7 +592,9 @@ struct SearchView: View {
         switch scope {
         case .films: String(localized: "Voir les \(count) films", bundle: .app)
         case .series: String(localized: "Voir les \(count) séries", bundle: .app)
-        case .artists: String(localized: "Voir les \(count) artistes", bundle: .app)
+        case .artists: count == 1
+            ? String(localized: "Voir l'artiste", bundle: .app)
+            : String(localized: "Voir les \(count) artistes", bundle: .app)
         case .profiles: String(localized: "Voir les \(count) profils", bundle: .app)
         }
     }

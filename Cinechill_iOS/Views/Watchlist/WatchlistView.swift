@@ -4,6 +4,7 @@
 //
 
 import Combine
+import Network
 import SwiftUI
 import UIKit
 
@@ -50,6 +51,10 @@ struct WatchlistView: View {
     @State private var opened: MediaItem?
     /// Le groupe ouvert en grand.
     @State private var openedGroup: String?
+    /// La fiche ouverte depuis ce groupe.
+    @State private var openedInGroup: MediaItem?
+    /// Ce qu'une sélection n'a pas pu enregistrer.
+    @State private var refused: Set<String> = []
     @State private var showSearch = false
     @State private var sheet: LibrarySheet?
     @State private var showBudget = false
@@ -89,10 +94,10 @@ struct WatchlistView: View {
                     content
                 }
             }
-            .overlay(alignment: .top) { renewalToast }
-            .overlay(alignment: .bottom) {
-                if let outcome { SuggestionOutcomeBanner(outcome: outcome) }
-            }
+            // Sur la page d'un groupe quand elle est ouverte : dessous, « Garder
+            // 90 jours de plus » faisait disparaître le film sans un mot.
+            .overlay(alignment: .top) { if openedGroup == nil { renewalToast } }
+            .overlay(alignment: .bottom) { if openedGroup == nil { outcomeBanner } }
             .overlay(alignment: .bottom) { selectionBar }
             .safeAreaInset(edge: .top) {
                 AppHeaderView(title: String(localized: "Watchlist", bundle: .app), onProfileTap: { showProfile = true })
@@ -103,9 +108,13 @@ struct WatchlistView: View {
                 ItemDetailView(item: item)
             }
             .navigationDestination(item: $openedGroup) { id in
-                WatchlistGroupGrid(groupID: id, model: model, columns: gridColumns) { item, group, open in
-                    tile(item, in: group, width: nil, open: open)
-                }
+                WatchlistGroupGrid(
+                    groupID: id, model: model, columns: gridColumns,
+                    tile: { item, group, open in tile(item, in: group, width: nil, open: open) },
+                    opened: $openedInGroup
+                )
+                .overlay(alignment: .top) { renewalToast }
+                .overlay(alignment: .bottom) { outcomeBanner }
             }
             .navigationDestination(isPresented: $showSearch) { SearchView() }
             .librarySheets(model, sheet: $sheet)
@@ -171,13 +180,14 @@ struct WatchlistView: View {
         }
         .onChange(of: model.listRequest) { _, _ in
             opened = nil
+            openedInGroup = nil
             openedGroup = nil
             showSearch = false
         }
         // Gardé depuis la fiche : elle le montre elle-même, et le mot passerait
         // derrière elle.
         .onChange(of: libraryStore.lastRenewal) { _, renewal in
-            if let renewal, opened != nil || !isSelectedTab || renewalBatch[renewal.entry.id] != nil {
+            if let renewal, opened != nil || openedInGroup != nil || !isSelectedTab || renewalBatch[renewal.entry.id] != nil {
                 libraryStore.acknowledgeRenewal(renewal.id)
             }
         }
@@ -187,6 +197,16 @@ struct WatchlistView: View {
         .onChange(of: libraryStore.preferredPlatformIDs) { _, _ in Task { await syncModel() } }
         .onChange(of: catalog.platforms) { _, _ in Task { await syncModel() } }
         .onChange(of: catalog.genreNames) { _, _ in prepareModel() }
+        .onChange(of: refused) { _, ids in
+            if isSelectedTab { model.reselect(ids) }
+            refused = []
+        }
+        // Le réseau revient pendant qu'on regarde la liste : ce qui manquait
+        // se redemande.
+        .task(id: isSelectedTab) {
+            guard isSelectedTab else { return }
+            for await path in NWPathMonitor() where path.status == .satisfied { await syncModel() }
+        }
         .task { await checkPasteboard() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -254,6 +274,11 @@ struct WatchlistView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.top, 12)
             .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var outcomeBanner: some View {
+        if let outcome { SuggestionOutcomeBanner(outcome: outcome) }
     }
 
     /// Le film gardé quitte « Ils partent bientôt » : le mot dit qu'il est
@@ -638,6 +663,7 @@ struct WatchlistView: View {
             let selected = selectedItems
             LibrarySelectionBar(
                 count: model.selection.count,
+                isEverythingSelected: model.isEverythingSelected,
                 actions: [
                     LibrarySelectionAction(
                         title: String(localized: "Vu", bundle: .app), icon: "checkmark",
@@ -655,6 +681,7 @@ struct WatchlistView: View {
                         run: { confirmsRemoval = true }
                     ),
                 ],
+                onEverything: { model.toggleEverything() },
                 onDone: { model.stopSelecting() }
             )
         }
@@ -663,10 +690,13 @@ struct WatchlistView: View {
     /// Une saison cochée est vue en entier : on a dit « vu » de la saison, pas
     /// de son prochain épisode. Celle qui attend un épisode reste.
     private func markSelectionSeen() {
-        for item in selectedItems where !item.isAwaitingEpisode {
-            libraryStore.addToGallery(item.entry.mediaItem)
-        }
+        send(selectedItems.filter { !$0.isAwaitingEpisode }.map { .status(.seen, $0.entry.mediaItem) })
+    }
+
+    /// L'attente se lit sur chaque affiche. Ce qui n'est pas passé se recoche.
+    private func send(_ writes: [LibraryWrite]) {
         model.stopSelecting()
+        Task { refused = await libraryStore.write(writes) }
     }
 
     private func renewSelection() {
@@ -677,8 +707,7 @@ struct WatchlistView: View {
                 uniquingKeysWith: { first, _ in first }
             )
         }
-        for item in kept { libraryStore.renewWatchlistEntry(item.entry) }
-        model.stopSelecting()
+        send(kept.map { .renew($0.entry) })
     }
 
     private var removalQuestion: String {
@@ -688,8 +717,7 @@ struct WatchlistView: View {
     private func removeSelection() {
         // Un tri de plusieurs titres : on ne demande pas pour chaque série si
         // elle est arrêtée, donc aucune ne compte comme telle.
-        libraryStore.removeFromWatchlist(selectedItems.map(\.entry.mediaItem), dropsSeries: false)
-        model.stopSelecting()
+        send(selectedItems.map { .status(.none, $0.entry.mediaItem, [.keepsSeries]) })
     }
 
     private func isWriting(_ item: WatchlistItem) -> Bool {

@@ -119,8 +119,7 @@ struct MainTabView: View {
         .environment(popupQueue)
         .environment(\.tabRoots, tabRoots)
         .environment(\.tabBarFold, tabBarFold)
-        .overlay(alignment: .top) { writeFailureToast }
-        .removalToast(announces: true)
+        .libraryToasts(announces: true)
         .overlay(alignment: .top) { UnlockToastHost(toasts: toasts) }
         .overlay { celebrationOverlay }
         .overlay { doorOverlay }
@@ -156,6 +155,7 @@ struct MainTabView: View {
         // mi-hauteur : c'est une question, pas une page.
         .fullScreenCover(item: notificationPageBinding) { sheet in
             NotificationSheetContent(sheet: sheet)
+                .libraryToasts()
                 .environmentObject(libraryStore)
                 .environmentObject(socialStore)
                 .environment(catalog)
@@ -291,6 +291,16 @@ struct MainTabView: View {
             offerSaveIfDue(count)
             Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
         }
+        // « Liste Nette » se gagne en vidant la watchlist, « Le Trieur » en
+        // passant une carte : ni l'un ni l'autre n'ajoute de film.
+        .onChange(of: libraryStore.watchlistFilms.count) { _, _ in
+            guard libraryStore.hasLoadedGalleryOnce, libraryStore.hasLoadedWatchlistOnce else { return }
+            Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: BadgesViewModel.decisionNoted)) { _ in
+            guard badgesModel.isSorterDue else { return }
+            Task { await badgesModel.checkForNewAchievements(libraryStore.badgeFacts) }
+        }
         .task {
             // Filet de sécurité : si la galerie était déjà chargée avant que
             // cette vue n'existe, l'`onChange` ci-dessus ne se déclenchera
@@ -362,32 +372,6 @@ struct MainTabView: View {
               SaveFilmsPrompt.isDue(filmCount: count, isAnonymous: authService.isAnonymous)
         else { return }
         popupQueue.request(.saveFilms)
-    }
-
-    /// Une écriture de la bibliothèque qui n'a pas abouti. Le bouton touché est
-    /// déjà revenu à son état d'avant : ce mot dit pourquoi, quel que soit
-    /// l'onglet d'où elle est partie.
-    @ViewBuilder
-    private var writeFailureToast: some View {
-        if let failure = libraryStore.writeFailure {
-            PlanToast(
-                title: String(localized: "Pas enregistré", bundle: .app),
-                destination: String(localized: "Vérifie ta connexion et réessaie.", bundle: .app),
-                showsMark: false
-            ) {
-                libraryStore.acknowledgeWriteFailure(failure)
-            }
-            .id(failure)
-            .padding(.horizontal, Metrics.margin)
-            .padding(.top, 10)
-            .task(id: failure) {
-                // Le toast se tait pour ne pas doubler l'annonce du deck ; un
-                // échec, lui, n'est annoncé par personne d'autre.
-                AccessibilityNotification.Announcement(
-                    String(localized: "Pas enregistré. Vérifie ta connexion et réessaie.", bundle: .app)
-                ).post()
-            }
-        }
     }
 
     /// La demande d'autorisation des notifications, à son tour seulement.

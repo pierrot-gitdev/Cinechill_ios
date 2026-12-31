@@ -126,8 +126,37 @@ final class WatchlistViewModel: LibraryBrowsing {
             platforms: platforms, genreNames: genreNames
         )
         guard needsEnrichment else { return }
-        needsEnrichment = false
-        await enrichMissing()
+        // Un passage à la fois : les plateformes et la liste arrivent l'une
+        // après l'autre, et chacune redemandait les mêmes films. Tenu par le
+        // modèle, pour qu'un écran qui se ferme ne l'arrête pas.
+        if enrichTask == nil {
+            enrichTask = Task {
+                await enrich()
+                enrichTask = nil
+            }
+        }
+        await enrichTask?.value
+    }
+
+    private var enrichTask: Task<Void, Never>?
+
+    private func enrich() async {
+        // La liste a pu bouger pendant la lecture : on repasse sur la nouvelle.
+        while needsEnrichment {
+            needsEnrichment = false
+            await enrichMissing()
+        }
+        // Une coupure laissait des films sans plateforme jusqu'au prochain
+        // lancement : on redemandera au prochain retour sur la liste.
+        needsEnrichment = !missingSeasons.isEmpty || !missingFilms.isEmpty
+    }
+
+    private var missingFilms: [WatchlistEntry] {
+        entries.filter { !$0.isSeason && enrichment[$0.tmdbId] == nil }
+    }
+
+    private var missingSeasons: [WatchlistEntry] {
+        entries.filter { $0.isSeason && (seasonEnrichment[$0.id] == nil || staleSeasons.contains($0.id)) }
     }
 
     /// La partie immédiate de `update` : ranger ce qu'on sait déjà. Appelée
@@ -210,7 +239,8 @@ final class WatchlistViewModel: LibraryBrowsing {
     private func enrichMissing() async {
         await enrichMissingSeasons()
 
-        let missing = entries.filter { !$0.isSeason && enrichment[$0.tmdbId] == nil }
+        let region = enrichedRegion
+        let missing = missingFilms
         guard !missing.isEmpty else { return }
 
         // Le cache est tenu film par film, pas par liste : ajouter un titre ne
@@ -233,6 +263,8 @@ final class WatchlistViewModel: LibraryBrowsing {
             guard let rows = try? await client.enrichCandidates(chunk.map(\.candidateRow)) else {
                 continue
             }
+            // Le pays a changé en route : cette réponse est celle de l'ancien.
+            guard region == enrichedRegion else { return }
             for row in rows {
                 enrichment[row.id] = row
                 await store(row)
@@ -261,9 +293,8 @@ final class WatchlistViewModel: LibraryBrowsing {
     /// Les saisons, par leur propre point d'accès et leur propre cache. Même
     /// affichage progressif que les films : chaque lot enrichit l'écran visible.
     private func enrichMissingSeasons() async {
-        let missing = entries.filter {
-            $0.isSeason && (seasonEnrichment[$0.id] == nil || staleSeasons.contains($0.id))
-        }
+        let region = enrichedRegion
+        let missing = missingSeasons
         guard !missing.isEmpty else { return }
 
         var uncached: [WatchlistEntry] = []
@@ -289,6 +320,7 @@ final class WatchlistViewModel: LibraryBrowsing {
                 entry.seasonFacts.map { (tvId: entry.tmdbId, season: $0.season) }
             }
             guard let rows = try? await seasonClient.enrich(wanted) else { continue }
+            guard region == enrichedRegion else { return }
             for row in rows {
                 let key = "tv-\(row.tvId)-s\(row.season)"
                 seasonEnrichment[key] = row
@@ -322,7 +354,8 @@ final class WatchlistViewModel: LibraryBrowsing {
                     airedEpisodes: fresh?.airedEpisodes ?? facts.airedEpisodes,
                     // La date et le nombre d'épisodes sortis viennent de la même lecture.
                     nextAirDate: fresh.map(\.nextAirDate) ?? facts.nextAirDate,
-                    episodes: positive(fresh?.episodes) ?? positive(facts.episodes)
+                    episodes: positive(fresh?.episodes) ?? positive(facts.episodes),
+                    knowsProviders: fresh != nil || !facts.providerIds.isEmpty
                 )
             }
             let enriched = enrichment[entry.tmdbId]
@@ -333,7 +366,8 @@ final class WatchlistViewModel: LibraryBrowsing {
                 trailerKey: enriched?.trailerKey,
                 // Une saison rangée sans ses informations : celles rafraîchies
                 // depuis peuvent porter le nombre d'épisodes.
-                episodes: entry.isSeason ? positive(seasonEnrichment[entry.id]?.episodes) : nil
+                episodes: entry.isSeason ? positive(seasonEnrichment[entry.id]?.episodes) : nil,
+                knowsProviders: enriched != nil
             )
         }
 
@@ -362,6 +396,8 @@ final class WatchlistViewModel: LibraryBrowsing {
     // MARK: - Filtres
 
     private(set) var matchCount = 0
+
+    var selectableIDs: [String] { groups.flatMap(\.items).map(\.id) }
 
     var isFiltered: Bool { !filters.active.isEmpty || budget != .any }
 

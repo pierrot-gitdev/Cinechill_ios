@@ -10,7 +10,8 @@ protocol PopularPageFetching: Sendable {
         mediaType: MediaType,
         page: Int,
         genreID: Int?,
-        providerIDs: [Int]
+        providerIDs: [Int],
+        fresh: Bool
     ) async throws -> TMDBPagedResults
 }
 
@@ -29,7 +30,9 @@ actor PopularRepository {
     /// filtrée par plateformes compte souvent moins de films que demandé ;
     /// jugée sur son seul nombre de films, elle n'était jamais servie du cache
     /// et repartait à chaque retour sur l'écran.
-    private var topCache: [String: (items: [MediaItem], limit: Int)] = [:]
+    private var topCache: [String: (items: [MediaItem], limit: Int, date: Date)] = [:]
+    /// Au-delà, le classement a bougé : l'app reste ouverte des jours.
+    private static let freshness: TimeInterval = 3 * 3600
 
     private let client: any PopularPageFetching
 
@@ -38,15 +41,18 @@ actor PopularRepository {
         self.maxPages = (maxItems + 19) / 20
     }
 
+    /// - Parameter fresh: relit le serveur, sans rien reprendre de gardé.
     func loadPopularTop(
         for type: MediaType,
         limit: Int = 50,
         genreID: Int? = nil,
-        providerIDs: [Int] = []
+        providerIDs: [Int] = [],
+        fresh: Bool = false
     ) async throws -> [MediaItem] {
         let normalizedProviderIDs = providerIDs.sorted()
         let key = topCacheKey(mediaType: type, genreID: genreID, providerIDs: normalizedProviderIDs)
-        if let hit = topCache[key], hit.limit >= limit || hit.items.count >= limit {
+        if !fresh, let hit = topCache[key], Date.now.timeIntervalSince(hit.date) < Self.freshness,
+           hit.limit >= limit || hit.items.count >= limit {
             return Array(hit.items.prefix(limit))
         }
 
@@ -69,7 +75,8 @@ actor PopularRepository {
                 mediaType: type,
                 page: page,
                 genreID: genreID,
-                providerIDs: normalizedProviderIDs
+                providerIDs: normalizedProviderIDs,
+                fresh: fresh
             )
         }
         let firstPages = min(requiredPages, targetPages)
@@ -104,7 +111,7 @@ actor PopularRepository {
         }
 
         let top = Array(combined.prefix(limit))
-        topCache[key] = (top, limit)
+        topCache[key] = (top, limit, .now)
         return top
     }
 

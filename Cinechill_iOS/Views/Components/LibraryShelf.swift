@@ -173,22 +173,30 @@ struct LibrarySelectionBar: View {
     static let clearance: CGFloat = 72
 
     let count: Int
+    let isEverythingSelected: Bool
     let actions: [LibrarySelectionAction]
+    let onEverything: () -> Void
     let onDone: () -> Void
 
     @Environment(\.tabBarClearance) private var tabBarClearance
 
     var body: some View {
         VStack(spacing: 2) {
-            HStack(spacing: 12) {
-                Text(count == 0
-                     ? String(localized: "Touche les affiches", bundle: .app)
-                     : String(localized: "\(count) sélectionnés", bundle: .app))
-                    .planFont(14)
-                    .monospacedDigit()
-                    .foregroundStyle(Ink.ink)
-                Spacer(minLength: 0)
-                SearchTextLink(title: String(localized: "Terminé", bundle: .app), action: onDone)
+            // Le compte passe au-dessus quand les deux boutons ne tiennent plus
+            // à côté : petit écran, texte agrandi.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) {
+                    countText.fixedSize()
+                    Spacer(minLength: 0)
+                    links
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    countText
+                    HStack(spacing: 14) {
+                        links
+                        Spacer(minLength: 0)
+                    }
+                }
             }
 
             HStack(alignment: .top, spacing: 8) {
@@ -229,5 +237,25 @@ struct LibrarySelectionBar: View {
         // la prendre.
         .offset(y: tabBarClearance)
         .accessibilityElement(children: .contain)
+    }
+
+    private var countText: some View {
+        Text(count == 0
+             ? String(localized: "Touche les affiches", bundle: .app)
+             : String(localized: "\(count) sélectionnés", bundle: .app))
+            .planFont(14)
+            .monospacedDigit()
+            .foregroundStyle(Ink.ink)
+    }
+
+    @ViewBuilder
+    private var links: some View {
+        SearchTextLink(
+            title: isEverythingSelected
+                ? String(localized: "Tout décocher", bundle: .app)
+                : String(localized: "Tout cocher", bundle: .app),
+            action: onEverything
+        )
+        SearchTextLink(title: String(localized: "Terminé", bundle: .app), action: onDone)
     }
 }

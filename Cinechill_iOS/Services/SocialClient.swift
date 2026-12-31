@@ -395,6 +395,8 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
     /// Absent d'un serveur antérieur.
     let watchTime: WatchTimeDTO?
     let galleryCount: Int
+    /// Absent d'un serveur antérieur.
+    let filmCount: Int?
     let genres: [GenreShareDTO]
     let posters: [PosterDTO]
     /// Absent d'un serveur antérieur.
@@ -467,7 +469,8 @@ private nonisolated struct PublicProfileDetailDTO: Decodable {
             hallOfFame: (hallOfFame ?? []).map {
                 CastPerson(id: $0.personId, name: $0.name, profilePath: $0.profilePath)
             },
-            topFilms: (topFilms ?? []).compactMap(\.item)
+            topFilms: (topFilms ?? []).compactMap(\.item),
+            filmCount: filmCount
         )
     }
 }

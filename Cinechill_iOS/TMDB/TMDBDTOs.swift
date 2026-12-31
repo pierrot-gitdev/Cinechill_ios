@@ -179,6 +179,11 @@ nonisolated struct TMDBDetailResponse: Decodable, Sendable {
     let collectionCount: Int?
     let credits: TMDBDetailCredits?
     let watchProvidersFR: [TMDBDetailWatchProviderItem]?
+    /// Où le louer, sans les plateformes où il est déjà inclus.
+    let rentProviders: [TMDBDetailWatchProviderItem]?
+    /// Faux quand TMDB n'a pas donné les plateformes : on ne dit alors pas que
+    /// le film n'est nulle part.
+    let offersKnown: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -201,6 +206,8 @@ nonisolated struct TMDBDetailResponse: Decodable, Sendable {
         case collectionCount = "collection_count"
         case credits
         case watchProvidersFR = "watch_providers_fr"
+        case rentProviders = "rent_providers"
+        case offersKnown = "offers_known"
     }
 
     func asMediaItem(mediaType: MediaType) -> MediaItem {

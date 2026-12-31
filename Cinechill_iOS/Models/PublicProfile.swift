@@ -90,6 +90,9 @@ nonisolated struct PublicProfileDetail: Hashable, Sendable {
     var hallOfFame: [CastPerson] = []
     /// Son top 10, dans l'ordre.
     var topFilms: [MediaItem] = []
+    /// Les films que « Sa galerie » montre : ni les séries, ni ceux qu'il n'a
+    /// pas aimés. `nil` avec un serveur antérieur.
+    var filmCount: Int?
 }
 
 /// Parmi mes films, ceux qu'il ne sert à rien de recommander à quelqu'un.

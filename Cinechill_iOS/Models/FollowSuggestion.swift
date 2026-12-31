@@ -49,15 +49,15 @@ nonisolated struct FollowSuggestion: Identifiable, Hashable, Sendable {
         return Self.seenCount(profile.galleryCount)
     }
 
-    /// « 214 films vus », et « 2 847 films vus » avec le séparateur de la
+    /// « 214 vus », films et séries, et « 2 847 vus » avec le séparateur de la
     /// langue choisie : `%lld` n'en pose aucun. Au-delà de 999 le pluriel est
     /// acquis, et la clé formatée peut prendre le relais sans perdre l'accord.
     static func seenCount(_ count: Int) -> String {
         guard count >= 1000 else {
-            return String(localized: "\(count) films vus", bundle: .app)
+            return String(localized: "\(count) vus", bundle: .app)
         }
         let formatted = count.formatted(.number.locale(AppLanguage.current.locale))
-        return String(localized: "\(formatted) films vus", bundle: .app)
+        return String(localized: "\(formatted) vus", bundle: .app)
     }
 }
 

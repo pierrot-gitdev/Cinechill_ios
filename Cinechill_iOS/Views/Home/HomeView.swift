@@ -30,6 +30,7 @@ struct HomeView: View {
     @Environment(MediaCatalog.self) private var catalog
     @EnvironmentObject private var authService: AuthService
     @Environment(\.isSelectedTab) private var isSelectedTab
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var region = WatchRegionStore.shared
     @State private var showPlatformSheet = false
@@ -176,6 +177,12 @@ struct HomeView: View {
                       homeModel.loadedRegion != region.current else { return }
                 await catalog.loadIfNeeded()
                 await homeModel.loadAll(preferredPlatformIDs: libraryStore.preferredPlatformIDs)
+            }
+            // L'app reste ouverte des jours : au retour, ce qui date se relit
+            // sans que rien ne disparaisse de l'écran.
+            .task(id: StaleKey(active: scenePhase == .active, visible: isSelectedTab)) {
+                guard scenePhase == .active, isSelectedTab else { return }
+                await homeModel.refreshIfStale(preferredPlatformIDs: libraryStore.preferredPlatformIDs)
             }
             .task(id: libraryStore.bannedGenreIDs) {
                 homeModel.applyBannedGenres(libraryStore.bannedGenreIDs)
@@ -737,6 +744,11 @@ struct TheaterCardView: View {
 }
 
 /// Ce qui relance le filtre de « Populaire ».
+private struct StaleKey: Hashable {
+    let active: Bool
+    let visible: Bool
+}
+
 private struct RegionKey: Equatable {
     let loaded: Bool
     let visible: Bool

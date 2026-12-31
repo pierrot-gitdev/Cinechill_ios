@@ -203,7 +203,7 @@ struct HallProfileRow: View {
         .contentShape(Rectangle())
     }
 
-    /// « 214 films vus · @lea ». Le compte passe devant : un pseudo long se
+    /// « 214 vus · @lea ». Le compte passe devant : un pseudo long se
     /// coupe à la fin de la ligne, et c'est lui qui peut y perdre.
     private var subtitle: String {
         // Un profil sans nom porte déjà son pseudo en titre.
@@ -215,7 +215,7 @@ struct HallProfileRow: View {
     private var seen: String {
         profile.galleryCount > 0
             ? FollowSuggestion.seenCount(profile.galleryCount)
-            : String(localized: "Aucun film vu", bundle: .app)
+            : String(localized: "Rien vu pour l'instant", bundle: .app)
     }
 }
 

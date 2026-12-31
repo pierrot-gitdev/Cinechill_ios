@@ -92,6 +92,8 @@ struct ArtistRow: View {
     let titles: [CountedTitle]?
     /// Ce qu'on en dit sans eux.
     var fallback = ""
+    /// Quand on l'ouvre, pour les récents de la recherche.
+    var onOpen: () -> Void = {}
 
     @EnvironmentObject private var libraryStore: LibraryStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -148,6 +150,7 @@ struct ArtistRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableScaleStyle(scale: 0.98))
+        .simultaneousGesture(TapGesture().onEnded(onOpen))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

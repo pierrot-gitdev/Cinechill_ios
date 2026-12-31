@@ -76,7 +76,8 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         mediaType: MediaType,
         page: Int,
         genreID: Int?,
-        providerIDs: [Int]
+        providerIDs: [Int],
+        fresh: Bool
     ) async throws -> TMDBPagedResults {
         guard mediaType == .movie else {
             throw BackendPopularClientError.unsupportedMediaType
@@ -87,7 +88,7 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         guard let url = APIEndpoints.popularMovies(page: page, genreID: genreID, providerIDs: providerIDs) else {
             throw BackendPopularClientError.invalidURL
         }
-        return try await fetch(TMDBPagedResults.self, from: url)
+        return try await fetch(TMDBPagedResults.self, from: url, fresh: fresh)
     }
 
     func movieGenres() async throws -> [TMDBGenre] {
@@ -124,7 +125,9 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         )
     }
 
-    private func fetch<T: Decodable & Sendable>(_ type: T.Type, from url: URL, ttl: TimeInterval? = nil) async throws -> T {
+    private func fetch<T: Decodable & Sendable>(
+        _ type: T.Type, from url: URL, ttl: TimeInterval? = nil, fresh: Bool = false
+    ) async throws -> T {
         // La langue et le pays voyagent dans des en-têtes, pas dans l'URL :
         // sans eux dans la clé, le cache resservirait les genres français à
         // qui vient de passer l'app en anglais.
@@ -134,7 +137,7 @@ struct BackendPopularClient: PopularPageFetching, HomeMetadataFetching, Sendable
         // périmée est relue en arrière-plan pour la fois suivante. L'écran ne
         // change pas sous les yeux, et l'accueil n'attend plus le réseau à la
         // première ouverture de la journée.
-        if let cached = await cache.read(for: key),
+        if !fresh, let cached = await cache.read(for: key),
            let decoded = try? await OffMainDecoding.decode(T.self, from: cached.data) {
             if cached.isExpired { refreshInBackground(url, key: key, ttl: ttl) }
             return decoded

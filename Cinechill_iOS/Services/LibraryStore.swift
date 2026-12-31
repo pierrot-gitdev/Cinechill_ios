@@ -72,12 +72,12 @@ final class LibraryStore: ObservableObject {
     /// l'indicateur s'éteindrait deux ou trois dixièmes de seconde avant que le bouton ne
     /// bascule, ce qui se lit comme un raté.
     @Published private(set) var pendingStatusByItemID: [String: MediaStatus] = [:]
-    /// Les coups de cœur en cours d'écriture, et l'état visé par chacun. Même
+    /// Les avis en cours d'écriture, et celui visé par chacun. Même
     /// mécanique que le statut : rien n'est montré comme acquis avant que le
     /// listener ne l'ait répercuté, mais l'attente reste lisible tuile par
     /// tuile. La valeur visée ne sert qu'à savoir quand l'attente prend fin ;
     /// l'affichage n'en dérive rien (voir `isLoved`), il lit `isLovePending`.
-    @Published private var pendingLoveByItemID: [String: Bool] = [:]
+    @Published private var pendingLoveByItemID: [String: Opinion] = [:]
     /// Le nombre de vues visé par une écriture en cours, film par film. Même
     /// règle que le cœur : le compteur ne bouge qu'au retour de Firestore.
     @Published private var pendingViewCountByItemID: [String: Int] = [:]
@@ -106,10 +106,10 @@ final class LibraryStore: ObservableObject {
     /// cœur, épisode, réglage. Le bouton revient à son état d'avant, et sans
     /// ce signal rien ne disait pourquoi. Les erreurs d'écoute, elles, restent
     /// dans `errorMessage` : une déconnexion en produit, sans rien à annoncer.
-    @Published private(set) var writeFailure: UUID?
+    @Published private(set) var writeFailure: WriteFailure?
 
     func acknowledgeWriteFailure(_ id: UUID) {
-        if writeFailure == id { writeFailure = nil }
+        if writeFailure?.id == id { writeFailure = nil }
     }
 
     private var authStateHandle: AuthStateDidChangeListenerHandle?
@@ -234,7 +234,7 @@ final class LibraryStore: ObservableObject {
                 await MainActor.run {
                     self.clearPendingViewCount(for: item.id, ifStill: count)
                     self.errorMessage = error.localizedDescription
-                    self.writeFailure = UUID()
+                    self.writeFailure = WriteFailure()
                 }
             }
         }
@@ -266,11 +266,32 @@ final class LibraryStore: ObservableObject {
         pendingLoveByItemID[id] != nil
     }
 
+    /// Ce qu'on a pensé d'un titre vu. Le cœur et « pas aimé » s'excluent.
+    nonisolated enum Opinion: String, Sendable {
+        case loved, disliked, none
+    }
+
+    /// L'avis tel que Firestore l'a confirmé.
+    func opinion(of item: MediaItem) -> Opinion {
+        galleryItems.first { $0.id == item.id }?.opinion ?? .none
+    }
+
+    /// L'avis visé par une écriture en cours.
+    func pendingOpinion(of item: MediaItem) -> Opinion? {
+        pendingLoveByItemID[item.id]
+    }
+
     /// Combien de films portent un cœur — le compte de l'artéfact du Cœur.
     /// Une saison peut porter un cœur ; elle ne compte pas ici, parce que la
     /// Porte ne compte que des films. Seuls les cœurs confirmés comptent.
     var lovedCount: Int {
         galleryFilms.filter(\.isLoved).count
+    }
+
+    /// Tout ce qu'on a vu : les films, et une fois chaque série, quel que soit
+    /// le nombre de saisons. Le même compte que le profil public.
+    var seenTitleCount: Int {
+        galleryFilms.count + Set(gallerySeasons.map(\.tmdbId)).count
     }
 
     /// Les saisons de la galerie, pour la planche des coups de cœur des séries.
@@ -287,22 +308,27 @@ final class LibraryStore: ObservableObject {
     /// Pose ou retire un coup de cœur sur un film déjà en galerie. Sans effet
     /// tant qu'une écriture précédente sur le même élément est en route.
     func setLove(_ item: MediaItem, loved: Bool) {
+        setOpinion(item, loved ? .loved : .none)
+    }
+
+    /// Pose, change ou retire l'avis sur un titre de la galerie.
+    func setOpinion(_ item: MediaItem, _ opinion: Opinion) {
         guard isInGallery(item), pendingLoveByItemID[item.id] == nil else { return }
-        pendingLoveByItemID[item.id] = loved
+        pendingLoveByItemID[item.id] = opinion
 
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await callSetGalleryLove(itemID: item.id, loved: loved)
+                try await callSetGalleryLove(itemID: item.id, opinion: opinion)
                 // Même filet de sécurité que le statut : si le document était
                 // déjà dans l'état demandé, le listener ne repassera pas.
                 try? await Task.sleep(for: .seconds(4))
-                await MainActor.run { self.clearPendingLove(for: item.id, ifStill: loved) }
+                await MainActor.run { self.clearPendingLove(for: item.id, ifStill: opinion) }
             } catch {
                 await MainActor.run {
-                    self.clearPendingLove(for: item.id, ifStill: loved)
+                    self.clearPendingLove(for: item.id, ifStill: opinion)
                     self.errorMessage = error.localizedDescription
-                    self.writeFailure = UUID()
+                    self.writeFailure = WriteFailure()
                 }
             }
         }
@@ -310,30 +336,62 @@ final class LibraryStore: ObservableObject {
 
     /// Enregistre plusieurs coups de cœur d'un geste, et rend la main quand le
     /// serveur les a tous écrits. Vrai si tout est passé. L'écran des coups de
-    /// cœur de la Porte s'en sert : il ne se referme qu'une fois enregistré.
+    /// cœur de la Porte s'en sert : il ne se referme qu'une fois enregistré, et
+    /// dit lui-même ce qui n'est pas passé.
     func saveLoves(_ changes: [(item: MediaItem, loved: Bool)]) async -> Bool {
-        let writable = changes.filter { isInGallery($0.item) }
-        for change in writable { pendingLoveByItemID[change.item.id] = change.loved }
-        var failed = false
-        await withTaskGroup(of: Bool.self) { group in
-            for change in writable {
-                group.addTask { [weak self] in
-                    guard let self else { return false }
-                    do {
-                        try await self.callSetGalleryLove(itemID: change.item.id, loved: change.loved)
-                        return true
-                    } catch {
-                        return false
-                    }
-                }
-            }
-            for await ok in group where !ok { failed = true }
-        }
-        // Le listener confirme d'ordinaire avant ce point ; sinon, l'attente
-        // ne doit pas rester affichée sur une écriture réussie.
-        for change in writable { clearPendingLove(for: change.item.id, ifStill: change.loved) }
-        return !failed
+        let writes = changes
+            .filter { isInGallery($0.item) }
+            .map { LibraryWrite.opinion($0.item, $0.loved ? .loved : .none) }
+        return await write(writes, announcesFailure: false).isEmpty
     }
+
+    /// Écrit d'un seul geste ce qu'on demande pour les titres cochés, cent par
+    /// envoi. Soixante requêtes partaient ensemble, et un échec ne disait pas
+    /// sur quels titres.
+    ///
+    /// - Returns: les identifiants qui n'ont pas été enregistrés.
+    @discardableResult
+    func write(_ writes: [LibraryWrite], announcesFailure: Bool = true) async -> Set<String> {
+        #if DEBUG
+        let writes = writes.filter { !isFixture($0.id) }
+        #endif
+        let gesture = UUID()
+        var removed: [String: WatchlistEntry] = [:]
+        for write in writes {
+            if case .status(.none, let item, _) = write, let entry = watchlistEntry(for: item) {
+                removed[item.id] = entry
+            }
+            markPending(write)
+        }
+
+        var failed: Set<String> = []
+        for chunk in writes.chunked(into: Self.writeBatchSize) {
+            let refused = (try? await callSetLibraryEntries(chunk)) ?? Set(chunk.map(\.id))
+            failed.formUnion(refused)
+            for write in chunk where refused.contains(write.id) { clearPending(write) }
+
+            let gone = chunk.filter { !refused.contains($0.id) }.compactMap { removed[$0.id] }
+            guard !gone.isEmpty else { continue }
+            if lastRemoval?.id == gesture {
+                lastRemoval?.entries += gone
+            } else {
+                lastRemoval = WatchlistRemoval(id: gesture, entries: gone)
+            }
+        }
+        if !failed.isEmpty, announcesFailure { writeFailure = WriteFailure(count: failed.count) }
+
+        // Même filet de sécurité que pour un titre seul : le listener met
+        // d'ordinaire fin à l'attente bien avant.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard let self else { return }
+            for write in writes where !failed.contains(write.id) { clearPending(write) }
+        }
+        return failed
+    }
+
+    /// Ce que `setlibraryentries` accepte.
+    private static let writeBatchSize = 100
 
     func isInWatchlist(_ item: MediaItem) -> Bool {
         watchlistIndex.contains(item)
@@ -375,7 +433,7 @@ final class LibraryStore: ObservableObject {
                 await MainActor.run {
                     self.clearPendingNextEpisode(for: entry.id, ifStill: episode)
                     self.errorMessage = error.localizedDescription
-                    self.writeFailure = UUID()
+                    self.writeFailure = WriteFailure()
                 }
             }
         }
@@ -428,7 +486,7 @@ final class LibraryStore: ObservableObject {
                 await MainActor.run {
                     self.clearPendingRenewal(for: entry.id, ifStill: expiresAt)
                     self.errorMessage = error.localizedDescription
-                    self.writeFailure = UUID()
+                    self.writeFailure = WriteFailure()
                 }
             }
         }
@@ -456,22 +514,10 @@ final class LibraryStore: ObservableObject {
     /// - Parameter dropsSeries: une saison commencée qu'on retire compte
     ///   d'habitude comme une série arrêtée. Faux pour la retirer seulement.
     func removeFromWatchlist(_ item: MediaItem, dropsSeries: Bool = true) {
-        removeFromWatchlist([item], dropsSeries: dropsSeries)
-    }
-
-    /// Retire plusieurs titres d'un même geste, qui s'annule d'un seul aussi.
-    func removeFromWatchlist(_ items: [MediaItem], dropsSeries: Bool) {
-        let gesture = UUID()
-        for item in items {
-            let entry = watchlistEntry(for: item)
-            setStatus(.none, for: item, options: dropsSeries ? [:] : ["stopped": false]) { [weak self] in
-                guard let self, let entry else { return }
-                if self.lastRemoval?.id == gesture {
-                    self.lastRemoval?.entries.append(entry)
-                } else {
-                    self.lastRemoval = WatchlistRemoval(id: gesture, entries: [entry])
-                }
-            }
+        let entry = watchlistEntry(for: item)
+        setStatus(.none, for: item, options: dropsSeries ? [:] : ["stopped": false]) { [weak self] in
+            guard let self, let entry else { return }
+            lastRemoval = WatchlistRemoval(id: UUID(), entries: [entry])
         }
     }
 
@@ -594,7 +640,7 @@ final class LibraryStore: ObservableObject {
             try await setFilmVerdict(item, verdict: .disliked)
         } catch {
             errorMessage = error.localizedDescription
-            writeFailure = UUID()
+            writeFailure = WriteFailure()
         }
     }
 
@@ -705,7 +751,7 @@ final class LibraryStore: ObservableObject {
                 guard let error else { return }
                 DispatchQueue.main.async {
                     self?.errorMessage = error.localizedDescription
-                    self?.writeFailure = UUID()
+                    self?.writeFailure = WriteFailure()
                 }
             }
     }
@@ -751,13 +797,7 @@ private extension LibraryStore {
         #if DEBUG
         if isFixture(item.id) { return }
         #endif
-        if status == .seen { leftBySeen[item.id] = watchlistEntry(for: item) }
-        pendingStatusByItemID[item.id] = status
-        if status != .toWatch, isToRewatch(item), options["everywhere"] == nil {
-            pendingRewatchExits.insert(item.id)
-        } else {
-            pendingRewatchExits.remove(item.id)
-        }
+        markPending(status, for: item, everywhere: options["everywhere"] != nil)
 
         Task { [weak self] in
             guard let self else { return }
@@ -773,10 +813,60 @@ private extension LibraryStore {
                 await MainActor.run {
                     self.clearPendingStatus(for: item.id, ifStill: status)
                     self.errorMessage = error.localizedDescription
-                    self.writeFailure = UUID()
+                    self.writeFailure = WriteFailure()
                 }
             }
         }
+    }
+
+    private func markPending(_ status: MediaStatus, for item: MediaItem, everywhere: Bool) {
+        if status == .seen { leftBySeen[item.id] = watchlistEntry(for: item) }
+        pendingStatusByItemID[item.id] = status
+        if status != .toWatch, isToRewatch(item), !everywhere {
+            pendingRewatchExits.insert(item.id)
+        } else {
+            pendingRewatchExits.remove(item.id)
+        }
+    }
+
+    func markPending(_ write: LibraryWrite) {
+        switch write {
+        case .status(let status, let item, let options):
+            markPending(status, for: item, everywhere: options.contains(.everywhere))
+        case .opinion(let item, let opinion):
+            pendingLoveByItemID[item.id] = opinion
+        case .renew(let entry):
+            if let expiresAt = entry.expiresAt { pendingRenewalByItemID[entry.id] = expiresAt }
+        }
+    }
+
+    func clearPending(_ write: LibraryWrite) {
+        switch write {
+        case .status(let status, let item, _): clearPendingStatus(for: item.id, ifStill: status)
+        case .opinion(let item, let opinion): clearPendingLove(for: item.id, ifStill: opinion)
+        case .renew(let entry):
+            if let expiresAt = entry.expiresAt { clearPendingRenewal(for: entry.id, ifStill: expiresAt) }
+        }
+    }
+
+    /// - Returns: les identifiants que le serveur n'a pas pu écrire.
+    func callSetLibraryEntries(_ writes: [LibraryWrite]) async throws -> Set<String> {
+        guard let url = APIEndpoints.setLibraryEntries() else { throw URLError(.badURL) }
+        guard let user = Auth.auth().currentUser else { throw URLError(.userAuthenticationRequired) }
+        let token = try await user.getIDToken()
+
+        var request = await URLRequest(backend: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["entries": writes.map(\.payload)])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        let reply = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return Set(reply?["failed"] as? [String] ?? [])
     }
 
     /// Retire de l'attente tout ce que les listeners ont déjà répercuté.
@@ -805,7 +895,7 @@ private extension LibraryStore {
         guard !pendingLoveByItemID.isEmpty else { return }
         pendingLoveByItemID = pendingLoveByItemID.filter { id, target in
             guard let entry = galleryItems.first(where: { $0.id == id }) else { return false }
-            return entry.isLoved != target
+            return entry.opinion != target
         }
     }
 
@@ -891,12 +981,12 @@ private extension LibraryStore {
         }
     }
 
-    private func clearPendingLove(for id: String, ifStill target: Bool) {
+    private func clearPendingLove(for id: String, ifStill target: Opinion) {
         guard pendingLoveByItemID[id] == target else { return }
         pendingLoveByItemID.removeValue(forKey: id)
     }
 
-    func callSetGalleryLove(itemID: String, loved: Bool) async throws {
+    func callSetGalleryLove(itemID: String, opinion: Opinion) async throws {
         guard let url = APIEndpoints.setGalleryLove() else { return }
         guard let user = Auth.auth().currentUser else { return }
         let token = try await user.getIDToken()
@@ -906,7 +996,7 @@ private extension LibraryStore {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "itemId": itemID, "loved": loved,
+            "itemId": itemID, "opinion": opinion.rawValue,
         ])
 
         let (_, response) = try await URLSession.shared.data(for: request)
@@ -1308,6 +1398,60 @@ private extension WatchlistEntry {
     }
 }
 #endif
+
+/// Une écriture que la personne a demandée et qui n'a pas abouti.
+struct WriteFailure: Identifiable, Equatable {
+    let id = UUID()
+    /// Combien de titres, pour une sélection.
+    var count = 1
+}
+
+/// Ce qu'on demande pour un titre d'une sélection.
+enum LibraryWrite {
+    enum StatusOption: String {
+        /// Hors de la galerie aussi, et pas seulement de l'attente.
+        case everywhere
+        /// Un film déjà vu, remis à voir sans quitter la galerie.
+        case rewatch
+        /// Retirer une saison commencée sans dire la série arrêtée.
+        case keepsSeries
+    }
+
+    case status(LibraryStore.MediaStatus, MediaItem, Set<StatusOption> = [])
+    case opinion(MediaItem, LibraryStore.Opinion)
+    /// 90 jours de plus.
+    case renew(WatchlistEntry)
+
+    var id: String {
+        switch self {
+        case .status(_, let item, _), .opinion(let item, _): item.id
+        case .renew(let entry): entry.id
+        }
+    }
+
+    /// La même forme que l'appel d'un titre seul.
+    var payload: [String: Any] {
+        switch self {
+        case .status(let status, let item, let options):
+            var body: [String: Any] = [
+                "status": status.rawValue, "item": LibraryStore.mediaStatusPayload(for: item),
+            ]
+            if options.contains(.everywhere) { body["everywhere"] = true }
+            if options.contains(.rewatch) { body["rewatch"] = true }
+            if options.contains(.keepsSeries) { body["stopped"] = false }
+            return body
+        case .opinion(let item, let opinion):
+            return ["itemId": item.id, "opinion": opinion.rawValue]
+        case .renew(let entry):
+            var item = LibraryStore.mediaStatusPayload(for: entry.mediaItem)
+            if let episode = entry.nextEpisode { item["nextEpisode"] = episode }
+            return [
+                "status": LibraryStore.MediaStatus.toWatch.rawValue, "item": item,
+                "renew": true, "rewatch": entry.isRewatch,
+            ]
+        }
+    }
+}
 
 /// Ce qu'est devenu un « 90 jours de plus » : le film gardé, tel que Firestore
 /// l'a confirmé, ou un film qu'on avait déjà vu.

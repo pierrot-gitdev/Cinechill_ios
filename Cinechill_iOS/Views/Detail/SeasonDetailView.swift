@@ -139,9 +139,12 @@ struct SeasonDetailView: View {
                             seriesLink
                         }
 
-                        if let providers = series?.providers, !providers.isEmpty {
+                        if let series {
                             DetailProvidersRow(
-                                providers: providers,
+                                providers: series.providers,
+                                rentals: series.rentals,
+                                isKnown: series.offersKnown,
+                                isReleased: TVDate.isOut(series.firstAirDate),
                                 preferredIDs: libraryStore.preferredPlatformIDs,
                                 title: seriesName
                             )

@@ -28,7 +28,6 @@ struct FilmDetailView: View {
 
     @EnvironmentObject private var libraryStore: LibraryStore
     @EnvironmentObject private var socialStore: SocialStore
-    @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -47,6 +46,8 @@ struct FilmDetailView: View {
     /// aller-retour sur le bouton.
     @State private var sagaOffer: SagaOffer?
     @State private var hasOfferedSaga = false
+    /// « Vu » touché avant l'arrivée de la fiche, qui seule connaît la saga.
+    @State private var awaitsSaga = false
     /// Position du haut du contenu par rapport au haut de l'écran. Sert au seul
     /// mouvement de l'écran : la matérialisation du plafond.
     @State private var scrollOffset: CGFloat = 0
@@ -87,6 +88,9 @@ struct FilmDetailView: View {
             releaseDate: fresh.releaseDate ?? item.releaseDate
         )
     }
+
+    /// Avant sa sortie, un film ne peut qu'être mis de côté.
+    private var isReleased: Bool { TVDate.isOut(displayItem.releaseDate) }
 
     private var currentStatus: DetailStatus {
         if libraryStore.isInGallery(displayItem) { return .seen }
@@ -198,7 +202,18 @@ struct FilmDetailView: View {
                             DetailSocialSourceLink(entry: entry)
                         }
 
-                        watchSection
+                        // Au-dessus du synopsis : c'est la seule information de la
+                        // moitié basse qui serve tout de suite.
+                        if let detail {
+                            DetailProvidersRow(
+                                providers: detail.watchProvidersFR ?? [],
+                                rentals: detail.rentProviders ?? [],
+                                isKnown: detail.offersKnown ?? false,
+                                isReleased: isReleased,
+                                preferredIDs: libraryStore.preferredPlatformIDs,
+                                title: displayItem.title
+                            )
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: 0) {
@@ -431,55 +446,31 @@ struct FilmDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Un nombre, pas un rang : « 4ᵉ horreur » ne se dit pas, et le premier
+    /// thriller rangé devenait le 42ᵉ. Des films seuls : une saison n'est pas
+    /// « un film de ce genre ».
     private var galleryConnection: String? {
-        // Sans le film lui-même : déjà en galerie, il se comptait, et un
-        // 4ᵉ drame devenait le 5ᵉ.
-        let gallery = libraryStore.galleryItems.filter { $0.id != displayItem.id }
-        guard gallery.count >= 3 else { return nil }
-
-        // Le réalisateur n'est pas stocké dans les entrées de galerie : le seul
-        // recoupement possible sans appel réseau supplémentaire est le genre,
-        // affiné par la décennie quand elle est connue.
-        guard let genreID = displayItem.genreIds.first else { return nil }
-        let genreName = detail?.genreNames?.first?.lowercased()
-
-        // Le rang (« 4ᵉ drame de ta galerie ») ne vaut que pour un film qui y
-        // est : avant le « Vu », il annonçait une place que le film n'avait pas.
+        // Sans le film lui-même : on l'ajoute au compte une fois vu.
+        let others = libraryStore.galleryFilms.filter { $0.id != displayItem.id }
+        guard others.count >= 3, let genreID = displayItem.genreIds.first else { return nil }
         let isSeen = currentStatus == .seen
+        let sameGenre = others.filter { $0.genreIds.contains(genreID) }
 
         if let decade = decadeOfItem {
-            let sameVein = gallery.filter { entry in
-                entry.genreIds.contains(genreID) && decadeOf(entry.releaseDate) == decade
-            }.count
-            if sameVein >= 2, !isSeen {
-                return String(localized: "Tu as déjà vu \(sameVein) films de ce genre sortis dans les années \(decade).", bundle: .app)
-            }
-            if sameVein >= 2 {
-                let rank = Self.ordinal(sameVein + 1)
-                if let genreName {
-                    return String(localized: "\(rank) \(genreName) des années \(decade) dans ta galerie.", bundle: .app)
-                }
-                return String(localized: "\(rank) film de ce genre et de cette décennie dans ta galerie.", bundle: .app)
+            let count = sameGenre.filter { decadeOf($0.releaseDate) == decade }.count
+            // En texte : un nombre prend un séparateur, « les années 1 990 ».
+            let years = String(decade)
+            if count >= 2 {
+                return isSeen
+                    ? String(localized: "Tu as \(count + 1) films de ce genre des années \(years) dans ta galerie.", bundle: .app)
+                    : String(localized: "Tu as déjà vu \(count) films de ce genre sortis dans les années \(years).", bundle: .app)
             }
         }
 
-        let sameGenre = gallery.filter { $0.genreIds.contains(genreID) }.count
-        guard sameGenre >= 3 else { return nil }
-        if isSeen, let genreName {
-            return String(localized: "\(Self.ordinal(sameGenre + 1)) \(genreName) de ta galerie.", bundle: .app)
-        }
-        return String(localized: "Tu as déjà \(sameGenre) films de ce genre dans ta galerie.", bundle: .app)
-    }
-
-    /// Le rang, fabriqué dans le code : le suffixe ne se laisse pas écrire
-    /// dans le catalogue. « 3ᵉ » en français ; en anglais 3rd, 21st, 22nd,
-    /// que la règle « th » du catalogue écrivait 3th, 21th, 22th.
-    private static func ordinal(_ n: Int) -> String {
-        guard AppLanguage.current == .english else { return "\(n)ᵉ" }
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .ordinal
-        formatter.locale = Locale(identifier: "en_US")
-        return formatter.string(from: NSNumber(value: n)) ?? "\(n)"
+        guard sameGenre.count >= 3 else { return nil }
+        return isSeen
+            ? String(localized: "Tu as \(sameGenre.count + 1) films de ce genre dans ta galerie.", bundle: .app)
+            : String(localized: "Tu as déjà \(sameGenre.count) films de ce genre dans ta galerie.", bundle: .app)
     }
 
     private var decadeOfItem: Int? {
@@ -490,89 +481,6 @@ struct FilmDetailView: View {
         guard let releaseDate, releaseDate.count >= 4,
               let year = Int(releaseDate.prefix(4)) else { return nil }
         return year / 10 * 10
-    }
-
-    // MARK: - Où le voir
-
-    /// Remonté au-dessus du synopsis : c'est la seule information actionnable de
-    /// la moitié basse, et elle passait derrière un texte de quarante lignes.
-    ///
-    /// Tes plateformes d'abord, les autres en retrait — mais jamais rien de
-    /// caché : l'ancienne version masquait toute la section quand vous n'étiez
-    /// aucune des siennes, alors que l'information existait.
-    @ViewBuilder
-    private var watchSection: some View {
-        let all = detail?.watchProvidersFR ?? []
-        if !all.isEmpty {
-            let mine = all.filter { libraryStore.preferredPlatformIDs.contains(String($0.providerID)) }
-            let others = all.filter { !libraryStore.preferredPlatformIDs.contains(String($0.providerID)) }
-
-            VStack(alignment: .leading, spacing: 0) {
-                PlanEdge().padding(.horizontal, Metrics.margin)
-
-                Text("Où le voir", bundle: .app)
-                    .planLabel()
-                    .foregroundStyle(Ink.ink2)
-                    .padding(.horizontal, Metrics.margin)
-                    .padding(.top, 20)
-                    .padding(.bottom, 14)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Metrics.gutter) {
-                        ForEach(mine, id: \.providerID) { provider in
-                            providerButton(provider, isMine: true)
-                        }
-
-                        if !mine.isEmpty, !others.isEmpty {
-                            Rectangle()
-                                .fill(Ink.ruleSet)
-                                .frame(width: 1, height: 22)
-                                .padding(.horizontal, 3)
-                        }
-
-                        ForEach(others, id: \.providerID) { provider in
-                            providerButton(provider, isMine: false)
-                        }
-                    }
-                    .padding(.horizontal, Metrics.margin)
-                }
-                .scrollClipDisabled()
-            }
-            .padding(.top, 24)
-        }
-    }
-
-    private func providerButton(_ provider: TMDBDetailWatchProviderItem, isMine: Bool) -> some View {
-        Button {
-            openProvider(provider)
-        } label: {
-            Group {
-                if let url = provider.logoURL {
-                    PosterImageView(url: url)
-                } else {
-                    Text(provider.providerName.prefix(3).uppercased())
-                        .planFont(9, weight: .semibold)
-                        .foregroundStyle(Ink.ink2)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Ink.ground3)
-                }
-            }
-            .frame(width: 42, height: 42)
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                    .strokeBorder(isMine ? Ink.ink : Ink.rule, lineWidth: 1)
-            )
-            // Retenue : pleine saturation. Hors de tes plateformes : en retrait. Le même
-            // couple que dans les réglages, pour le même objet.
-            .opacity(isMine ? 1 : 0.4)
-            .saturation(isMine ? 1 : 0.25)
-        }
-        .buttonStyle(PressableScaleStyle(scale: 0.92))
-        .accessibilityLabel(provider.providerName)
-        .accessibilityValue(isMine
-                            ? String(localized: "Sur tes plateformes", bundle: .app)
-                            : String(localized: "Hors de tes plateformes", bundle: .app))
     }
 
     // MARK: - Synopsis
@@ -856,11 +764,13 @@ struct FilmDetailView: View {
         switch currentStatus {
         case .none:
             HStack(spacing: Metrics.gutter) {
-                DetailFloorButton(
-                    title: String(localized: "Je l'ai vu", bundle: .app),
-                    style: .line,
-                    isWaiting: pendingTarget == .seen
-                ) { markSeen() }
+                if isReleased {
+                    DetailFloorButton(
+                        title: String(localized: "Je l'ai vu", bundle: .app),
+                        style: .line,
+                        isWaiting: pendingTarget == .seen
+                    ) { markSeen() }
+                }
                 DetailFloorButton(
                     title: String(localized: "Je veux le voir", bundle: .app),
                     style: .line,
@@ -873,12 +783,14 @@ struct FilmDetailView: View {
             .disabled(isPending)
 
         case .toWatch:
-            DetailFloorButton(
-                title: String(localized: "Je l'ai vu", bundle: .app),
-                style: .paper,
-                isWaiting: pendingTarget == .seen
-            ) { markSeen() }
-            .disabled(isPending || isRenewing)
+            if isReleased {
+                DetailFloorButton(
+                    title: String(localized: "Je l'ai vu", bundle: .app),
+                    style: .paper,
+                    isWaiting: pendingTarget == .seen
+                ) { markSeen() }
+                .disabled(isPending || isRenewing)
+            }
 
         case .seen:
             // Le coup de cœur et la recommandation n'existent que pour un film
@@ -890,7 +802,7 @@ struct FilmDetailView: View {
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Metrics.gutter) {
                     HStack(spacing: Metrics.gutter) {
-                        loveButton
+                        opinionButtons
                         seenSideButton
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -898,7 +810,7 @@ struct FilmDetailView: View {
                 }
             } else {
                 HStack(spacing: Metrics.gutter) {
-                    loveButton
+                    opinionButtons
                     seenSideButton
                     seenMainButton
                 }
@@ -1001,55 +913,81 @@ struct FilmDetailView: View {
         }
     }
 
-    /// Le coup de cœur, à côté de la recommandation. Le cœur tracé dit « rien
-    /// déclaré », le cœur plein en cramoisi dit « adoré » : c'est le
-    /// remplissage qui porte l'état, la teinte (une couleur de données, celle
-    /// de l'artéfact du Cœur) ne fait que l'appuyer.
-    private var loveButton: some View {
-        let loved = libraryStore.isLoved(displayItem)
-        let isPending = libraryStore.isLovePending(displayItem)
+    /// Ce qu'on en a pensé, à côté de la recommandation : un cœur, un pouce
+    /// baissé, et rien d'obligatoire. Toucher l'avis posé le retire, toucher
+    /// l'autre le remplace. C'est le remplissage qui porte l'état, la teinte ne
+    /// fait que l'appuyer.
+    ///
+    /// Un film à revoir a déjà deux boutons longs à côté : il ne garde que
+    /// l'avis posé, ou le cœur.
+    private var opinionButtons: some View {
+        let current = libraryStore.opinion(of: displayItem)
+        let pending = libraryStore.pendingOpinion(of: displayItem)
+        let shown: [LibraryStore.Opinion] = !isToRewatch
+            ? [.loved, .disliked]
+            : [current == .disliked ? .disliked : .loved]
 
-        return Button {
-            Haptics.impact(.light, intensity: loved ? 0.5 : 0.8)
-            libraryStore.setLove(displayItem, loved: !loved)
-        } label: {
-            // Pendant l'écriture le faisceau prend la place du cœur : le cœur
-            // ne change qu'une fois Firestore revenu.
-            Group {
-                if isPending {
-                    CinechillSpinner(size: 14)
-                } else {
-                    DetailHeartShape()
-                        .stroke(
-                            loved ? Color(hex: 0xC25562) : Ink.ink,
-                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
-                        )
-                        .background(
-                            DetailHeartShape()
-                                .fill(loved ? Color(hex: 0xC25562) : .clear)
-                        )
-                        .frame(width: 18, height: 16)
-                }
+        return HStack(spacing: 0) {
+            ForEach(shown, id: \.self) { opinion in
+                opinionButton(
+                    opinion, isSet: current == opinion,
+                    // Un avis retiré : c'est le bouton touché qui attend.
+                    isWaiting: pending == opinion || (pending == LibraryStore.Opinion.none && current == opinion)
+                )
             }
-            .frame(width: 52, height: Metrics.control)
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
-                    .strokeBorder(Ink.ruleSet, lineWidth: 1)
-            )
         }
-        .buttonStyle(PressableScaleStyle(scale: 0.94))
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                .strokeBorder(Ink.ruleSet, lineWidth: 1)
+        )
+        .fixedSize()
         // Un second tap pendant l'écriture en lançait une seconde, contraire,
         // dont personne ne contrôle l'ordre d'arrivée.
-        .disabled(isPending)
+        .disabled(pending != nil)
         .transition(.opacity)
-        .animation(Metrics.shift, value: loved)
-        .animation(Metrics.shift, value: isPending)
+        .animation(Metrics.shift, value: current)
+        .animation(Metrics.shift, value: pending)
+    }
+
+    private func opinionButton(
+        _ opinion: LibraryStore.Opinion, isSet: Bool, isWaiting: Bool
+    ) -> some View {
+        let tint = opinion == .loved ? DetailLoveButton.tint : Ink.ink
+        return Button {
+            Haptics.impact(.light, intensity: isSet ? 0.5 : 0.8)
+            libraryStore.setOpinion(displayItem, isSet ? .none : opinion)
+        } label: {
+            // Pendant l'écriture le faisceau prend la place du signe, qui ne
+            // change qu'une fois Firestore revenu.
+            Group {
+                if isWaiting {
+                    CinechillSpinner(size: 14)
+                } else if opinion == .loved {
+                    DetailHeartShape()
+                        .stroke(
+                            isSet ? tint : Ink.ink,
+                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+                        )
+                        .background(DetailHeartShape().fill(isSet ? tint : .clear))
+                        .frame(width: 18, height: 16)
+                } else {
+                    Image(systemName: isSet ? "hand.thumbsdown.fill" : "hand.thumbsdown")
+                        .font(.system(size: 16, weight: .regular)) // la taille du cœur
+                        .foregroundStyle(Ink.ink)
+                }
+            }
+            .frame(width: isToRewatch ? 52 : 46, height: Metrics.control)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle(scale: 0.94))
         .accessibilityLabel(
-            loved
-                ? String(localized: "Retirer le coup de cœur", bundle: .app)
-                : String(localized: "Coup de cœur", bundle: .app)
+            opinion == .loved
+                ? String(localized: "Coup de cœur", bundle: .app)
+                : String(localized: "Pas aimé", bundle: .app)
         )
-        .accessibilityValue(isPending ? String(localized: "Enregistrement…", bundle: .app) : "")
+        .accessibilityAddTraits(isSet ? .isSelected : [])
+        .accessibilityHint(isSet ? String(localized: "Touche pour le retirer", bundle: .app) : "")
+        .accessibilityValue(isWaiting ? String(localized: "Enregistrement…", bundle: .app) : "")
     }
 
     /// L'écriture en cours, s'il y en a une. Tout le plancher se fige
@@ -1074,7 +1012,9 @@ struct FilmDetailView: View {
             collectionID: detail?.collectionID,
             collectionTotal: detail?.collectionCount
         )
-        if isFirstTime { offerSagaIfAny() }
+        guard isFirstTime else { return }
+        // La fiche n'est pas encore là : la question attend son arrivée.
+        if detail == nil { awaitsSaga = true } else { offerSagaIfAny() }
     }
 
     /// « Tu l'as vu. Et le reste de la saga ? » La question ne se pose qu'une
@@ -1118,18 +1058,6 @@ struct FilmDetailView: View {
         withAnimation(.easeOut(duration: 0.2)) { playingTrailer = key }
     }
 
-    /// Ouvre l'app native de la plateforme si elle est installée (ex. Netflix via `nflx://`),
-    /// sinon retombe sur le site web du service.
-    private func openProvider(_ provider: TMDBDetailWatchProviderItem) {
-        for candidate in StreamingProviderLink.appURLs(forProviderID: provider.providerID, title: displayItem.title)
-        where UIApplication.shared.canOpenURL(candidate) {
-            UIApplication.shared.open(candidate)
-            return
-        }
-        guard let url = provider.webURL else { return }
-        openURL(url)
-    }
-
     /// La question du jour, s'il y en a une. Une erreur ne se montre pas : la
     /// question attendra demain, la fiche n'a rien perdu.
     ///
@@ -1156,6 +1084,11 @@ struct FilmDetailView: View {
         let client = BackendDetailClient()
         do {
             detail = try await client.itemDetails(id: item.tmdbId, mediaType: item.mediaType)
+            if awaitsSaga {
+                awaitsSaga = false
+                // Un « Vu » défait entre-temps ne demande plus rien.
+                if currentStatus == .seen || pendingTarget == .seen { offerSagaIfAny() }
+            }
         } catch is CancellationError {
             return
         } catch {

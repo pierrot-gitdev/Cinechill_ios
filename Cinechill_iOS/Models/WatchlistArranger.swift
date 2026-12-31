@@ -99,7 +99,9 @@ struct WatchlistArranger {
         let hasPlatforms = !preferredProviderIDs.isEmpty
         let undeclared = hasPlatforms ? [] : recent
         let available = hasPlatforms ? recent.filter { $0.isAvailable(on: preferredProviderIDs) } : []
-        let elsewhere = hasPlatforms ? recent.filter { !$0.isAvailable(on: preferredProviderIDs) } : []
+        let notMine = hasPlatforms ? recent.filter { !$0.isAvailable(on: preferredProviderIDs) } : []
+        let elsewhere = notMine.filter(\.knowsProviders)
+        let unread = notMine.filter { !$0.knowsProviders }
 
         return [
             WatchlistGroup(kind: .leaving, items: leaving.sorted(by: soonestFirst)),
@@ -108,6 +110,7 @@ struct WatchlistArranger {
             WatchlistGroup(kind: .undeclared, items: undeclared.sorted(by: newestFirst)),
             WatchlistGroup(kind: .available, items: available.sorted(by: newestFirst)),
             WatchlistGroup(kind: .elsewhere, items: elsewhere.sorted(by: newestFirst)),
+            WatchlistGroup(kind: .unread, items: unread.sorted(by: newestFirst)),
             // La date la plus proche d'abord : c'est ce qui sortira en premier.
             WatchlistGroup(kind: .awaiting, items: awaiting.sorted {
                 ($0.nextAirDate ?? "9999") < ($1.nextAirDate ?? "9999")
@@ -144,9 +147,13 @@ struct WatchlistArranger {
         )
         let nowhere = WatchlistGroup(
             id: "platform-none", title: String(localized: "Sur aucune plateforme", bundle: .app),
-            items: unnamed.filter(\.providerIDs.isEmpty).sorted(by: newestFirst)
+            items: unnamed.filter { $0.providerIDs.isEmpty && $0.knowsProviders }.sorted(by: newestFirst)
         )
-        return known + [other, nowhere].filter { !$0.items.isEmpty }
+        let unread = WatchlistGroup(
+            id: "platform-unread", title: WatchlistGroup.title(of: .unread),
+            items: unnamed.filter { $0.providerIDs.isEmpty && !$0.knowsProviders }.sorted(by: newestFirst)
+        )
+        return known + [other, nowhere, unread].filter { !$0.items.isEmpty }
     }
 
     private func byGenre(_ listed: [WatchlistItem]) -> [WatchlistGroup] {

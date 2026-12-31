@@ -104,6 +104,19 @@ final class BadgesViewModel {
 
     static func noteDecision() {
         UserDefaults.standard.set(decisions + 1, forKey: decisionsKey)
+        NotificationCenter.default.post(name: decisionNoted, object: nil)
+    }
+
+    /// Une carte de plus : « Le Trieur » se gagne aussi sur un « Passer », qui
+    /// n'ajoute aucun film.
+    static let decisionNoted = Notification.Name("badges.decisionNoted")
+
+    /// Le badge des cartes tranchées a pu tomber. Demandé à chaque carte : rien
+    /// n'est compté d'autre.
+    var isSorterDue: Bool {
+        guard hasEstablishedBaseline, let snapshot,
+              let sorter = snapshot.progress.first(where: { $0.id == "sorter" }), !sorter.unlocked else { return false }
+        return sorter.current + Self.decisions - snapshot.decisions >= sorter.target
     }
 
     init(client: any BadgesFetching = BackendBadgesClient()) {
@@ -150,6 +163,9 @@ final class BadgesViewModel {
     }
 
     /// Vrai si l'état des badges vient d'être relu sur le serveur.
+    ///
+    /// C'est ici que se fêtent les badges gagnés, d'où que vienne la relecture :
+    /// le profil ouvert avant l'annonce la faisait perdre.
     @discardableResult
     private func refresh(_ facts: BadgeFacts) async -> Bool {
         guard !isLoading, let uid = Auth.auth().currentUser?.uid else { return false }
@@ -160,10 +176,13 @@ final class BadgesViewModel {
         do {
             let states = try await client.evaluate()
             guard Auth.auth().currentUser?.uid == uid else { return false }
+            let before = progressByID
             progressByID = Dictionary(
                 states.map { ($0.id, $0) },
                 uniquingKeysWith: { first, _ in first }
             )
+            // Sans référence, tout ce qui est déjà obtenu paraîtrait gagné.
+            if hasEstablishedBaseline { celebrateNew(since: before) }
             errorMessage = nil
             keep(BadgeSnapshot(
                 uid: uid,
@@ -270,7 +289,6 @@ final class BadgesViewModel {
         let galleryCount = facts.films.count
         let isFirstCheck = !hasEstablishedBaseline
         let previousDistinction = lastKnownGalleryCount.map(Distinction.distinction(for:))
-        let previousProgress = progressByID
 
         let refreshed: Bool
         if needsEvaluation(facts, isFirstCheck: isFirstCheck) {
@@ -293,21 +311,17 @@ final class BadgesViewModel {
         // Une lecture ratée ne pose pas de référence. Posée sur un état vide
         // (démarrage hors ligne), elle faisait fêter d'affilée, au film
         // suivant, chaque badge déjà obtenu.
-        if refreshed {
-            hasEstablishedBaseline = true
-            if !isFirstCheck {
-                for badge in BadgeCatalog.all {
-                    let wasUnlocked = previousProgress[badge.id]?.unlocked ?? false
-                    let isUnlocked = progressByID[badge.id]?.unlocked ?? false
-                    if !wasUnlocked, isUnlocked {
-                        pendingCelebrations.append(.badge(badge, unlockedBy: progressByID[badge.id]?.unlockedBy))
-                    }
-                }
-            }
-        }
+        if refreshed { hasEstablishedBaseline = true }
 
         if let promotion {
             pendingCelebrations.append(promotion)
+        }
+    }
+
+    private func celebrateNew(since before: [String: BadgeProgress]) {
+        for badge in BadgeCatalog.all {
+            guard let now = progressByID[badge.id], now.unlocked, before[badge.id]?.unlocked != true else { continue }
+            pendingCelebrations.append(.badge(badge, unlockedBy: now.unlockedBy))
         }
     }
 

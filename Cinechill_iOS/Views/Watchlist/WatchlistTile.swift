@@ -129,7 +129,7 @@ struct WatchlistTile: View {
         if let platform {
             parts.append(String(localized: "Disponible sur \(platform.name)", bundle: .app))
             if !isLaunchable { parts.append(String(localized: "Hors de tes plateformes", bundle: .app)) }
-        } else if item.providerIDs.isEmpty {
+        } else if item.providerIDs.isEmpty, item.knowsProviders {
             parts.append(String(localized: "Sur aucune plateforme", bundle: .app))
         }
         return parts.joined(separator: ", ")
@@ -144,7 +144,9 @@ struct WatchlistGroupGrid<Tile: View>: View {
     let columns: [GridItem]
     @ViewBuilder let tile: (WatchlistItem, WatchlistGroup, @escaping (MediaItem) -> Void) -> Tile
 
-    @State private var opened: MediaItem?
+    /// La fiche ouverte depuis la page. Tenue par l'onglet, qui tait ses
+    /// messages quand elle est devant.
+    @Binding var opened: MediaItem?
     @Environment(\.dismiss) private var dismiss
 
     private var group: WatchlistGroup? { model.groups.first { $0.id == groupID } }

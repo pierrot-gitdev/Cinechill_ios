@@ -59,6 +59,9 @@ final class HallOfFameStore {
     private var toCheck: Set<Int> = []
     private var checkTask: Task<Void, Never>?
     private var countsInFlight: Set<Int> = []
+    private var loadTask: Task<Void, Never>?
+    /// La lecture en cours : celle d'un autre compte ne referme pas la suivante.
+    private var loadTicket: UUID?
     /// À qui appartient chaque titre, pour la carte de Découvrir et la fiche,
     /// qui le demandent à chaque rendu.
     private var memberByTitle: [String: Int] = [:]
@@ -106,6 +109,8 @@ final class HallOfFameStore {
     private func reset() {
         checkTask?.cancel()
         checkTask = nil
+        loadTask?.cancel()
+        loadTask = nil
         toCheck = []
         entries = []
         near = []
@@ -220,8 +225,23 @@ final class HallOfFameStore {
     ///
     /// Une réponse incomplète s'affiche tout de suite, et la suite est demandée
     /// derrière : le hall se remplit au lieu de se faire attendre.
+    ///
+    /// Le magasin tient la lecture, les écrans l'attendent : lancée par le
+    /// profil, elle s'arrêtait quand on ouvrait « Tout voir ».
     func load(_ store: LibraryStore) async {
-        guard phase != .loading, !isFilling, store.hasLoadedGalleryOnce,
+        if loadTask == nil {
+            let ticket = UUID()
+            loadTicket = ticket
+            loadTask = Task {
+                await read(store)
+                if loadTicket == ticket { loadTask = nil }
+            }
+        }
+        await loadTask?.value
+    }
+
+    private func read(_ store: LibraryStore) async {
+        guard store.hasLoadedGalleryOnce,
               let owner = Auth.auth().currentUser?.uid else { return }
         func isSameOwner() -> Bool { Auth.auth().currentUser?.uid == owner }
         var hasAnswer = phase == .loaded
