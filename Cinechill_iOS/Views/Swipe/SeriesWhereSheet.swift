@@ -26,19 +26,18 @@ struct SeriesQuestion: Identifiable, Equatable {
 /// l'application.
 struct SeriesWhereSheet: View {
     let question: SeriesQuestion
-    /// Les décisions parties au serveur.
-    let onSaved: ([PendingSwipe]) -> Void
+    /// Ce que la réponse range. Le deck l'envoie au balayage suivant : la file
+    /// garde ce qui n'est pas parti, réseau coupé compris.
+    let onAnswered: ([PendingSwipe]) -> Void
 
     private enum Page { case choice, watching, stopped }
 
     private static let radius: CGFloat = 16
 
     private let tvClient = TVClient()
-    private let recorder: any SwipeFeedFetching = BackendSwipeFeedClient()
 
     @State private var seasons: [TVSeasonListing] = []
     @State private var isLoading = true
-    @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var page = Page.choice
     /// La saison regardée, ou la dernière finie. Zéro : aucune de finie.
@@ -83,7 +82,6 @@ struct SeriesWhereSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Ink.ground3)
         .presentationCornerRadius(28)
-        .interactiveDismissDisabled(isSaving)
         .task { await load() }
     }
 
@@ -100,7 +98,6 @@ struct SeriesWhereSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableScaleStyle(scale: 0.9))
-                .disabled(isSaving)
                 .accessibilityLabel(String(localized: "Retour", bundle: .app))
             } else {
                 PosterTile(posterPath: card.posterPath, title: card.title, width: 48)
@@ -163,7 +160,6 @@ struct SeriesWhereSheet: View {
                 show(.stopped)
             }
         }
-        .disabled(isSaving)
     }
 
     private func choice(
@@ -389,15 +385,13 @@ struct SeriesWhereSheet: View {
 
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(isSaving ? String(localized: "Enregistrement…", bundle: .app) : title)
+            Text(title)
                 .planFont(15.5, weight: .semibold)
                 .foregroundStyle(Ink.ground)
                 .frame(maxWidth: .infinity, minHeight: Metrics.button)
                 .background(Ink.paper, in: RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
-                .opacity(isSaving ? 0.6 : 1)
         }
         .buttonStyle(PressableScaleStyle(scale: 0.985))
-        .disabled(isSaving)
     }
 
     // MARK: - Les données
@@ -420,13 +414,9 @@ struct SeriesWhereSheet: View {
         }
     }
 
-    /// Tout part dans le même envoi : les saisons vues, puis la saison
+    /// Tout part ensemble : les saisons vues, puis la saison
     /// regardée. Sans saison à ranger, la série est écartée pour de bon.
     private func save(seen: [TVSeasonListing], watching: TVSeasonListing? = nil) {
-        guard !isSaving else { return }
-        isSaving = true
-        errorMessage = nil
-
         let loved = question.answer == .loved
         let disliked = question.answer == .disliked
         var decisions = seen.enumerated().map { index, season in
@@ -449,19 +439,7 @@ struct SeriesWhereSheet: View {
             decisions = [dropped]
         }
 
-        Task {
-            do {
-                // `recordSwipes` plafonne les décisions par appel.
-                for chunk in decisions.chunked(into: 40) {
-                    try await recorder.record(chunk)
-                }
-                Haptics.success()
-                isSaving = false
-                onSaved(decisions)
-            } catch {
-                isSaving = false
-                errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-            }
-        }
+        Haptics.success()
+        onAnswered(decisions)
     }
 }

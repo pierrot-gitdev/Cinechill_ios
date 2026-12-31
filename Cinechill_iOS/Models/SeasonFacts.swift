@@ -49,6 +49,17 @@ nonisolated struct SeasonFacts: Hashable, Codable, Sendable {
         self.seriesPosterPath = seriesPosterPath
     }
 
+    /// L'épisode à lancer n'est pas encore sorti.
+    ///
+    /// Le jour de sa sortie, il l'est : le nombre d'épisodes sortis date de la
+    /// dernière lecture chez TMDB, et la saison restait « en attente » jusqu'à
+    /// la suivante.
+    static func isAwaiting(episode: Int, aired: Int?, nextAirDate: String?) -> Bool {
+        guard let aired, episode > aired else { return false }
+        guard episode == aired + 1, let nextAirDate else { return true }
+        return nextAirDate > TVDate.today
+    }
+
     /// Lu depuis un document Firestore. `nil` si le document n'est pas une
     /// saison : c'est la présence de `season`, et non `mediaType`, qui décide.
     init?(document data: [String: Any]) {

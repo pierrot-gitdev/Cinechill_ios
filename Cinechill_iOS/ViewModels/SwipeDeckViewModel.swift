@@ -101,7 +101,10 @@ final class SwipeDeckViewModel {
     /// Décision de la dernière carte, gardée en main tant que l'utilisateur
     /// n'a pas swipé la suivante : c'est ce qui rend le retour arrière toujours
     /// possible, sans avoir à défaire une écriture déjà partie.
-    private var heldSwipe: PendingSwipe?
+    ///
+    /// Une série en tient plusieurs : la réponse à « Tu en es où ? » range
+    /// parfois quatre saisons d'un coup, et « Revenir » les défait ensemble.
+    private var held: HeldAnswer?
     private var servedIDs: [String] = []
     private var servedSet: Set<String> = []
     /// Ce que l'utilisateur a déjà en galerie ou en watchlist, tenu à jour par
@@ -182,7 +185,7 @@ final class SwipeDeckViewModel {
         sentSeen.removeAll { ids.contains($0.card.id) }
         // Une carte peut avoir été classée ailleurs pendant que le deck est
         // ouvert : on la retire plutôt que de la faire trancher deux fois.
-        let stale = cards.filter { ids.contains($0.id) && $0.id != heldSwipe?.card.id }
+        let stale = cards.filter { ids.contains($0.id) && $0.id != held?.card.id }
         guard !stale.isEmpty else { return }
         cards.removeAll { card in stale.contains(where: { $0.id == card.id }) }
     }
@@ -205,7 +208,7 @@ final class SwipeDeckViewModel {
     /// retour, et le nouveau part derrière lui.
     func setFormat(_ newFormat: MediaFormat) async {
         guard newFormat != format else { return }
-        commitHeldSwipe()
+        let sending = commitHeldSwipe()
         format = newFormat
         // Les paliers comptent un seul format : dix films puis trois séries
         // ne font pas « 13 séries ajoutées ».
@@ -218,6 +221,9 @@ final class SwipeDeckViewModel {
         errorMessage = nil
         resetGuards()
         generation &+= 1
+        // La file d'abord : le lot demandé doit savoir ce qu'on vient de
+        // trancher, sinon la dernière carte revenait après deux bascules.
+        await sending?.value
         await loadMore()
     }
 
@@ -232,9 +238,15 @@ final class SwipeDeckViewModel {
             // Ce qui n'est pas encore arrivé au serveur part avec la demande :
             // la décision en main, et la file.
             var pending = await queue.undelivered()
-            if let heldSwipe { pending.append(heldSwipe) }
+            pending += held?.decisions ?? []
+            // Les séries n'envoient que des identifiants : celles qui attendent
+            // encore de partir y sont ajoutées, sans quoi elles revenaient
+            // après une bascule qui a vidé la liste des cartes servies.
+            let waiting = requested == .series
+                ? Set(pending.filter(\.card.isSeries).map(\.card.id)).subtracting(servedSet).sorted()
+                : []
             let batch = try await client.fetchFeed(
-                excludedIDs: servedIDs,
+                excludedIDs: servedIDs + waiting,
                 format: requested,
                 pending: requested == .film ? pending : [],
                 mode: mode,
@@ -307,13 +319,13 @@ final class SwipeDeckViewModel {
         cards.removeFirst()
 
         commitHeldSwipe()
-        heldSwipe = PendingSwipe(
+        held = HeldAnswer(card: card, decisions: [PendingSwipe(
             card: card,
             decision: direction.decision,
             loved: answer == .loved,
             disliked: answer == .disliked,
             via: reserveIDs.contains(card.id) ? .reserve : .deck
-        )
+        )])
         canUndo = true
 
         if direction.decision == .seen {
@@ -335,7 +347,7 @@ final class SwipeDeckViewModel {
     // MARK: - « Tu en es où ? »
 
     /// Une série balayée à droite ne range rien tant qu'on n'a pas dit où on en
-    /// est : la carte quitte le deck, et la feuille écrit elle-même.
+    /// est : la carte quitte le deck, et la feuille rend la réponse.
     func holdForSeriesAnswer() {
         guard !cards.isEmpty else { return }
         commitHeldSwipe()
@@ -344,18 +356,18 @@ final class SwipeDeckViewModel {
         Task { await refillIfNeeded() }
     }
 
-    /// La feuille a écrit ces décisions : elles comptent comme des « vu » du
-    /// deck en attendant que la galerie les rende.
-    func seriesAnswered(_ decisions: [PendingSwipe]) {
-        let seen = decisions.filter { $0.decision == .seen }
-        guard !seen.isEmpty else { return }
-        sentSeen = Array((sentSeen + seen).suffix(30))
-        for swipe in seen where swipe.isJudged { sentJudgedIDs.insert(swipe.card.mediaItem.id) }
+    /// La réponse de la feuille reste en main comme celle d'un film : elle part
+    /// au balayage suivant, et « Revenir » rend la carte d'ici là.
+    func seriesAnswered(_ decisions: [PendingSwipe], for card: SwipeCard) {
+        guard !decisions.isEmpty else { return }
+        commitHeldSwipe()
+        held = HeldAnswer(card: card, decisions: decisions)
+        canUndo = true
+        guard decisions.contains(where: { $0.decision == .seen }) else { return }
         addedThisSession += 1
         if Self.milestones.contains(addedThisSession) {
             celebratedMilestone = addedThisSession
         }
-        BadgesViewModel.noteDecision()
     }
 
     /// La feuille refermée sans réponse : rien n'est écrit, la carte revient.
@@ -377,40 +389,38 @@ final class SwipeDeckViewModel {
     /// Les « vu » que la galerie ne compte pas encore et que l'écran compte
     /// déjà : ceux qui sont partis, et celui qui est en main.
     var pendingSeen: [PendingSwipe] {
-        guard let heldSwipe, heldSwipe.decision == .seen else { return sentSeen }
-        return sentSeen + [heldSwipe]
+        sentSeen + (held?.decisions.filter { $0.decision == .seen } ?? [])
     }
 
     /// Les identifiants de bibliothèque (`movie-603`, `tv-1399-s1`) qui ont
     /// reçu un avis dans le deck, décision en main comprise.
     var judgedIDs: Set<String> {
-        guard let heldSwipe, heldSwipe.isJudged else { return sentJudgedIDs }
-        return sentJudgedIDs.union([heldSwipe.card.mediaItem.id])
+        sentJudgedIDs.union(held?.decisions.filter(\.isJudged).map(\.card.mediaItem.id) ?? [])
     }
 
     /// Reprend la dernière carte, avec l'avis qu'elle portait : les deux sont
-    /// dans la même décision. Rend la décision annulée.
+    /// dans la même décision. Rend les décisions annulées.
     @discardableResult
-    func undo() -> PendingSwipe? {
-        guard let held = heldSwipe else { return nil }
-        heldSwipe = nil
+    func undo() -> [PendingSwipe] {
+        guard let held else { return [] }
+        self.held = nil
         canUndo = false
         cards.insert(held.card, at: 0)
 
-        if held.decision == .seen {
+        if held.decisions.contains(where: { $0.decision == .seen }) {
             addedThisSession = max(0, addedThisSession - 1)
         }
         // La décision annulée ne compte plus pour les garde-fous.
         if outcomes.last?.cardID == held.card.id {
             outcomes.removeLast()
         }
-        return held
+        return held.decisions
     }
 
     /// Envoie tout ce qui reste en attente — à appeler quand l'onglet est
     /// quitté, sans quoi la dernière décision resterait en main.
     func flushPending() async {
-        commitHeldSwipe()
+        await commitHeldSwipe()?.value
         await queue.flush()
     }
 
@@ -420,16 +430,17 @@ final class SwipeDeckViewModel {
         await queue.flush()
     }
 
-    private func commitHeldSwipe() {
-        guard let held = heldSwipe else { return }
-        heldSwipe = nil
+    /// - Returns: l'entrée dans la file, à attendre avant de lire la file.
+    @discardableResult
+    private func commitHeldSwipe() -> Task<Void, Never>? {
+        guard let decisions = held?.decisions else { return nil }
+        held = nil
         canUndo = false
-        if held.decision == .seen {
-            sentSeen = Array((sentSeen + [held]).suffix(30))
-            if held.isJudged { sentJudgedIDs.insert(held.card.mediaItem.id) }
-        }
+        let seen = decisions.filter { $0.decision == .seen }
+        sentSeen = Array((sentSeen + seen).suffix(30))
+        sentJudgedIDs.formUnion(seen.filter(\.isJudged).map(\.card.mediaItem.id))
         BadgesViewModel.noteDecision()
-        Task { await queue.enqueue(held) }
+        return Task { await queue.enqueue(decisions) }
     }
 
     // MARK: - Les garde-fous
@@ -594,4 +605,12 @@ private struct DeckOutcome {
     let cardID: String
     let seen: Bool
     let families: [String]
+}
+
+/// La dernière carte tranchée et ce qu'elle range, tant que rien n'est parti.
+private struct HeldAnswer {
+    /// La carte telle qu'elle était dans le deck : une saison vue porte sa
+    /// propre affiche, et « Revenir » doit rendre la série.
+    let card: SwipeCard
+    let decisions: [PendingSwipe]
 }

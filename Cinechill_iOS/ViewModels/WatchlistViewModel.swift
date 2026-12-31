@@ -76,6 +76,9 @@ final class WatchlistViewModel: LibraryBrowsing {
     private var enrichment: [Int: EnrichedCandidateRow] = [:]
     /// Saisons seulement, par identifiant de bibliothèque.
     private var seasonEnrichment: [String: SeasonEnrichment] = [:]
+    /// Celles d'un jour passé, à relire : un épisode a pu sortir cette nuit.
+    /// Elles restent affichées en attendant la réponse.
+    private var staleSeasons: Set<String> = []
     /// Le pays pour lequel ces fiches ont été lues.
     private var enrichedRegion = WatchRegion.current
     private var preferredProviderIDs: Set<Int> = []
@@ -179,6 +182,8 @@ final class WatchlistViewModel: LibraryBrowsing {
     func refreshDay(now: Date = .now, calendar: Calendar = .current) {
         guard !calendar.isDate(now, inSameDayAs: today) else { return }
         today = now
+        staleSeasons = Set(seasonEnrichment.keys)
+        needsEnrichment = true
         rebuild()
     }
 
@@ -256,14 +261,19 @@ final class WatchlistViewModel: LibraryBrowsing {
     /// Les saisons, par leur propre point d'accès et leur propre cache. Même
     /// affichage progressif que les films : chaque lot enrichit l'écran visible.
     private func enrichMissingSeasons() async {
-        let missing = entries.filter { $0.isSeason && seasonEnrichment[$0.id] == nil }
+        let missing = entries.filter {
+            $0.isSeason && (seasonEnrichment[$0.id] == nil || staleSeasons.contains($0.id))
+        }
         guard !missing.isEmpty else { return }
 
         var uncached: [WatchlistEntry] = []
         for entry in missing {
             if let cached = await seasonCache.read(for: seasonCacheKey(entry.id)), !cached.isExpired,
-               let row = try? JSONDecoder().decode(SeasonEnrichment.self, from: cached.data) {
+               let row = try? JSONDecoder().decode(SeasonEnrichment.self, from: cached.data),
+               // Lue avant la sortie de l'épisode qu'elle annonce : périmée.
+               (row.nextAirDate ?? "9999") > TVDate.today {
                 seasonEnrichment[entry.id] = row
+                staleSeasons.remove(entry.id)
             } else {
                 uncached.append(entry)
             }
@@ -282,6 +292,7 @@ final class WatchlistViewModel: LibraryBrowsing {
             for row in rows {
                 let key = "tv-\(row.tvId)-s\(row.season)"
                 seasonEnrichment[key] = row
+                staleSeasons.remove(key)
                 if let data = try? JSONEncoder().encode(row) {
                     await seasonCache.store(data, for: seasonCacheKey(key))
                 }
@@ -309,7 +320,8 @@ final class WatchlistViewModel: LibraryBrowsing {
                     providerIDs: fresh?.providerIds ?? facts.providerIds,
                     trailerKey: fresh?.trailerKey,
                     airedEpisodes: fresh?.airedEpisodes ?? facts.airedEpisodes,
-                    nextAirDate: fresh?.nextAirDate ?? facts.nextAirDate,
+                    // La date et le nombre d'épisodes sortis viennent de la même lecture.
+                    nextAirDate: fresh.map(\.nextAirDate) ?? facts.nextAirDate,
                     episodes: positive(fresh?.episodes) ?? positive(facts.episodes)
                 )
             }

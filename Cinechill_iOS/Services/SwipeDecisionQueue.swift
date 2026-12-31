@@ -67,17 +67,19 @@ actor SwipeDecisionQueue {
         pathMonitor.cancel()
     }
 
-    func enqueue(_ swipe: PendingSwipe) {
+    /// Les décisions d'une même carte entrent ensemble : les saisons d'une série
+    /// partent dans le même envoi.
+    func enqueue(_ swipes: [PendingSwipe]) {
         startPathMonitorIfNeeded()
-        guard let account = accountID() else { return }
-        pending.append(Entry(account: account, swipe: swipe))
+        guard !swipes.isEmpty, let account = accountID() else { return }
+        pending += swipes.map { Entry(account: account, swipe: $0) }
         save()
         // Un « vu » part tout de suite : c'est lui qui remplit la galerie, et
         // c'est sur la galerie écrite que se décident badges et distinctions.
         // Attendre le debounce reculait d'autant leur félicitation, qui
         // tombait alors sur une carte sans rapport. Les autres décisions
         // restent groupées.
-        let urgent = swipe.decision == .seen || pending.count >= Self.flushThreshold
+        let urgent = swipes.contains { $0.decision == .seen } || pending.count >= Self.flushThreshold
         scheduleFlush(after: urgent ? .zero : Self.debounce)
     }
 

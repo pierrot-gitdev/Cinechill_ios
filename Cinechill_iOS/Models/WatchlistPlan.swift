@@ -87,8 +87,9 @@ struct WatchlistItem: Identifiable, Hashable {
     /// L'épisode à lancer n'est pas encore sorti : la ligne ne se lance pas ce
     /// soir, quoi que dise sa plateforme.
     var isAwaitingEpisode: Bool {
-        guard entry.isSeason, let airedEpisodes else { return false }
-        return entry.episodeToPlay > airedEpisodes
+        entry.isSeason && SeasonFacts.isAwaiting(
+            episode: entry.episodeToPlay, aired: airedEpisodes, nextAirDate: nextAirDate
+        )
     }
 
     func isAvailable(on preferred: Set<Int>) -> Bool {

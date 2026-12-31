@@ -191,6 +191,7 @@ struct WatchlistView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             model.refreshDay()
+            Task { await syncModel() }
             Task { await checkPasteboard() }
         }
         // Minuit, l'app restée ouverte. iOS prévient depuis le fil qu'il veut.
@@ -198,6 +199,7 @@ struct WatchlistView: View {
             NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)
         ) { _ in
             model.refreshDay()
+            Task { await syncModel() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
             Task { await checkPasteboard() }

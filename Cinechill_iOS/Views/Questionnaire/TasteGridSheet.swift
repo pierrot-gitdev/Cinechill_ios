@@ -139,6 +139,8 @@ struct TasteGridSheet: View {
 
     private var instruction: String {
         switch kind {
+        case .loved where isSeries:
+            String(localized: "Touche celles que tu as adorées. On s'en sert d'abord pour te proposer des séries.", bundle: .app)
         case .loved:
             String(localized: "Touche ceux que tu as adorés. On s'en sert d'abord pour te proposer des films.", bundle: .app)
         case .disliked:
@@ -343,11 +345,15 @@ struct TasteGridSheet: View {
             PlanEmptyState(
                 icon: .salle,
                 title: loadFailed
-                    ? String(localized: "Impossible de charger les films", bundle: .app)
+                    ? (isSeries
+                        ? String(localized: "Impossible de charger les séries", bundle: .app)
+                        : String(localized: "Impossible de charger les films", bundle: .app))
                     : String(localized: "Plus rien à passer en revue", bundle: .app),
                 message: loadFailed
                     ? String(localized: "Vérifie ta connexion et réessaie.", bundle: .app)
-                    : String(localized: "Tous les films de ta galerie ont été vus ici.", bundle: .app),
+                    : (isSeries
+                        ? String(localized: "Toutes les saisons de ta galerie ont été vues ici.", bundle: .app)
+                        : String(localized: "Tous les films de ta galerie ont été vus ici.", bundle: .app)),
                 actionTitle: loadFailed ? String(localized: "Réessayer", bundle: .app) : String(localized: "Fermer", bundle: .app),
                 action: loadFailed ? { Task { await load() } } : { onClose(savedHere) },
                 secondaryTitle: loadFailed ? String(localized: "Fermer", bundle: .app) : nil,

@@ -184,7 +184,7 @@ struct SwipeDeckView: View {
                 .environment(doorStore)
             }
             .sheet(item: seriesQuestionBinding, onDismiss: { popupQueue.finish(.seriesWhere) }) { question in
-                SeriesWhereSheet(question: question, onSaved: seriesAnswered)
+                SeriesWhereSheet(question: question, onAnswered: seriesAnswered)
             }
             // La feuille ne coupe pas le rythme : le balayage est déjà
             // tranché, la carte déjà partie, et la carte suivante est déjà en
@@ -426,10 +426,19 @@ struct SwipeDeckView: View {
     }
 
     private func seriesAnswered(_ decisions: [PendingSwipe]) {
+        guard let question = pendingQuestion else { return }
         pendingQuestion = nil
-        model.seriesAnswered(decisions)
-        if decisions.contains(where: { $0.decision == .seen }) {
-        }
+        model.seriesAnswered(decisions, for: question.card)
+        lastCommitted = .right
+        let destination = SeriesDestination(decisions).text
+        AccessibilityNotification.Announcement("\(question.card.title). \(destination)").post()
+        // La planche d'un palier dit déjà que c'est rangé.
+        guard model.celebratedMilestone == nil else { return }
+        toast = ToastMark(
+            title: question.card.title,
+            destination: destination,
+            isAcquired: decisions.contains { $0.decision == .seen }
+        )
     }
 
     /// Feuille baissée sans réponse : la carte rentre par où elle est sortie.
@@ -781,6 +790,9 @@ struct SwipeDeckView: View {
         DragGesture(minimumDistance: 8, coordinateSpace: .global)
             .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
+                // La question de la carte précédente arrive : balayer celle-ci
+                // la ferait disparaître sans réponse.
+                guard pendingQuestion == nil else { return }
                 // La carte est seule propriétaire de la courbe de son dépliage :
                 // ici on n'a qu'à refermer, et sous condition — une écriture
                 // d'état par image de geste invaliderait la vue pour rien.
@@ -936,7 +948,7 @@ struct SwipeDeckView: View {
     /// Une décision prise sans geste (VoiceOver, Switch Control), annoncée
     /// puisque rien ne se voit partir.
     private func accessibleCommit(_ direction: SwipeDirection, answer: SwipeAnswer = .seen) {
-        guard let card = model.topCard else { return }
+        guard pendingQuestion == nil, let card = model.topCard else { return }
         commit(direction, answer: answer, velocity: answer == .loved ? CGSize(width: 240, height: 0) : .zero)
         // « Il » ne reprend pas une série : on l'accorde.
         let outcome = direction.confirmation(answer: answer, isSeries: card.isSeries)
@@ -956,7 +968,7 @@ struct SwipeDeckView: View {
     /// Le film et son avis partent ensemble : une seule décision, que
     /// « Revenir » défait d'un coup.
     private func commit(_ direction: SwipeDirection, answer: SwipeAnswer = .seen, velocity: CGSize) {
-        guard let card = model.topCard else { return }
+        guard pendingQuestion == nil, let card = model.topCard else { return }
 
         Haptics.impact(.medium)
         let pivot = SwipeMotion.pivot(for: drag, grabbedHigh: grabbedHigh)
@@ -1223,7 +1235,7 @@ struct SwipeDeckView: View {
     /// Le film revient sans son avis. Un coup de cœur annulé ne compte pas
     /// non plus dans ceux qui retirent le rappel du double tap.
     private func undoDecision() {
-        if model.undo()?.loved == true { lovesInDeck = max(0, lovesInDeck - 1) }
+        if model.undo().contains(where: \.loved) { lovesInDeck = max(0, lovesInDeck - 1) }
     }
 
     private static func returnOrigin(for direction: SwipeDirection) -> CGSize {
@@ -1470,6 +1482,34 @@ private struct ToastMark: Identifiable {
     let title: String
     let destination: String
     let isAcquired: Bool
+}
+
+/// Où sont allées les saisons d'une série, une fois « Tu en es où ? » répondu.
+struct SeriesDestination {
+    private let seen: [Int]
+    private let watching: Int?
+
+    init(_ decisions: [PendingSwipe]) {
+        seen = decisions.filter { $0.decision == .seen }.compactMap(\.card.season)
+        watching = decisions.first { $0.decision == .watchlist }?.card.season
+    }
+
+    var text: String {
+        switch (seen.count, watching) {
+        case (0, nil):
+            String(localized: "On ne te la proposera plus", bundle: .app)
+        case (0, let season?):
+            String(localized: "Saison \(season) ajoutée à ta watchlist", bundle: .app)
+        case (1, nil):
+            String(localized: "Saison \(seen[0]) ajoutée à ta galerie", bundle: .app)
+        case (let count, nil):
+            String(localized: "\(count) saisons ajoutées à ta galerie", bundle: .app)
+        case (1, let season?):
+            String(localized: "Saison \(seen[0]) dans ta galerie, saison \(season) dans ta watchlist", bundle: .app)
+        case (let count, let season?):
+            String(localized: "\(count) saisons dans ta galerie, saison \(season) dans ta watchlist", bundle: .app)
+        }
+    }
 }
 
 // MARK: - Carte en cours de sortie

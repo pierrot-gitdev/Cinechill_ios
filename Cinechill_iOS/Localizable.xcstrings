@@ -984,6 +984,38 @@
         }
       }
     },
+    "%lld saisons ajoutées à ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld seasons added to your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld saisons ajoutées à ta galerie"
+          }
+        }
+      }
+    },
+    "%lld saisons dans ta galerie, saison %lld dans ta watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld seasons in your gallery, season %lld in your watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld saisons dans ta galerie, saison %lld dans ta watchlist"
+          }
+        }
+      }
+    },
     "%lld épisodes" : {
       "localizations" : {
         "en" : {
@@ -2472,6 +2504,54 @@
         }
       }
     },
+    "Saison %lld ajoutée à ta galerie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %lld added to your gallery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saison %lld ajoutée à ta galerie"
+          }
+        }
+      }
+    },
+    "Saison %lld ajoutée à ta watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %lld added to your watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saison %lld ajoutée à ta watchlist"
+          }
+        }
+      }
+    },
+    "Saison %lld dans ta galerie, saison %lld dans ta watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %lld in your gallery, season %lld in your watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saison %lld dans ta galerie, saison %lld dans ta watchlist"
+          }
+        }
+      }
+    },
     "Si tu l'arrêtes, on ne te la proposera plus." : {
       "localizations" : {
         "en" : {
@@ -2484,6 +2564,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si tu l'arrêtes, on ne te la proposera plus."
+          }
+        }
+      }
+    },
+    "Touche celles que tu as adorées. On s'en sert d'abord pour te proposer des séries." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the ones you loved. We use them first to suggest series."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche celles que tu as adorées. On s'en sert d'abord pour te proposer des séries."
+          }
+        }
+      }
+    },
+    "Toutes les saisons de ta galerie ont été vues ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've gone through every season in your gallery."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les saisons de ta galerie ont été vues ici."
           }
         }
       }

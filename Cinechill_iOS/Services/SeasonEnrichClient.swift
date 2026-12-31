@@ -37,6 +37,18 @@ nonisolated struct SeasonEnrichClient: SeasonEnriching, Sendable {
         }
         return decoded.seasons
     }
+
+    /// Relit les saisons dont la fiche dépend du nombre d'épisodes sortis :
+    /// celles qui attendent le prochain, et celles arrivées au dernier connu.
+    /// Le serveur écrit ce qu'il trouve, et la bibliothèque le reçoit d'elle-même.
+    @MainActor
+    func refresh(_ entries: [WatchlistEntry]) async {
+        let wanted = entries
+            .filter { $0.isSeason && ($0.isAwaitingEpisode || $0.isOnLastEpisode) }
+            .compactMap { entry in entry.seasonFacts.map { (tvId: entry.tmdbId, season: $0.season) } }
+        // Sans réponse, la fiche garde ce qu'elle savait.
+        _ = try? await enrich(wanted)
+    }
 }
 
 private nonisolated struct EnrichSeasonsDTO: Decodable {

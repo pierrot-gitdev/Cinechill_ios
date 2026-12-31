@@ -357,7 +357,9 @@ final class LibraryStore: ObservableObject {
     /// méthode refuse donc de dépasser la saison.
     func setNextEpisode(_ entry: WatchlistEntry, to episode: Int) {
         guard entry.isSeason, episode >= 1 else { return }
-        if let episodes = entry.seasonFacts?.episodes, episodes > 0, episode > episodes { return }
+        // Pas de plafond ici : le nombre d'épisodes rangé peut dater d'avant une
+        // rallonge, et le bouton ne faisait alors rien. Le serveur relit TMDB
+        // avant de refuser, et son refus s'affiche.
         #if DEBUG
         if isFixture(entry.id) { return }
         #endif

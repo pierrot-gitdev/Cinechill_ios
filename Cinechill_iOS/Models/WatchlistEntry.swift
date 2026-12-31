@@ -156,8 +156,10 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     /// L'épisode à lancer n'est pas encore sorti : la saison ne peut pas se
     /// regarder ce soir, quoi que dise sa plateforme.
     var isAwaitingEpisode: Bool {
-        guard let facts = seasonFacts, let aired = facts.airedEpisodes else { return false }
-        return episodeToPlay > aired
+        guard let facts = seasonFacts else { return false }
+        return SeasonFacts.isAwaiting(
+            episode: episodeToPlay, aired: facts.airedEpisodes, nextAirDate: facts.nextAirDate
+        )
     }
 
     /// Le dernier épisode de la saison est celui qu'on lance : le prochain

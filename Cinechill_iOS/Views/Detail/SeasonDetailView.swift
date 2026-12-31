@@ -95,6 +95,7 @@ struct SeasonDetailView: View {
         .asksBeforeLeavingGallery($leavingGallery)
         .asksBeforeLeavingSeries($leaving)
         .task { await load() }
+        .task { await SeasonEnrichClient().refresh([queuedEntry].compactMap(\.self)) }
         .onChange(of: libraryStore.pendingStatus(for: seasonItem) == nil) { _, settled in
             if settled { pendingFirstEpisode = nil }
         }

@@ -51,6 +51,7 @@ struct SeriesDetailView: View {
         .trailerTheater($playingTrailer)
         .asksBeforeLeavingSeries($leaving)
         .task { await load() }
+        .task { await SeasonEnrichClient().refresh(owned.watchlist) }
     }
 
     // MARK: - Le contenu
@@ -503,10 +504,11 @@ struct SeriesDetailView: View {
     }
 
     /// Le nombre d'épisodes de la saison. Celui de l'entrée manque quand TMDB
-    /// n'a pas répondu à son écriture : la fiche de la série le connaît aussi.
+    /// n'a pas répondu à son écriture, ou date d'avant une rallonge : la fiche
+    /// de la série le connaît aussi, et le plus grand des deux est le bon.
     private func episodeTotal(_ entry: WatchlistEntry, season: TVSeasonListing) -> Int? {
-        if let episodes = entry.seasonFacts?.episodes, episodes > 0 { return episodes }
-        return season.episodeCount > 0 ? season.episodeCount : nil
+        let total = max(entry.seasonFacts?.episodes ?? 0, season.episodeCount)
+        return total > 0 ? total : nil
     }
 
     /// Un épisode de plus. Passé le dernier, il n'y a plus d'épisode à lancer :
