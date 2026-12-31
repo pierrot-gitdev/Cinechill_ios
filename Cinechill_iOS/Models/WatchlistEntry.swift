@@ -70,8 +70,13 @@ struct WatchlistEntry: Identifiable, Hashable, Codable, Sendable {
     /// Le jour où le serveur retirera l'entrée. `nil` tant que le compte n'a
     /// pas de délai : rien ne s'affiche alors. Voir `WatchlistExpiry`.
     let expiresAt: Date?
-    /// Un film déjà vu, qu'on veut revoir : il est aussi dans la galerie.
+    /// Un film ou une saison déjà vus, qu'on veut revoir : l'entrée est aussi
+    /// dans la galerie.
     let isRewatch: Bool
+
+    /// Une saison en cours : la retirer peut vouloir dire qu'on arrête la
+    /// série, ou seulement qu'on fait du tri. Il faut demander.
+    var isStartedSeason: Bool { isSeason && !isRewatch && (nextEpisode ?? 1) >= 2 }
 
     init(
         id: String,

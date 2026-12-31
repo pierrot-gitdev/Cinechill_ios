@@ -25,6 +25,7 @@ struct FirstLaunchView: View {
 
     @State private var showsSignIn = false
     @State private var isStarting = false
+    @State private var isRestoring = false
     @State private var failure: AuthFailure?
 
     var body: some View {
@@ -72,25 +73,29 @@ struct FirstLaunchView: View {
                     .transition(.opacity)
             }
 
-            PlanButton(
-                title: String(localized: "C'est parti", bundle: .app),
-                isLoading: isStarting,
-                action: start
-            )
-
-            Button {
-                showsSignIn = true
-            } label: {
-                Text("J'ai déjà un compte", bundle: .app)
-                    .planFont(14.5, weight: .medium)
-                    .foregroundStyle(Ink.ink)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+            // Une galerie attend, le serveur n'a pas répondu : on le dit avant
+            // d'en ouvrir une vide à côté.
+            if authService.missedRestore {
+                if failure == nil {
+                    PlanAlert(message: missedRestoreMessage)
+                        .padding(.bottom, 12)
+                }
+                PlanButton(
+                    title: String(localized: "Retrouver mes films", bundle: .app),
+                    isLoading: isRestoring,
+                    action: restore
+                )
+                .disabled(isStarting)
+                link(String(localized: "Commencer une nouvelle galerie", bundle: .app), isLoading: isStarting, action: start)
+            } else {
+                PlanButton(
+                    title: String(localized: "C'est parti", bundle: .app),
+                    isLoading: isStarting,
+                    action: start
+                )
             }
-            .buttonStyle(PressableScaleStyle())
-            .disabled(isStarting)
-            .padding(.top, 4)
+
+            link(String(localized: "J'ai déjà un compte", bundle: .app)) { showsSignIn = true }
 
             Text(legalNotice)
                 .planFont(11)
@@ -105,6 +110,27 @@ struct FirstLaunchView: View {
         .wideColumn(560)
         .background(Ink.ground)
         .animation(Metrics.shift, value: failure)
+    }
+
+    private func link(_ title: String, isLoading: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .planFont(14.5, weight: .medium)
+                .foregroundStyle(Ink.ink)
+                .multilineTextAlignment(.center)
+                .opacity(isLoading ? 0 : 1)
+                .overlay { if isLoading { CinechillSpinner(size: 15) } }
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableScaleStyle())
+        .disabled(isStarting || isRestoring)
+        .padding(.top, 4)
+    }
+
+    private var missedRestoreMessage: String {
+        String(localized: "Tu as déjà une galerie sur Cinechill. On n'a pas pu la charger. Vérifie ta connexion et réessaie.", bundle: .app)
     }
 
     /// « Tu acceptes les conditions » sans pouvoir les lire n'engage personne,
@@ -129,6 +155,18 @@ struct FirstLaunchView: View {
     private var retryAction: (() -> Void)? {
         guard failure?.isRetryable == true else { return nil }
         return { start() }
+    }
+
+    private func restore() {
+        guard !isRestoring else { return }
+        isRestoring = true
+        failure = nil
+        Task {
+            defer { isRestoring = false }
+            guard await !authService.retryRestore() else { return }
+            Haptics.warning()
+            AccessibilityNotification.Announcement(missedRestoreMessage).post()
+        }
     }
 
     /// Crée le compte du téléphone. La suite ne dépend pas de cette vue :

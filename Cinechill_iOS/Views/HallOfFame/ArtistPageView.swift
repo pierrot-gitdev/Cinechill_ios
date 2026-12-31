@@ -12,6 +12,7 @@ struct PersonSheet: View {
 
     var body: some View {
         NavigationStack { ArtistPageView(person: person) }
+            .removalToast()
     }
 }
 

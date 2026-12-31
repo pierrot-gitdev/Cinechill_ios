@@ -35,6 +35,12 @@ actor SwipeDecisionQueue {
         var id = UUID()
         let account: String
         let swipe: PendingSwipe
+
+        var numbered: PendingSwipe {
+            var numbered = swipe
+            numbered.sentID = id.uuidString
+            return numbered
+        }
     }
 
     private let client: any SwipeFeedFetching
@@ -117,7 +123,7 @@ actor SwipeDecisionQueue {
         sending = batch
 
         do {
-            try await client.record(batch.map(\.swipe))
+            try await client.record(batch.map(\.numbered))
             consecutiveFailures = 0
         } catch {
             pending.insert(contentsOf: batch, at: 0)
@@ -174,8 +180,8 @@ actor SwipeDecisionQueue {
     }
 
     /// Le paquet en route est écrit avec le reste : une app tuée pendant
-    /// l'envoi le renverra au prochain lancement plutôt que de le perdre :
-    /// mieux vaut une décision reçue deux fois qu'un film qui n'arrive pas.
+    /// l'envoi le renverra au prochain lancement plutôt que de le perdre. Le
+    /// serveur ignore ce qu'il avait déjà reçu, à son numéro.
     private func save() {
         guard let url = Self.fileURL else { return }
         let all = sending + pending

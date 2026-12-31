@@ -95,6 +95,12 @@ final class LibraryStore: ObservableObject {
     /// La dernière prolongation, une fois confirmée par Firestore. La ligne
     /// change alors de groupe : sans un mot, on la croirait retirée.
     @Published private(set) var lastRenewal: WatchlistRenewal?
+    /// Ce qui vient de quitter la watchlist, une fois le serveur d'accord : de
+    /// quoi proposer « Annuler ».
+    @Published private(set) var lastRemoval: WatchlistRemoval?
+    /// Les titres sortis de la watchlist parce qu'on les a dits vus. « Je ne
+    /// l'ai pas vu, en fait » les y remet, au lieu de les perdre.
+    private var leftBySeen: [String: WatchlistEntry] = [:]
     @Published private(set) var errorMessage: String?
     /// Une écriture demandée par la personne qui n'a pas abouti : statut,
     /// cœur, épisode, réglage. Le bouton revient à son état d'avant, et sans
@@ -399,7 +405,9 @@ final class LibraryStore: ObservableObject {
                     // Une entrée partie entre-temps est recréée : la saison
                     // doit y retrouver son épisode.
                     extras: entry.nextEpisode.map { ["nextEpisode": $0] } ?? [:],
-                    options: ["renew": true]
+                    // Un film à revoir est toujours dans la galerie : sans le
+                    // dire, le serveur croirait qu'on vient de le voir.
+                    options: ["renew": true, "rewatch": entry.isRewatch]
                 )
                 if alreadySeen {
                     // Vu entre-temps, sur un autre appareil : rien n'a été
@@ -443,8 +451,65 @@ final class LibraryStore: ObservableObject {
         setStatus(.none, for: item, options: ["everywhere": true])
     }
 
-    func removeFromWatchlist(_ item: MediaItem) {
-        setStatus(.none, for: item)
+    /// - Parameter dropsSeries: une saison commencée qu'on retire compte
+    ///   d'habitude comme une série arrêtée. Faux pour la retirer seulement.
+    func removeFromWatchlist(_ item: MediaItem, dropsSeries: Bool = true) {
+        removeFromWatchlist([item], dropsSeries: dropsSeries)
+    }
+
+    /// Retire plusieurs titres d'un même geste, qui s'annule d'un seul aussi.
+    func removeFromWatchlist(_ items: [MediaItem], dropsSeries: Bool) {
+        let gesture = UUID()
+        for item in items {
+            let entry = watchlistEntry(for: item)
+            setStatus(.none, for: item, options: dropsSeries ? [:] : ["stopped": false]) { [weak self] in
+                guard let self, let entry else { return }
+                if self.lastRemoval?.id == gesture {
+                    self.lastRemoval?.entries.append(entry)
+                } else {
+                    self.lastRemoval = WatchlistRemoval(id: gesture, entries: [entry])
+                }
+            }
+        }
+    }
+
+    /// « Annuler » : les titres reviennent tels qu'ils étaient. Le serveur a
+    /// gardé qui les recommandait, la vidéo d'origine et l'épisode en cours.
+    func undoRemoval(_ removal: WatchlistRemoval) {
+        acknowledgeRemoval(removal.id)
+        removal.entries.forEach(restore)
+    }
+
+    func acknowledgeRemoval(_ id: UUID) {
+        if lastRemoval?.id == id { lastRemoval = nil }
+    }
+
+    /// Défait un « vu » dit par erreur. Le titre retourne dans la watchlist
+    /// s'il en venait, et sort de la galerie dans tous les cas.
+    func undoSeen(_ item: MediaItem) {
+        Task {
+            // Le « vu » d'abord : partie avant sa réponse, l'annulation
+            // pourrait arriver la première, et le film resterait vu.
+            while pendingStatusByItemID[item.id] == .seen {
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            if let entry = leftBySeen.removeValue(forKey: item.id) {
+                restore(entry)
+            } else {
+                removeFromGallery(item)
+            }
+        }
+    }
+
+    private func restore(_ entry: WatchlistEntry) {
+        setStatus(
+            .toWatch,
+            for: entry.mediaItem,
+            extras: entry.nextEpisode.map { ["nextEpisode": $0] } ?? [:],
+            // `rewatch` pour le cas où le serveur n'aurait plus rien à rendre :
+            // le film à revoir garde alors sa place dans la galerie.
+            options: ["restore": true, "rewatch": entry.isRewatch]
+        )
     }
 
     func setPreferredPlatforms(_ ids: Set<String>) {
@@ -596,6 +661,7 @@ final class LibraryStore: ObservableObject {
         // Le serveur a oublié l'appareil avec le compte ; les rappels
         // programmés sur le téléphone, eux, partiraient encore.
         LocalReminders.cancelAll()
+        PendingVerdict.clear()
         // La clé de récupération mène à un compte qui n'existe plus.
         if let uid { SessionRestore.forget(uid: uid) }
         // Seule déconnexion qui reste : le compte n'existe plus. L'app
@@ -652,11 +718,13 @@ private extension LibraryStore {
         _ status: MediaStatus,
         for item: MediaItem,
         extras: [String: Any] = [:],
-        options: [String: Any] = [:]
+        options: [String: Any] = [:],
+        onSuccess: (() -> Void)? = nil
     ) {
         #if DEBUG
         if isFixture(item.id) { return }
         #endif
+        if status == .seen { leftBySeen[item.id] = watchlistEntry(for: item) }
         pendingStatusByItemID[item.id] = status
         if status != .toWatch, isToRewatch(item), options["everywhere"] == nil {
             pendingRewatchExits.insert(item.id)
@@ -668,6 +736,7 @@ private extension LibraryStore {
             guard let self else { return }
             do {
                 try await callSetMediaStatus(status: status, item: item, extras: extras, options: options)
+                onSuccess?()
                 // Filet de sécurité. Normalement c'est le listener qui met fin à l'attente,
                 // mais il ne se déclenche pas si le document était déjà dans l'état demandé :
                 // l'indicateur tournerait alors sans fin pour une action pourtant réussie.
@@ -920,6 +989,8 @@ private extension LibraryStore {
                 self.pendingNextEpisodeByItemID = [:]
                 self.pendingRenewalByItemID = [:]
                 self.lastRenewal = nil
+                self.lastRemoval = nil
+                self.leftBySeen = [:]
                 self.errorMessage = nil
                 self.writeFailure = nil
 
@@ -1217,6 +1288,12 @@ struct WatchlistRenewal: Identifiable, Equatable {
     let id = UUID()
     let entry: WatchlistEntry
     var alreadySeen = false
+}
+
+/// Les titres retirés de la watchlist d'un même geste, tels qu'ils étaient.
+struct WatchlistRemoval: Identifiable, Equatable {
+    let id: UUID
+    var entries: [WatchlistEntry]
 }
 
 /// Ce qui est rangé, consultable sans parcourir la liste. Une série compte dès

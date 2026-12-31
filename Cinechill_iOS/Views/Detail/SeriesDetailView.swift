@@ -25,6 +25,8 @@ struct SeriesDetailView: View {
 
     /// La clé YouTube de la bande-annonce qui joue, s'il y en a une.
     @State private var playingTrailer: String?
+    /// La saison commencée qu'on retire : on demande si la série s'arrête.
+    @State private var leaving: WatchlistEntry?
     @State private var detail: TVSeriesDetail?
     @State private var loading = true
     @State private var errorMessage: String?
@@ -47,6 +49,7 @@ struct SeriesDetailView: View {
         .safeAreaInset(edge: .bottom) { floor }
         .toolbar(.hidden, for: .navigationBar)
         .trailerTheater($playingTrailer)
+        .asksBeforeLeavingSeries($leaving)
         .task { await load() }
     }
 
@@ -402,7 +405,11 @@ struct SeriesDetailView: View {
 
                 if entry != nil {
                     DetailQueuedLine(isWaiting: waitingStatus && libraryStore.pendingStatus(for: seasonItem) != .seen) {
-                        libraryStore.removeFromWatchlist(seasonItem)
+                        if let entry, entry.isStartedSeason {
+                            leaving = entry
+                        } else {
+                            libraryStore.removeFromWatchlist(seasonItem)
+                        }
                     }
                     .disabled(waitingStatus || waitingEpisode)
                     .padding(.horizontal, Metrics.margin)

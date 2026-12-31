@@ -59,6 +59,8 @@ struct WatchlistView: View {
     @State private var composerItem: MediaItem?
     @State private var outcome: SuggestionOutcome?
     @State private var confirmsRemoval = false
+    /// La saison commencée qu'on retire : on demande si la série s'arrête.
+    @State private var leaving: WatchlistEntry?
     /// Les titres gardés d'un même geste : un seul mot pour tous.
     @State private var renewalBatch: [String: Date] = [:]
     @State private var renewedCount: Int?
@@ -147,6 +149,7 @@ struct WatchlistView: View {
             Button(String(localized: "Retirer", bundle: .app), role: .destructive) { removeSelection() }
             Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
         }
+        .asksBeforeLeavingSeries($leaving)
         .onAppear { prepareModel() }
         .task {
             await catalog.loadIfNeeded()
@@ -589,7 +592,11 @@ struct WatchlistView: View {
         }
 
         Button(role: .destructive) {
-            libraryStore.removeFromWatchlist(item.entry.mediaItem)
+            if item.entry.isStartedSeason {
+                leaving = item.entry
+            } else {
+                libraryStore.removeFromWatchlist(item.entry.mediaItem)
+            }
         } label: {
             Label(String(localized: "Retirer de ma watchlist", bundle: .app), systemImage: "xmark")
         }
@@ -677,7 +684,9 @@ struct WatchlistView: View {
     }
 
     private func removeSelection() {
-        for item in selectedItems { libraryStore.removeFromWatchlist(item.entry.mediaItem) }
+        // Un tri de plusieurs titres : on ne demande pas pour chaque série si
+        // elle est arrêtée, donc aucune ne compte comme telle.
+        libraryStore.removeFromWatchlist(selectedItems.map(\.entry.mediaItem), dropsSeries: false)
         model.stopSelecting()
     }
 

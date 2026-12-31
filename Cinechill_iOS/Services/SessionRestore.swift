@@ -41,20 +41,24 @@ enum SessionRestore {
 
     private enum Attempt { case opened, unknownKey, failed }
 
+    /// Ce qu'a donné la reprise. `unreachable` n'est pas `nothing` : une
+    /// galerie existe, et le serveur n'a pas répondu. Confondus, l'app ouvrait
+    /// un compte vide et ne reparlait plus jamais de l'ancien.
+    enum Outcome { case opened, nothing, unreachable }
+
     /// Entre dans le compte dont la clé est au trousseau, le plus récent
-    /// d'abord. Vrai si la session est ouverte ; faux sans clé ou sans
-    /// réseau. Une clé que le serveur ne connaît plus (compte supprimé ou
+    /// d'abord. Une clé que le serveur ne connaît plus (compte supprimé ou
     /// réuni à un autre) est oubliée, et la suivante essayée.
-    static func restore() async -> Bool {
-        guard Auth.auth().currentUser == nil else { return false }
+    static func restore() async -> Outcome {
+        guard Auth.auth().currentUser == nil else { return .nothing }
         for stored in readAll() {
             switch await open(stored) {
-            case .opened: return true
+            case .opened: return .opened
             case .unknownKey: forget(uid: stored.uid)
-            case .failed: return false
+            case .failed: return .unreachable
             }
         }
-        return false
+        return .nothing
     }
 
     private static func open(_ stored: Stored) async -> Attempt {

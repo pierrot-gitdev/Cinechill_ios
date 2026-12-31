@@ -115,8 +115,12 @@ final class AuthService: ObservableObject {
     private var authStateHandle: AuthStateDidChangeListenerHandle?
 #endif
 
-    /// La clé de récupération ne se tente qu'une fois, au lancement.
+    /// La clé de récupération ne se tente qu'une fois d'elle-même, au
+    /// lancement. L'accueil propose ensuite de réessayer.
     private var triedRestore = false
+
+    /// Ce téléphone a la clé d'une galerie, et le serveur n'a pas répondu.
+    @Published private(set) var missedRestore = false
 
     /// Une réunion de deux comptes est en cours : on garde à l'écran celui du
     /// téléphone jusqu'à ce qu'elle soit réglée (`completeMerge`).
@@ -198,7 +202,11 @@ final class AuthService: ObservableObject {
                         // conclura.
                         guard !self.triedRestore else { return }
                         self.triedRestore = true
-                        if await SessionRestore.restore() { return }
+                        switch await SessionRestore.restore() {
+                        case .opened: return
+                        case .nothing: break
+                        case .unreachable: self.missedRestore = true
+                        }
                     }
                     guard !self.holdsUser else { return }
                     // L'état du moment, et non celui de l'appel : deux
@@ -255,6 +263,19 @@ final class AuthService: ObservableObject {
         let request = user.createProfileChangeRequest()
         request.displayName = trimmed
         try? await request.commitChanges()
+#endif
+    }
+
+    /// « Retrouver mes films » : la reprise manquée au lancement. Réussie,
+    /// l'écouteur de session ouvre les onglets. Vrai si le serveur a répondu,
+    /// que la galerie existe encore ou non.
+    func retryRestore() async -> Bool {
+#if canImport(FirebaseAuth)
+        let outcome = await SessionRestore.restore()
+        if outcome == .nothing { missedRestore = false }
+        return outcome != .unreachable
+#else
+        return true
 #endif
     }
 

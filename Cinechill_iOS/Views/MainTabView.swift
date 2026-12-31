@@ -120,6 +120,7 @@ struct MainTabView: View {
         .environment(\.tabRoots, tabRoots)
         .environment(\.tabBarFold, tabBarFold)
         .overlay(alignment: .top) { writeFailureToast }
+        .removalToast(announces: true)
         .overlay(alignment: .top) { UnlockToastHost(toasts: toasts) }
         .overlay { celebrationOverlay }
         .overlay { doorOverlay }
@@ -235,6 +236,10 @@ struct MainTabView: View {
             case .active:
                 VisitReporter.appDidBecomeActive()
                 LocalReminders.appDidBecomeActive()
+                // Les films balayés hors ligne partent dès l'ouverture : ils
+                // attendaient qu'on revienne sur Découvrir, et manquaient
+                // dans la galerie d'ici là.
+                Task { await swipeModel.resumePending() }
                 // L'avis du lendemain, dans l'app : une fois, à la première
                 // ouverture à partir du lendemain 5 h.
                 if let item = PendingVerdict.takeDue() {

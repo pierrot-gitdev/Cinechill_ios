@@ -1352,13 +1352,13 @@ struct CineMatchFiveView: View {
         }
     }
 
-    /// Un film vu sort de la galerie où il venait d'entrer ; un film écarté
-    /// n'y était jamais allé.
+    /// Un film vu sort de la galerie où il venait d'entrer, et retrouve la
+    /// watchlist s'il en venait ; un film écarté n'avait pas bougé.
     private func unmark(_ film: CineMatchFilm) {
         let wasSeen = if case .seen = viewModel.marks[film.id] { true } else { false }
         viewModel.unmark(film)
         if wasSeen {
-            libraryStore.removeFromGallery(libraryItem(for: film))
+            libraryStore.undoSeen(libraryItem(for: film))
         }
     }
 

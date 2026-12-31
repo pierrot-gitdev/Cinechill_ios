@@ -109,22 +109,7 @@ struct GalleryView: View {
             try? await Task.sleep(for: .seconds(3))
             withAnimation(.easeOut(duration: 0.25)) { outcome = nil }
         }
-        .alert(
-            String(localized: "Retirer de ta galerie", bundle: .app),
-            isPresented: Binding(
-                get: { pendingRemoval != nil },
-                set: { if !$0 { pendingRemoval = nil } }
-            ),
-            presenting: pendingRemoval
-        ) { item in
-            Button(String(localized: "Retirer", bundle: .app), role: .destructive) {
-                libraryStore.removeFromGallery(item)
-                pendingRemoval = nil
-            }
-            Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
-        } message: { _ in
-            Text("Le film quitte ta galerie, et ton coup de cœur avec lui.", bundle: .app)
-        }
+        .asksBeforeLeavingGallery($pendingRemoval)
         .alert(removalQuestion, isPresented: $confirmsRemoval) {
             Button(String(localized: "Retirer", bundle: .app), role: .destructive) { removeSelection() }
             Button(String(localized: "Annuler", bundle: .app), role: .cancel) {}
@@ -479,11 +464,7 @@ struct GalleryView: View {
 
         Button(role: .destructive) {
             Haptics.impact(.light)
-            if libraryStore.isLoved(entry.mediaItem) {
-                pendingRemoval = entry.mediaItem
-            } else {
-                libraryStore.removeFromGallery(entry.mediaItem)
-            }
+            pendingRemoval = entry.mediaItem
         } label: {
             Label(String(localized: "Retirer de ma galerie", bundle: .app), systemImage: "xmark")
         }

@@ -513,7 +513,7 @@ struct SettingsView: View {
                     .accessibilityElement(children: .combine)
             }
 
-            if profileStore.customPhotoData != nil {
+            if profileStore.hasChosenPhoto {
                 accountAction(String(localized: "Supprimer la photo de profil", bundle: .app)) {
                     showRemovePhotoAlert = true
                 }

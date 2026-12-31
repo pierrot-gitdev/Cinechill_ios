@@ -35,6 +35,10 @@ struct SeasonDetailView: View {
     /// Le tap qui fait entrer la saison dans la file à un épisode donné :
     /// l'attente porte sur le statut, l'épisode visé n'est connu que d'ici.
     @State private var pendingFirstEpisode: Int?
+    /// La saison vue qu'on retire de la galerie, à confirmer.
+    @State private var leavingGallery: MediaItem?
+    /// La saison commencée qu'on retire de la watchlist.
+    @State private var leaving: WatchlistEntry?
 
     private let client = TVClient()
 
@@ -63,6 +67,9 @@ struct SeasonDetailView: View {
     }
 
     private var isSeen: Bool { libraryStore.isInGallery(seasonItem) }
+    /// Vue, et sans rien à lancer. Une saison à revoir est dans la galerie
+    /// aussi, mais ses épisodes se suivent comme la première fois.
+    private var isDone: Bool { isSeen && queuedEntry == nil }
     private var queuedEntry: WatchlistEntry? { libraryStore.watchlistEntry(for: seasonItem) }
 
     /// Sortie, ou au moins commencée. Une saison annoncée n'a qu'une issue.
@@ -85,6 +92,8 @@ struct SeasonDetailView: View {
         .safeAreaInset(edge: .bottom) { floor }
         .toolbar(.hidden, for: .navigationBar)
         .trailerTheater($playingTrailer)
+        .asksBeforeLeavingGallery($leavingGallery)
+        .asksBeforeLeavingSeries($leaving)
         .task { await load() }
         .onChange(of: libraryStore.pendingStatus(for: seasonItem) == nil) { _, settled in
             if settled { pendingFirstEpisode = nil }
@@ -248,7 +257,7 @@ struct SeasonDetailView: View {
             DetailSectionHeader(
                 title: String(localized: "Les épisodes", bundle: .app),
                 // La consigne n'a de sens que si l'on peut encore choisir.
-                trailing: isSeen ? nil : String(localized: "Touche celui à lancer", bundle: .app)
+                trailing: isDone ? nil : String(localized: "Touche celui à lancer", bundle: .app)
             )
 
             ForEach(episodes) { episode in
@@ -278,10 +287,10 @@ struct SeasonDetailView: View {
 
     private func episodeRow(_ episode: TVEpisode) -> some View {
         let toPlay = queuedEntry?.episodeToPlay
-        let isPast = isSeen || (toPlay.map { episode.number < $0 } ?? false)
-        let isNext = !isSeen && toPlay == episode.number
-        let isWaiting = !isSeen && pendingEpisode == episode.number
-        let isTappable = !isSeen && episode.isReleased
+        let isPast = isDone || (toPlay.map { episode.number < $0 } ?? false)
+        let isNext = !isDone && toPlay == episode.number
+        let isWaiting = !isDone && pendingEpisode == episode.number
+        let isTappable = !isDone && episode.isReleased
 
         return Button {
             guard isTappable else { return }
@@ -363,9 +372,12 @@ struct SeasonDetailView: View {
 
     // MARK: - Le plancher
 
-    /// Le plancher d'un film. « Vue » se retire en la retouchant ; dans la
-    /// watchlist, une ligne le dit et porte « Retirer » ; le cœur n'apparaît qu'une fois la saison vue. Pas de
-    /// recommandation : elle viendra avec les séries dans le Hall.
+    /// Le plancher d'un film. « Vue » se retire en la retouchant, après une
+    /// question ; dans la watchlist, une ligne le dit et porte « Retirer » ; le
+    /// cœur n'apparaît qu'une fois la saison vue. « À voir » laisse alors la
+    /// place à « Revoir », qui garde la saison en galerie : l'ancien bouton
+    /// l'en sortait, avec son cœur et sa date. Pas de recommandation : elle
+    /// viendra avec les séries dans le Hall.
     private var floor: some View {
         let pending = libraryStore.pendingStatus(for: seasonItem)
         let isQueued = queuedEntry != nil
@@ -378,9 +390,13 @@ struct SeasonDetailView: View {
             if isQueued {
                 DetailQueuedLine(
                     isToRewatch: isSeen,
-                    isWaiting: pending != nil && !(pending == .seen && !isSeen)
+                    isWaiting: pending == LibraryStore.MediaStatus.none
                 ) {
-                    libraryStore.removeFromWatchlist(seasonItem)
+                    if let entry = queuedEntry, entry.isStartedSeason {
+                        leaving = entry
+                    } else {
+                        libraryStore.removeFromWatchlist(seasonItem)
+                    }
                 }
                 .disabled(pending != nil)
                 .padding(.horizontal, Metrics.margin)
@@ -392,14 +408,16 @@ struct SeasonDetailView: View {
                 HStack(spacing: Metrics.gutter) {
                     if isReleased {
                         DetailFloorButton(
-                            title: String(localized: "Vue", bundle: .app),
-                            style: isSeen ? .inked : (isQueued ? .paper : .line),
-                            mark: isSeen ? .acquired : .none,
-                            isWaiting: pending != nil && (pending == .seen || isSeen)
+                            title: isSeen && isQueued
+                                ? String(localized: "Revue", bundle: .app)
+                                : String(localized: "Vue", bundle: .app),
+                            style: isDone ? .inked : (isQueued ? .paper : .line),
+                            mark: isDone ? .acquired : .none,
+                            isWaiting: pending == .seen || (isDone && pending == LibraryStore.MediaStatus.none)
                         ) {
-                            Haptics.impact(isSeen ? .light : .medium)
-                            if isSeen {
-                                libraryStore.removeFromGallery(seasonItem)
+                            Haptics.impact(isDone ? .light : .medium)
+                            if isDone {
+                                leavingGallery = seasonItem
                             } else {
                                 libraryStore.addToGallery(seasonItem)
                             }
@@ -408,12 +426,18 @@ struct SeasonDetailView: View {
 
                     if !isQueued {
                         DetailFloorButton(
-                            title: String(localized: "À voir", bundle: .app),
+                            title: isSeen
+                                ? String(localized: "Revoir", bundle: .app)
+                                : String(localized: "À voir", bundle: .app),
                             style: isReleased ? .line : .paper,
                             isWaiting: pending == .toWatch
                         ) {
                             Haptics.impact(.medium)
-                            libraryStore.addToWatchlist(seasonItem)
+                            if isSeen {
+                                libraryStore.rewatch(seasonItem)
+                            } else {
+                                libraryStore.addToWatchlist(seasonItem)
+                            }
                         }
                     }
 

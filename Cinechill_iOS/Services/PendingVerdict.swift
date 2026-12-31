@@ -50,6 +50,11 @@ nonisolated enum PendingVerdict {
         UserDefaults.standard.removeObject(forKey: key)
     }
 
+    /// Le compte est supprimé : le suivant n'a pas à répondre pour lui.
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
     /// Le titre dont l'avis est dû, retiré de la file : il ne sera demandé
     /// qu'une fois, même si la question est fermée sans réponse. `nil` avant
     /// le lendemain 5 h, ou trop longtemps après.

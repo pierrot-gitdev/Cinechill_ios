@@ -80,6 +80,7 @@ struct ProfileView: View {
             ClaimHandleSheet()
                 .environmentObject(socialStore)
         }
+        .removalToast()
         .sheet(isPresented: $showWatchTimeShare) {
             WatchTimeShareSheet(watch: libraryStore.watchTime)
         }

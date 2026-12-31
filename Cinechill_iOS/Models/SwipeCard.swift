@@ -269,6 +269,9 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
     /// « J'ai arrêté » sans avoir fini de saison : la série ne doit plus être
     /// proposée. Accompagne un `skipped`.
     var stopped = false
+    /// Le numéro de l'envoi, posé par `SwipeDecisionQueue` au départ : si la
+    /// réponse se perd et que le paquet repart, le serveur le reconnaît.
+    var sentID: String?
 
     init(
         card: SwipeCard,
@@ -315,6 +318,7 @@ nonisolated struct PendingSwipe: Sendable, Hashable, Codable {
             "stopped": stopped,
             "item": card.jsonPayload(for: decision),
         ]
+        if let sentID { payload["sentId"] = sentID }
         if let serving = card.serving {
             payload["log"] = serving.jsonPayload
         }
