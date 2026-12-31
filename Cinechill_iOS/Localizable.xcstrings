@@ -20,6 +20,38 @@
         }
       }
     },
+    "%@ ne l'a pas reçu. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ didn't get it. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne l'a pas reçu. Réessaie."
+          }
+        }
+      }
+    },
+    "%@ ne l'ont pas reçu. Réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ didn't get it. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne l'ont pas reçu. Réessaie."
+          }
+        }
+      }
+    },
     " [Se connecter](cinechill-auth://signin) ?" : {
       "localizations" : {
         "en" : {
@@ -936,6 +968,22 @@
         }
       }
     },
+    "Amis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friends"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amis"
+          }
+        }
+      }
+    },
     "Annuler ce choix" : {
       "localizations" : {
         "en" : {
@@ -1156,6 +1204,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà vu · pas aimé"
+          }
+        }
+      }
+    },
+    "Départs et sorties" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Departures and releases"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Départs et sorties"
           }
         }
       }
@@ -2904,6 +2968,54 @@
         }
       }
     },
+    "On te dit ce qu'il te reste avant CinéMatch, et quand un film va quitter ta watchlist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll tell you what's left before CinéMatch, and when a film is about to leave your watchlist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On te dit ce qu'il te reste avant CinéMatch, et quand un film va quitter ta watchlist."
+          }
+        }
+      }
+    },
+    "On te prévient quand un ami te recommande un film et quand quelqu'un te suit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll let you know when a friend recommends a film and when someone follows you."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On te prévient quand un ami te recommande un film et quand quelqu'un te suit."
+          }
+        }
+      }
+    },
+    "On te rappelle où tu en es" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll remind you where you left off"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On te rappelle où tu en es"
+          }
+        }
+      }
+    },
     "Oui, je l'arrête" : {
       "localizations" : {
         "en" : {
@@ -3096,6 +3208,22 @@
         }
       }
     },
+    "Sache quand on te recommande un film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Know when someone recommends a film"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sache quand on te recommande un film"
+          }
+        }
+      }
+    },
     "Saison %lld ajoutée à ta galerie" : {
       "localizations" : {
         "en" : {
@@ -3252,6 +3380,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un compte sauvegardé avec Apple ne s'ouvre que sur iPhone et iPad."
+          }
+        }
+      }
+    },
+    "Un film qui va quitter ta watchlist, ou qui sort au cinéma avec un artiste de ton hall of fame." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A film about to leave your watchlist, or one opening in theaters with an artist from your hall of fame."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un film qui va quitter ta watchlist, ou qui sort au cinéma avec un artiste de ton hall of fame."
           }
         }
       }
@@ -17563,22 +17707,6 @@
         }
       }
     },
-    "Recommandations et abonnés" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommendations and followers"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommandations et abonnés"
-          }
-        }
-      }
-    },
     "Recommandé à %@." : {
       "localizations" : {
         "en" : {
@@ -22935,22 +23063,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une notification à 19 h. Ta réponse range le film dans ta galerie et compte pour tes prochains films."
-          }
-        }
-      }
-    },
-    "Une partie des envois a échoué. Réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some of the sends failed. Try again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une partie des envois a échoué. Réessaie."
           }
         }
       }

@@ -10,7 +10,7 @@ import FirebaseAuth
 
 /// Les réglages de notification tenus par l'appareil, compte par compte.
 ///
-/// Seul « Recommandations et abonnés » vit sur le serveur, qui envoie ces
+/// Seuls « Amis » et « Départs et sorties » vivent sur le serveur, qui envoie ces
 /// notifications-là. Les trois autres sont programmées ici même : le serveur
 /// n'a pas à les connaître.
 nonisolated enum NotificationPreference: String, CaseIterable, Sendable {
@@ -128,6 +128,8 @@ enum LocalReminders {
 
     static func cancelVerdict() {
         center.removePendingNotificationRequests(withIdentifiers: [verdictID])
+        // Déjà affichée, elle demandait encore un avis qu'on a donné.
+        center.removeDeliveredNotifications(withIdentifiers: [verdictID])
         UserDefaults.standard.removeObject(forKey: pendingVerdictKey)
     }
 

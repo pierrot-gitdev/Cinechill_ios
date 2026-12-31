@@ -640,23 +640,36 @@ final class LibraryStore: ObservableObject {
 
     // MARK: - Les notifications du Hall
 
-    /// Recommandations et abonnés : la seule préférence de notification que
-    /// le serveur lit. Les autres sont locales, l'appareil seul les déclenche.
-    func setSocialNotifications(_ enabled: Bool) {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        writePreferences(uid: uid, document: "notifications", data: ["social": enabled])
+    /// Les deux préférences de notification que le serveur lit. Les autres
+    /// sont locales, l'appareil seul les déclenche.
+    struct ServerNotifications: Equatable, Sendable {
+        /// Les recommandations et les abonnés.
+        var friends = true
+        /// Les films qui quittent la watchlist, et les sorties des artistes.
+        var updates = true
     }
 
-    /// La valeur enregistrée, `true` si rien ne l'est encore (c'est la règle
-    /// du serveur : absent veut dire activé). `nil` si la lecture échoue.
-    func socialNotificationsEnabled() async -> Bool? {
+    /// Toujours les deux ensemble : sans le second, le serveur lui donne la
+    /// valeur du premier, comme du temps où un seul réglage les tenait.
+    func setServerNotifications(_ choice: ServerNotifications) {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        writePreferences(uid: uid, document: "notifications",
+                         data: ["social": choice.friends, "updates": choice.updates])
+    }
+
+    /// Les valeurs enregistrées. Absent veut dire activé, c'est la règle du
+    /// serveur. `nil` si la lecture échoue.
+    func serverNotifications() async -> ServerNotifications? {
         guard let uid = Auth.auth().currentUser?.uid else { return nil }
         guard let snapshot = try? await db.collection("users")
             .document(uid)
             .collection("preferences")
             .document("notifications")
             .getDocument() else { return nil }
-        return snapshot.data()?["social"] as? Bool ?? true
+        let friends = snapshot.data()?["social"] as? Bool ?? true
+        return ServerNotifications(
+            friends: friends, updates: snapshot.data()?["updates"] as? Bool ?? friends
+        )
     }
 
     // MARK: - Compte

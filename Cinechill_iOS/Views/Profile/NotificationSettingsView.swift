@@ -8,13 +8,13 @@ import UIKit
 
 /// Réglages › Notifications.
 ///
-/// Quatre interrupteurs, chacun avec la ligne qui dit quand il sonne. Au-dessus,
+/// Cinq interrupteurs, chacun avec la ligne qui dit quand il sonne. Au-dessus,
 /// seulement si c'est le cas, ce qu'iOS empêche : des notifications coupées dans
 /// les réglages de l'iPhone, ou reçues sans bruit (l'autorisation provisoire de
 /// la fin de l'onboarding). Les interrupteurs restent actifs dans les deux cas :
 /// ce sont des choix, qu'iOS appliquera le jour où il laissera passer.
 ///
-/// « Recommandations et abonnés » vit sur le serveur, qui envoie ces
+/// « Amis » et « Départs et sorties » vivent sur le serveur, qui envoie ces
 /// notifications-là ; les trois autres vivent sur l'appareil, qui les programme.
 struct NotificationSettingsView: View {
     @EnvironmentObject private var libraryStore: LibraryStore
@@ -22,7 +22,7 @@ struct NotificationSettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var permission = NotificationPermission.shared
-    @State private var social = true
+    @State private var server = LibraryStore.ServerNotifications()
     @State private var afterFilm = NotificationPreference.afterFilm.isOn
     @State private var reminders = NotificationPreference.reminders.isOn
     @State private var tonight = NotificationPreference.tonight.isOn
@@ -40,15 +40,14 @@ struct NotificationSettingsView: View {
                         systemState
 
                         row(
-                            String(localized: "Recommandations et abonnés", bundle: .app),
+                            String(localized: "Amis", bundle: .app),
                             note: String(localized: "Un film qu'on te recommande, ta recommandation ajoutée ou regardée, un nouvel abonné.", bundle: .app),
-                            isOn: Binding(
-                                get: { social },
-                                set: { value in
-                                    social = value
-                                    libraryStore.setSocialNotifications(value)
-                                }
-                            )
+                            isOn: choice(\.friends)
+                        )
+                        row(
+                            String(localized: "Départs et sorties", bundle: .app),
+                            note: String(localized: "Un film qui va quitter ta watchlist, ou qui sort au cinéma avec un artiste de ton hall of fame.", bundle: .app),
+                            isOn: choice(\.updates)
                         )
                         row(
                             String(localized: "Ton avis sur un film", bundle: .app),
@@ -77,8 +76,8 @@ struct NotificationSettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task {
             await permission.refresh()
-            if let stored = await libraryStore.socialNotificationsEnabled() {
-                social = stored
+            if let stored = await libraryStore.serverNotifications() {
+                server = stored
             }
         }
         // Revenu des réglages de l'iPhone : l'état a pu changer là-bas.
@@ -162,6 +161,16 @@ struct NotificationSettingsView: View {
     }
 
     // MARK: - Un interrupteur
+
+    private func choice(_ field: WritableKeyPath<LibraryStore.ServerNotifications, Bool>) -> Binding<Bool> {
+        Binding(
+            get: { server[keyPath: field] },
+            set: { value in
+                server[keyPath: field] = value
+                libraryStore.setServerNotifications(server)
+            }
+        )
+    }
 
     private func row(_ title: String, note: String, isOn: Binding<Bool>, isLast: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {

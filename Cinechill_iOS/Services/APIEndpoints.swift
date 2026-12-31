@@ -307,6 +307,11 @@ enum APIEndpoints {
         return buildURL(baseURL: baseURL, functionName: "dismissfollowsuggestion", queryItems: [])
     }
 
+    static func searchProfiles() -> URL? {
+        guard let baseURL = BackendConfiguration.baseURL else { return nil }
+        return buildURL(baseURL: baseURL, functionName: "searchprofiles", queryItems: [])
+    }
+
     /// Tous les profils, par pages.
     static func listProfiles() -> URL? {
         guard let baseURL = BackendConfiguration.baseURL else { return nil }

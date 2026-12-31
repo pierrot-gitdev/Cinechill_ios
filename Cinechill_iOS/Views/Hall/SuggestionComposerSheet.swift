@@ -264,12 +264,16 @@ struct SuggestionComposerSheet: View {
         let chosen = targets.filter { selected.contains($0.id) }
         var sent: [SuggestionTarget] = []
         var alreadySeen: [SuggestionTarget] = []
-        var failed = false
+        var failed: [SuggestionTarget] = []
         var hitDailyLimit = false
 
         for target in chosen {
             do {
                 try await socialStore.sendSuggestion(to: target.id, item: item)
+                sent.append(target)
+            } catch SocialError.alreadySuggested {
+                // Le film est déjà chez cette personne : c'est comme s'il
+                // venait de partir.
                 sent.append(target)
             } catch SocialError.targetAlreadySeen {
                 alreadySeen.append(target)
@@ -279,7 +283,7 @@ struct SuggestionComposerSheet: View {
                 hitDailyLimit = true
                 break
             } catch {
-                failed = true
+                failed.append(target)
             }
         }
 
@@ -293,7 +297,7 @@ struct SuggestionComposerSheet: View {
             film: item.title,
             sent: sent.map(\.displayName),
             alreadySeen: alreadySeen.map(\.displayName),
-            hadFailure: failed,
+            failed: failed.map(\.displayName),
             hitDailyLimit: hitDailyLimit
         ))
         dismiss()
@@ -314,17 +318,17 @@ struct SuggestionOutcome: Equatable {
     let film: String
     let sent: [String]
     let alreadySeen: [String]
-    let hadFailure: Bool
+    var failed: [String] = []
     /// Le serveur a refusé un envoi pour la limite du jour. Sans ce cas, le
     /// bandeau disait « Rien n'a pu être envoyé » sans dire pourquoi.
     var hitDailyLimit: Bool = false
 
     var isSilent: Bool {
-        sent.isEmpty && alreadySeen.isEmpty && !hadFailure && !hitDailyLimit
+        sent.isEmpty && alreadySeen.isEmpty && failed.isEmpty && !hitDailyLimit
     }
 
     var title: String {
-        if hitDailyLimit, sent.isEmpty {
+        if sent.isEmpty, hitDailyLimit || !failed.isEmpty {
             return String(localized: "Rien n'a pu être envoyé.", bundle: .app)
         }
         if !alreadySeen.isEmpty, sent.isEmpty {
@@ -332,9 +336,6 @@ struct SuggestionOutcome: Equatable {
             return alreadySeen.count == 1
                 ? String(localized: "\(list(alreadySeen)) a déjà vu \(film).", bundle: .app)
                 : String(localized: "\(list(alreadySeen)) ont déjà vu \(film).", bundle: .app)
-        }
-        if hadFailure, sent.isEmpty {
-            return String(localized: "Rien n'a pu être envoyé.", bundle: .app)
         }
         return String(localized: "Recommandé à \(list(sent)).", bundle: .app)
     }
@@ -345,6 +346,13 @@ struct SuggestionOutcome: Equatable {
                 ? String(localized: "Tu as envoyé beaucoup de recommandations aujourd'hui. Réessaie demain.", bundle: .app)
                 : String(localized: "Tu as atteint la limite du jour. Réessaie demain pour les autres.", bundle: .app)
         }
+        // Qui n'a rien reçu passe avant qui avait déjà vu le film : c'est le
+        // seul cas où il reste quelque chose à faire.
+        if !failed.isEmpty {
+            return failed.count == 1
+                ? String(localized: "\(list(failed)) ne l'a pas reçu. Réessaie.", bundle: .app)
+                : String(localized: "\(list(failed)) ne l'ont pas reçu. Réessaie.", bundle: .app)
+        }
         if !alreadySeen.isEmpty, sent.isEmpty {
             return alreadySeen.count == 1
                 ? String(localized: "Rien ne lui a été envoyé.", bundle: .app)
@@ -354,9 +362,6 @@ struct SuggestionOutcome: Equatable {
             return alreadySeen.count == 1
                 ? String(localized: "\(list(alreadySeen)) l'avait déjà vu. Rien ne lui a été envoyé.", bundle: .app)
                 : String(localized: "\(list(alreadySeen)) l'avaient déjà vu. On ne leur a rien envoyé.", bundle: .app)
-        }
-        if hadFailure {
-            return String(localized: "Une partie des envois a échoué. Réessaie.", bundle: .app)
         }
         return sent.count == 1
             ? String(localized: "Cette personne le verra dans ses notifications.", bundle: .app)

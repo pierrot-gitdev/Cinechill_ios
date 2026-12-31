@@ -32,7 +32,9 @@ struct NotificationsPanel: View {
     /// Le profil dont on attend la confirmation du blocage.
     @State private var pendingBlock: ReportSubject?
     @State private var reportSubject: ReportSubject?
-    /// Un blocage refusé par le serveur : la ligne est restée, on dit pourquoi.
+    /// Le profil qu'on voulait suivre sans avoir encore de pseudo.
+    @State private var handleGate: PublicProfile?
+    /// Un geste refusé par le serveur : la ligne est restée, on dit pourquoi.
     @State private var errorMessage: String?
 
     /// Une ligne du panneau. Toutes se rangent ensemble, de la plus récente à
@@ -103,6 +105,10 @@ struct NotificationsPanel: View {
         .accessibilityAction(.escape) { onClose() }
         .blockConfirmation($pendingBlock) { subject in
             Task { await block(subject) }
+        }
+        .sheet(item: $handleGate) { profile in
+            ClaimHandleSheet(onClaimed: { Task { await followBack(profile) } })
+                .environmentObject(socialStore)
         }
         .fullScreenCover(item: $reportSubject) { subject in
             ReportSheet(subject: subject)
@@ -398,13 +404,16 @@ struct NotificationsPanel: View {
     private func block(_ subject: ReportSubject) async {
         do {
             try await socialStore.block(uid: subject.id)
-        } catch is CancellationError {
-            return
         } catch {
-            Haptics.warning()
-            errorMessage = (error as? LocalizedError)?.errorDescription
-                ?? error.localizedDescription
+            report(error)
         }
+    }
+
+    private func report(_ error: any Error) {
+        if error is CancellationError { return }
+        Haptics.warning()
+        errorMessage = (error as? LocalizedError)?.errorDescription
+            ?? error.localizedDescription
     }
 
     private func actionButton(
@@ -442,12 +451,16 @@ struct NotificationsPanel: View {
 
     private func followBack(_ profile: PublicProfile) async {
         guard !busy.contains(profile.id) else { return }
+        guard !socialStore.needsHandle(toFollow: profile.id) else {
+            handleGate = profile
+            return
+        }
         busy.insert(profile.id)
         defer { busy.remove(profile.id) }
         do {
             try await socialStore.toggleFollow(uid: profile.id)
         } catch {
-            Haptics.warning()
+            report(error)
         }
     }
 
@@ -465,7 +478,7 @@ struct NotificationsPanel: View {
             // Rien n'a été fait : pas de confirmation. Le magasin a remis la
             // ligne, elle reste à trancher.
             held[suggestion.id] = nil
-            Haptics.warning()
+            report(error)
             return
         }
 

@@ -511,8 +511,11 @@ struct MainTabView: View {
         selectedTab = tab
     }
 
+    /// L'onglet que demande une notification, à son écran principal : laissé
+    /// sur une fiche, il la montrait à la place de ce qu'on venait voir.
     private func showTab(_ tab: Int) {
         notificationSheet = nil
+        tabRoots.returnToRoot(of: tab, animated: false)
         mountedTabs.insert(tab)
         selectedTab = tab
     }

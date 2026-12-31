@@ -30,12 +30,11 @@ struct HallAvatar: View {
     var size: CGFloat = 34
 
     var body: some View {
-        Group {
-            if url != nil {
-                PosterImageView(url: url)
-            } else {
-                fallback
-            }
+        // L'initiale reste dessous : l'adresse gardée d'une photo changée
+        // depuis ne répond plus, et laissait un rond vide.
+        ZStack {
+            fallback
+            if url != nil { PosterImageView(url: url, showsPlaceholder: false) }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())

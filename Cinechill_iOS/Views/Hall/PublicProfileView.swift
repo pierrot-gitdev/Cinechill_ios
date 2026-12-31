@@ -25,6 +25,8 @@ struct PublicProfileView: View {
     @State private var loadedProfileID: String?
     @State private var isLoading = true
     @State private var isTogglingFollow = false
+    /// Ouvre la feuille du pseudo, quand on n'en a pas encore pour suivre.
+    @State private var showsHandle = false
     @State private var errorMessage: String?
     /// Le chargement a échoué : on le dit sur place, avec de quoi réessayer,
     /// au lieu d'une alerte « Impossible » sur un écran qui restait à moitié vide.
@@ -117,6 +119,10 @@ struct PublicProfileView: View {
         .animation(Metrics.shift, value: isBlocked)
         .blockConfirmation($pendingBlock) { _ in
             Task { await block() }
+        }
+        .sheet(isPresented: $showsHandle) {
+            ClaimHandleSheet(onClaimed: { Task { await toggleFollow() } })
+                .environmentObject(socialStore)
         }
         .fullScreenCover(item: $reportSubject) { subject in
             ReportSheet(subject: subject)
@@ -540,13 +546,23 @@ struct PublicProfileView: View {
 
     private func toggleFollow() async {
         guard !isTogglingFollow else { return }
+        guard !socialStore.needsHandle(toFollow: profile.id) else {
+            showsHandle = true
+            return
+        }
         isTogglingFollow = true
         defer { isTogglingFollow = false }
         do {
             try await socialStore.toggleFollow(uid: profile.id)
         } catch {
+            Haptics.warning()
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
+            return
+        }
+        // Le nombre d'abonnés affiché vient de changer.
+        if let fresh = try? await socialStore.profileDetail(uid: profile.id) {
+            detail = fresh
         }
     }
 }

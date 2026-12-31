@@ -213,6 +213,12 @@ final class SocialStore: ObservableObject {
         }
     }
 
+    /// Sans pseudo, le serveur refuse tout suivi : la feuille du pseudo passe
+    /// d'abord. Ne plus suivre n'en demande pas.
+    func needsHandle(toFollow uid: String) -> Bool {
+        hasLoadedProfileOnce && myProfile == nil && !isFollowing(uid)
+    }
+
     /// Suit ou ne suit plus, en tenant le bouton occupé le temps de l'écriture.
     /// Rend `false` si l'écriture a échoué : à l'appelant de le dire. Un
     /// second toucher pendant l'écriture n'est pas un échec, il est ignoré.
@@ -377,62 +383,11 @@ final class SocialStore: ObservableObject {
 
     /// La recherche de profils, par n'importe quel mot du nom ou du pseudo.
     ///
-    /// Trois requêtes à un seul champ, en parallèle, fusionnées :
-    /// - `searchPrefixes`, que le serveur remplit de tous les débuts de mots du
-    ///   nom et du pseudo : c'est elle qui trouve Léa Martin quand on tape
-    ///   « martin ». Firestore n'interroge qu'un mot à la fois ; les mots
-    ///   suivants filtrent ensuite côté client ;
-    /// - le préfixe du pseudo et celui du nom entier, comme avant : un profil
-    ///   que le rattrapage n'a pas encore touché reste trouvable par là.
-    ///
-    /// Firestore indexe chaque champ pris seul : rien à déclarer, et c'est ce
-    /// qui interdit un `OR` entre champs. Le `\u{f8ff}` est la borne haute
-    /// d'un préfixe. Un profil trouvé par deux voies ne compte qu'une fois.
-    /// Un caractère suffit : le `@` de la recherche y mène.
-    func searchProfiles(matching query: String, limit: Int = 100) async throws -> [PublicProfile] {
-        let needle = Self.normalize(query)
-        let words = Self.searchWords(needle)
-        // Le premier mot tel que tapé, normalisé comme le serveur : pas depuis
-        // `needle`, dont le repli a déjà changé « ø » en « o ».
-        guard !words.isEmpty, let typedFirst = Self.searchWords(query).first else { return [] }
-        let me = myUID
-
-        async let byWord = wordQuery(Self.serverPrefix(typedFirst), limit: limit)
-        async let byHandle = prefixQuery(field: "handleNormalized", needle: needle, limit: limit)
-        async let byName = prefixQuery(field: "displayNameNormalized", needle: needle, limit: limit)
-
-        let wordHits = try await byWord
-        let handleHits = try await byHandle
-        let nameHits = try await byName
-
-        var seen = Set<String>()
-        var results: [PublicProfile] = []
-        // Les correspondances du pseudo d'abord : on tape le plus souvent le
-        // pseudo de quelqu'un qu'on connaît. La recherche lit Firestore sans
-        // passer par le serveur : c'est donc ici qu'on écarte les profils que
-        // j'ai bloqués. Ceux qui m'ont bloqué restent dans les résultats (leurs
-        // blocages ne se lisent pas d'ici), mais le serveur refuse ensuite de
-        // montrer leur profil ou de les suivre.
-        for profile in handleHits + wordHits + nameHits
-        where profile.id != me && !blockedUIDs.contains(profile.id) {
-            guard Self.matchesEveryWord(profile, words: words) else { continue }
-            guard seen.insert(profile.id).inserted else { continue }
-            results.append(profile)
-        }
-        return Array(results.prefix(limit))
-    }
-
-    /// Le mot tel que le serveur l'a rangé dans `searchPrefixes` : même
-    /// normalisation que `normalizeSearchText` (décomposition, accents
-    /// combinants retirés, minuscules), et vingt points de code au plus, là où
-    /// s'arrêtent les préfixes stockés. Le repli de `normalize` irait plus
-    /// loin (« ø » devient « o ») et ne trouverait alors rien. Le filtre des
-    /// mots suivants fait le reste.
-    private static func serverPrefix(_ word: String) -> String {
-        let stripped = word.decomposedStringWithCanonicalMapping.unicodeScalars
-            .filter { !(0x300...0x36F).contains($0.value) }
-        let lowered = String(String.UnicodeScalarView(stripped)).lowercased()
-        return String(String.UnicodeScalarView(lowered.unicodeScalars.prefix(20)))
+    /// Elle passe par le serveur, seul à savoir qui m'a bloqué : lue ici dans
+    /// Firestore, elle montrait encore quelqu'un à la personne qu'il a bloquée.
+    func searchProfiles(matching query: String) async throws -> [PublicProfile] {
+        try await client.searchProfiles(matching: query)
+            .filter { !blockedUIDs.contains($0.id) }
     }
 
     /// Les mots d'une saisie ou d'un nom, coupés comme le serveur les coupe.
@@ -440,39 +395,6 @@ final class SocialStore: ObservableObject {
         normalized
             .split(whereSeparator: { $0.isWhitespace || "-'’._".contains($0) })
             .map(String.init)
-    }
-
-    /// Chaque mot tapé doit commencer un mot du nom ou du pseudo : « lea mar »
-    /// trouve Léa Martin, pas Léa Dumont.
-    private static func matchesEveryWord(_ profile: PublicProfile, words: [String]) -> Bool {
-        let handle = normalize(profile.handle)
-        let haystack = searchWords(normalize(profile.displayName)) + searchWords(handle) + [handle]
-        return words.allSatisfy { word in haystack.contains { $0.hasPrefix(word) } }
-    }
-
-    private func wordQuery(_ word: String, limit: Int) async throws -> [PublicProfile] {
-        do {
-            let snapshot = try await db.collection("publicProfiles")
-                .whereField("searchPrefixes", arrayContains: word)
-                .limit(to: limit)
-                .getDocuments()
-            return snapshot.documents.compactMap { PublicProfile(id: $0.documentID, data: $0.data()) }
-        } catch {
-            throw Self.readFailure(error)
-        }
-    }
-
-    private func prefixQuery(field: String, needle: String, limit: Int) async throws -> [PublicProfile] {
-        do {
-            let snapshot = try await db.collection("publicProfiles")
-                .whereField(field, isGreaterThanOrEqualTo: needle)
-                .whereField(field, isLessThan: needle + "\u{f8ff}")
-                .limit(to: limit)
-                .getDocuments()
-            return snapshot.documents.compactMap { PublicProfile(id: $0.documentID, data: $0.data()) }
-        } catch {
-            throw Self.readFailure(error)
-        }
     }
 
     // MARK: - Profils à suivre
@@ -619,7 +541,10 @@ final class SocialStore: ObservableObject {
     func profile(uid: String) async throws -> PublicProfile? {
         do {
             let snapshot = try await db.collection("publicProfiles").document(uid).getDocument()
-            guard let data = snapshot.data() else { return nil }
+            guard let data = snapshot.data() else {
+                if snapshot.metadata.isFromCache { throw Self.unreachable }
+                return nil
+            }
             return PublicProfile(id: snapshot.documentID, data: data)
         } catch {
             throw Self.readFailure(error)
@@ -642,6 +567,7 @@ final class SocialStore: ObservableObject {
                 let snapshot = try await db.collection("publicProfiles")
                     .whereField(FieldPath.documentID(), in: chunk)
                     .getDocuments()
+                try Self.requireAnswer(snapshot)
                 out += snapshot.documents.compactMap {
                     PublicProfile(id: $0.documentID, data: $0.data())
                 }
@@ -664,6 +590,7 @@ final class SocialStore: ObservableObject {
         do {
             let snapshot = try await db.collection("users").document(uid)
                 .collection(collection).getDocuments()
+            try Self.requireAnswer(snapshot)
             return snapshot.documents.map(\.documentID)
         } catch {
             throw Self.readFailure(error)
@@ -678,9 +605,20 @@ final class SocialStore: ObservableObject {
     /// que l'appelant la taise.
     private static func readFailure(_ error: any Error) -> any Error {
         if error is CancellationError { return error }
-        return SocialError.transport(
+        return unreachable
+    }
+
+    private static var unreachable: SocialError {
+        .transport(
             message: String(localized: "On n'arrive pas à joindre le serveur. Vérifie ta connexion internet.", bundle: .app)
         )
+    }
+
+    /// Sans réseau, Firestore répond avec ce que le téléphone a gardé, sans
+    /// erreur. Une liste vide venue de là ne dit rien : la croire affichait
+    /// « Personne ne te suit encore » dans le métro.
+    private static func requireAnswer(_ snapshot: QuerySnapshot) throws {
+        if snapshot.isEmpty, snapshot.metadata.isFromCache { throw unreachable }
     }
 
     // MARK: - Listeners
@@ -753,20 +691,27 @@ final class SocialStore: ObservableObject {
         blocksListener = nil
     }
 
+    /// Avec les changements de métadonnées : c'est ainsi que Firestore dit que
+    /// l'absence de profil, d'abord lue dans le cache, vient du serveur.
     private func startProfileListener(uid: String) {
         profileListener = db.collection("publicProfiles").document(uid)
-            .addSnapshotListener { [weak self] snapshot, error in
+            .addSnapshotListener(includeMetadataChanges: true) { [weak self] snapshot, error in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     if let error {
                         self.errorMessage = error.localizedDescription
-                        self.hasLoadedProfileOnce = true
                         return
                     }
-                    if let data = snapshot?.data(), snapshot?.exists == true {
-                        self.myProfile = PublicProfile(id: uid, data: data)
+                    guard let snapshot else { return }
+                    if let data = snapshot.data() {
+                        let profile = PublicProfile(id: uid, data: data)
+                        if self.myProfile != profile { self.myProfile = profile }
                         self.myProfileIsSearchIndexed = data["searchPrefixes"] is [Any]
                     } else {
+                        // Sans réseau, « pas de profil » veut dire « pas
+                        // encore lu » : on ne propose pas de choisir un pseudo
+                        // à quelqu'un qui en a un.
+                        guard !snapshot.metadata.isFromCache else { return }
                         self.myProfile = nil
                     }
                     self.hasLoadedProfileOnce = true

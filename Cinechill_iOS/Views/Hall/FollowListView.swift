@@ -50,6 +50,9 @@ struct FollowListView: View {
     /// réseau, « Tu ne suis personne » serait un mensonge.
     @State private var loadError: String?
     @State private var pendingFollows: Set<String> = []
+    /// Le profil qu'on voulait suivre sans avoir encore de pseudo.
+    @State private var handleGate: PublicProfile?
+    @State private var errorMessage: String?
     @State private var openedProfile: PublicProfile?
     @State private var showsSearch = false
 
@@ -110,6 +113,19 @@ struct FollowListView: View {
         }
         .navigationDestination(isPresented: $showsSearch) {
             SearchView(scope: .profiles)
+        }
+        .sheet(item: $handleGate) { profile in
+            ClaimHandleSheet(onClaimed: { Task { await toggleFollow(profile) } })
+                .environmentObject(socialStore)
+        }
+        .alert(
+            errorMessage ?? "",
+            isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )
+        ) {
+            Button(String(localized: "OK", bundle: .app), role: .cancel) { errorMessage = nil }
         }
         .task(id: uid ?? "self") { await load() }
     }
@@ -220,13 +236,18 @@ struct FollowListView: View {
 
     private func toggleFollow(_ profile: PublicProfile) async {
         guard !pendingFollows.contains(profile.id) else { return }
+        guard !socialStore.needsHandle(toFollow: profile.id) else {
+            handleGate = profile
+            return
+        }
         pendingFollows.insert(profile.id)
         defer { pendingFollows.remove(profile.id) }
         do {
             try await socialStore.toggleFollow(uid: profile.id)
         } catch {
-            // Rien n'a changé : le bouton reste tel quel, la vibration le dit.
             Haptics.warning()
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 }

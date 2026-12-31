@@ -379,26 +379,26 @@ struct RecommendFilmSheet: View {
         defer { isSending = false }
 
         let name = profile.displayName
-        var outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [], hadFailure: false)
+        var outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [])
         do {
             try await socialStore.sendSuggestion(to: profile.id, item: entry.mediaItem)
-            outcome = SuggestionOutcome(film: entry.title, sent: [name], alreadySeen: [], hadFailure: false)
+            outcome = SuggestionOutcome(film: entry.title, sent: [name], alreadySeen: [])
             Haptics.success()
             // Premier envoi : le bon moment pour proposer les notifications,
             // une fois cette feuille refermée.
             NotificationPermission.shared.offer(.firstSuggestion)
         } catch SocialError.targetAlreadySeen {
-            outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [name], hadFailure: false)
+            outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [name])
         } catch SocialError.alreadySuggested {
             // Déjà recommandé : le film est déjà chez la personne, ce n'est
             // pas un échec, c'est comme s'il était parti.
-            outcome = SuggestionOutcome(film: entry.title, sent: [name], alreadySeen: [], hadFailure: false)
+            outcome = SuggestionOutcome(film: entry.title, sent: [name], alreadySeen: [])
         } catch SocialError.dailyLimit {
-            outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [], hadFailure: false, hitDailyLimit: true)
+            outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [], hitDailyLimit: true)
         } catch is CancellationError {
             return
         } catch {
-            outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [], hadFailure: true)
+            outcome = SuggestionOutcome(film: entry.title, sent: [], alreadySeen: [], failed: [name])
         }
         onSent(outcome)
         dismiss()

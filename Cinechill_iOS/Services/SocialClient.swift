@@ -123,6 +123,8 @@ protocol SocialServicing: Sendable {
     /// Tous les profils, les plus fournis en films d'abord, vingt par vingt.
     /// Sans moi ni ceux avec qui un blocage existe, dans un sens ou l'autre.
     func profiles(after cursor: ProfileCursor?) async throws -> ProfilePage
+    /// Les profils dont le nom ou le pseudo commence par les mots tapés.
+    func searchProfiles(matching query: String) async throws -> [PublicProfile]
     /// Retire un profil des propositions, pour de bon.
     func dismissFollowSuggestion(uid: String) async throws
     /// Bloque un profil. Le serveur défait les abonnements dans les deux sens
@@ -243,6 +245,14 @@ nonisolated struct SocialClient: SocialServicing, Sendable {
         if let cursor { body["cursor"] = ["count": cursor.count, "uid": cursor.uid] }
         let data = try await post(to: APIEndpoints.listProfiles(), body: body)
         return try JSONDecoder().decode(ProfilePageDTO.self, from: data).page
+    }
+
+    func searchProfiles(matching query: String) async throws -> [PublicProfile] {
+        // Le serveur refuse une saisie plus longue ; personne ne porte un nom
+        // de quatre-vingts caractères.
+        let body = ["query": String(query.prefix(40))]
+        let data = try await post(to: APIEndpoints.searchProfiles(), body: body)
+        return try JSONDecoder().decode(ProfilePageDTO.self, from: data).page.profiles
     }
 
     func dismissFollowSuggestion(uid: String) async throws {

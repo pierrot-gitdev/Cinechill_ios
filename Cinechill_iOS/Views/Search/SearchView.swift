@@ -668,8 +668,7 @@ struct SearchView: View {
     /// Sans pseudo, le serveur refuse tout suivi : la feuille du pseudo
     /// s'ouvre d'abord, et le suivi part dès qu'il est pris.
     private func toggleFollow(_ profile: PublicProfile) {
-        if socialStore.hasLoadedProfileOnce, socialStore.myProfile == nil,
-           !socialStore.isFollowing(profile.id) {
+        if socialStore.needsHandle(toFollow: profile.id) {
             handleGate = profile
             return
         }
