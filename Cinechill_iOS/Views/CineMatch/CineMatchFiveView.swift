@@ -2001,65 +2001,117 @@ private struct FiveMetaRow: View {
     /// Le film se loue sur cette plateforme : le logo seul le dirait inclus.
     let isRental: Bool
     let fontSize: CGFloat
-    /// Le titre en tête, après le lancement : « Drive · 1h40 · … ».
+    /// Le titre en tête, après le lancement : « Drive · 1 h 40 · … ».
     var title: String? = nil
     /// L'heure de fin : « fin vers 23:47 ». Ses chiffres défilent quand elle
     /// change.
     var end: Date? = nil
 
     var body: some View {
-        HStack(spacing: 0) {
-            if let title {
-                Text(title)
-                    .planFont(fontSize, weight: .medium)
-                    .foregroundStyle(Ink.ink)
-                    .lineLimit(1)
-                if hasEpisodes || hasRuntime || end != nil || platform != nil { dot }
-            }
-            if let episodes, hasEpisodes {
-                Text(episodes == 1
-                    ? String(localized: "1 épisode", bundle: .app)
-                    : String(localized: "\(episodes) épisodes", bundle: .app))
-                    .planFont(fontSize)
-                    .monospacedDigit()
-                    .foregroundStyle(Ink.ink2)
-                if hasRuntime || end != nil || platform != nil { dot }
-            }
-            if let runtime, hasRuntime {
-                Text(verbatim: Self.format(runtime))
-                    .planFont(fontSize)
-                    .monospacedDigit()
-                    .foregroundStyle(Ink.ink2)
-                if end != nil || platform != nil { dot }
-            }
-            if let end {
-                HStack(spacing: 4) {
-                    Text("fin vers", bundle: .app)
-                        .planFont(fontSize)
-                        .foregroundStyle(Ink.ink2)
-                    Text(end, format: .dateTime.hour().minute())
-                        .planFont(fontSize, weight: .medium)
-                        .monospacedDigit()
-                        .foregroundStyle(Ink.ink)
-                        .contentTransition(.numericText(value: end.timeIntervalSince1970))
-                        .animation(.snappy(duration: 0.6), value: end)
+        // Texte agrandi ou petit écran : la ligne passe sur deux ou trois au
+        // lieu de couper le titre à deux points, ou l'heure au milieu.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                if title != nil {
+                    titleText.lineLimit(1)
+                    if hasMeasures || platform != nil { dot }
                 }
-                if platform != nil { dot }
+                measures
+                if hasMeasures, platform != nil { dot }
+                place
             }
-            if let platform {
-                logo(platform)
-                if isRental {
-                    Text("à louer", bundle: .app)
-                        .planFont(fontSize)
-                        .foregroundStyle(Ink.ink2)
-                        .lineLimit(1)
-                        .padding(.leading, 5)
+            VStack(spacing: 3) {
+                titleText.lineLimit(2).multilineTextAlignment(.center)
+                HStack(spacing: 0) {
+                    measures
+                    if hasMeasures, platform != nil { dot }
+                    place
                 }
+            }
+            VStack(spacing: 3) {
+                titleText.lineLimit(2).multilineTextAlignment(.center)
+                HStack(spacing: 0) { measures }
+                HStack(spacing: 0) { place }
+            }
+            // Au plus grand texte, « 6:45 PM » se coupait.
+            VStack(spacing: 3) {
+                titleText.lineLimit(2).multilineTextAlignment(.center)
+                HStack(spacing: 0) { length }
+                ending
+                HStack(spacing: 0) { place }
             }
         }
         .frame(minHeight: 18)
     }
 
+    @ViewBuilder
+    private var titleText: some View {
+        if let title {
+            Text(title)
+                .planFont(fontSize, weight: .medium)
+                .foregroundStyle(Ink.ink)
+        }
+    }
+
+    /// Les épisodes, la durée et l'heure de fin.
+    @ViewBuilder
+    private var measures: some View {
+        length
+        if end != nil, hasEpisodes || hasRuntime { dot }
+        ending
+    }
+
+    @ViewBuilder
+    private var length: some View {
+        if let episodes, hasEpisodes {
+            Text(episodes == 1
+                ? String(localized: "1 épisode", bundle: .app)
+                : String(localized: "\(episodes) épisodes", bundle: .app))
+                .planFont(fontSize)
+                .monospacedDigit()
+                .foregroundStyle(Ink.ink2)
+            if hasRuntime { dot }
+        }
+        if let runtime, hasRuntime {
+            Text(verbatim: Self.format(runtime))
+                .planFont(fontSize)
+                .monospacedDigit()
+                .foregroundStyle(Ink.ink2)
+        }
+    }
+
+    @ViewBuilder
+    private var ending: some View {
+        if let end {
+            HStack(spacing: 4) {
+                Text("fin vers", bundle: .app)
+                    .planFont(fontSize)
+                    .foregroundStyle(Ink.ink2)
+                Text(end, format: .dateTime.hour().minute())
+                    .planFont(fontSize, weight: .medium)
+                    .monospacedDigit()
+                    .foregroundStyle(Ink.ink)
+                    .contentTransition(.numericText(value: end.timeIntervalSince1970))
+                    .animation(.snappy(duration: 0.6), value: end)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var place: some View {
+        if let platform {
+            logo(platform)
+            if isRental {
+                Text("à louer", bundle: .app)
+                    .planFont(fontSize)
+                    .foregroundStyle(Ink.ink2)
+                    .lineLimit(1)
+                    .padding(.leading, 5)
+            }
+        }
+    }
+
+    private var hasMeasures: Bool { hasEpisodes || hasRuntime || end != nil }
     private var hasEpisodes: Bool { (episodes ?? 0) > 0 }
     private var hasRuntime: Bool { (runtime ?? 0) > 0 }
 
@@ -2079,6 +2131,9 @@ private struct FiveMetaRow: View {
                 Text(verbatim: platform.shortLabel)
                     .planFont(8, weight: .semibold)
                     .foregroundStyle(Ink.ink2)
+                    .lineLimit(1)
+                    // La pastille ne grandit pas, ses lettres non plus.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(CineMatchInk.ground3)
             }
@@ -2089,11 +2144,13 @@ private struct FiveMetaRow: View {
         .accessibilityLabel(platform.name)
     }
 
-    /// « 1h52 » : des chiffres, pas une phrase, donc rien à traduire.
+    /// « 1 h 52 », comme sur les fiches.
     static func format(_ minutes: Int) -> String {
         let hours = minutes / 60
         let rest = minutes % 60
-        return hours > 0 ? "\(hours)h\(String(format: "%02d", rest))" : "\(rest) min"
+        return hours > 0
+            ? String(localized: "\(hours) h \(String(format: "%02d", rest))", bundle: .app)
+            : String(localized: "\(rest) min", bundle: .app)
     }
 }
 

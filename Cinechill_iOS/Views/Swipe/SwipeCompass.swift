@@ -19,7 +19,8 @@ import SwiftUI
 /// Elle n'apparaît qu'au contact ou à l'arrivée sur l'écran, jamais en
 /// permanence : la planche des gestes s'ouvre une fois dans une vie et
 /// l'onboarding aussi, restait le trou entre les deux. Elle ne
-/// demande aucun geste, ne recouvre pas la carte et part toute seule.
+/// demande aucun geste et part toute seule. Passé les premières cartes, seul
+/// le repère de la direction engagée reste : voir `SwipeDeckView.cardsAnswered`.
 struct SwipeCompass: View {
     /// Le verdict que le geste en cours désigne, s'il y en a un.
     var engaged: SwipeVerdict?
@@ -27,6 +28,10 @@ struct SwipeCompass: View {
     var intensity: Double = 0
     /// Le seuil est franchi : le verdict est acquis si le doigt se lève.
     var isArmed = false
+    /// Les quatre repères, ou seulement celui que le geste désigne.
+    var showsAll = true
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ZStack {
@@ -43,7 +48,10 @@ struct SwipeCompass: View {
                     marker(.right)
                 }
                 .alignmentGuide(.compassAxis) { $0[VerticalAlignment.center] }
-                loveMarker
+                // En texte agrandi, la plaque du titre monte jusqu'au milieu de
+                // la carte : le double appui se poserait dessus. La planche
+                // du « ? » le montre.
+                if !typeSize.isAccessibilitySize { loveMarker }
             }
             // La ligne des côtés reste au milieu de la carte, quelle que soit
             // la taille du texte : c'est elle qu'on aligne, pas la pile.
@@ -54,6 +62,8 @@ struct SwipeCompass: View {
             )
         }
         .padding(16)
+        // Agrandis au maximum, les repères couvraient le titre du film.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         // Purement indicative : la carte porte déjà son indice d'accessibilité,
         // qui énonce les trois gestes.
         .allowsHitTesting(false)
@@ -115,7 +125,7 @@ struct SwipeCompass: View {
             RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                 .strokeBorder(Ink.rule, lineWidth: 1)
         )
-        .opacity(engaged == nil ? 1 : max(0, 1 - intensity / 0.25))
+        .opacity(!showsAll ? 0 : engaged == nil ? 1 : max(0, 1 - intensity / 0.25))
     }
 
     private func borderTint(isEngaged: Bool, of direction: SwipeDirection) -> Color {
@@ -126,8 +136,9 @@ struct SwipeCompass: View {
     /// Les deux issues qu'on ne choisit pas s'effacent vite : passé le tiers du
     /// parcours, il ne reste que celle qu'on tient.
     private func presence(isEngaged: Bool) -> Double {
-        guard engaged != nil else { return 1 }
-        return isEngaged ? 1 : max(0, 1 - intensity / 0.4)
+        if isEngaged { return 1 }
+        guard showsAll else { return 0 }
+        return engaged == nil ? 1 : max(0, 1 - intensity / 0.4)
     }
 }
 

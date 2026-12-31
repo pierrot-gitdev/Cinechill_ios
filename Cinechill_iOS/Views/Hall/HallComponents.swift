@@ -254,7 +254,9 @@ struct HallEmptyState: View {
 struct SuggestionOutcomeBanner: View {
     let outcome: SuggestionOutcome
 
-    private var isPartial: Bool { !outcome.alreadySeen.isEmpty }
+    private var isPartial: Bool {
+        !outcome.alreadySeen.isEmpty || !outcome.failed.isEmpty || outcome.hitDailyLimit
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

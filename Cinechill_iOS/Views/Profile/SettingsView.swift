@@ -261,10 +261,10 @@ struct SettingsView: View {
             } else if let url = profileStore.avatarURL {
                 PosterImageView(url: url)
             } else {
-                // Ni silhouette générique ni pastille d'appareil photo : l'anneau
-                // du logo, ouvert, qui est déjà l'icône « un profil » du Hall.
-                CinechillHallIconView(.salle)
-                    .frame(width: 26, height: 26)
+                // La silhouette de l'en-tête : le même compte sans photo ne se
+                // dessine pas de deux façons.
+                Image(systemName: "person.fill")
+                    .font(.system(size: 26, weight: .medium)) // l'avatar garde sa taille
                     .foregroundStyle(Ink.ink3)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Ink.ground3)

@@ -449,7 +449,7 @@ struct ShareStage: View {
                 if isAdding {
                     ProgressView().tint(ShareInk.ground)
                 } else {
-                    Text("Ajouter à À voir", bundle: .app)
+                    Text("Ajouter à ma watchlist", bundle: .app)
                         .shareFont(16, weight: .medium)
                 }
             }
@@ -604,7 +604,7 @@ struct ShareStage: View {
 
     private func outcomeLine(_ outcome: ShareOutcome) -> String {
         switch outcome {
-        case .added: String(localized: "Ajouté à À voir", bundle: .app)
+        case .added: String(localized: "Ajouté à ta watchlist", bundle: .app)
         case .alreadyQueued: String(localized: "Déjà dans ta liste", bundle: .app)
         case .alreadySeen: String(localized: "Déjà vu", bundle: .app)
         }
@@ -614,7 +614,7 @@ struct ShareStage: View {
         let hasVideo = model.resolution.sourceURL != nil
         switch outcome {
         case .added:
-            return hasVideo ? String(localized: "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo.", bundle: .app) : nil
+            return hasVideo ? String(localized: "Tu le retrouves dans « Vus sur TikTok », avec le lien de la vidéo.", bundle: .app) : nil
         case .alreadyQueued:
             return hasVideo ? String(localized: "On a gardé le lien de cette vidéo sur sa fiche.", bundle: .app) : nil
         case .alreadySeen:

@@ -162,11 +162,11 @@ struct PlanFloorVeil: View {
     var body: some View {
         VStack(spacing: 0) {
             LinearGradient(
-                colors: [Ink.ground.opacity(0), Ink.ground.opacity(0.96)],
+                colors: [Ink.ground.opacity(0), Ink.ground],
                 startPoint: .top, endPoint: .bottom
             )
             .frame(height: Self.rise)
-            Ink.ground.opacity(0.96)
+            Ink.ground
         }
         .padding(.top, -Self.rise)
         .ignoresSafeArea(.container, edges: .bottom)

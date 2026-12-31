@@ -425,7 +425,9 @@ struct CineMatchGateView: View {
         // La scène s'arrête au-dessus du bloc de texte. Sur les grands écrans
         // elle est limitée par la largeur et rien ne bouge ; sur un iPhone SE
         // ou avec un texte agrandi, elle se réduit plutôt que d'être recouverte.
-        .padding(.bottom, max(0, contentHeight - 20))
+        // Elle peut mordre de vingt points sur le voile, pas sur le texte : agrandi,
+        // il monte jusque-là.
+        .padding(.bottom, max(0, contentHeight + (dynamicTypeSize.isAccessibilitySize ? 8 : -20)))
         .frame(maxHeight: .infinity, alignment: .top)
     }
 

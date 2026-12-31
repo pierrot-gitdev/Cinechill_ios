@@ -105,6 +105,13 @@ struct SwipeDeckView: View {
     /// l'application.
     @AppStorage(SwipeGuideOverlay.seenKey) private var guideSeen = false
 
+    /// Les cartes tranchées, jusqu'au moment où les gestes sont acquis : les
+    /// repères se posaient sur l'affiche à chaque toucher, pour toujours. Le
+    /// « ? » les redonne à qui les a oubliés.
+    @AppStorage("swipe.compass.cards") private var cardsAnswered = 0
+    private static let compassRetiredAfter = 20
+    private var knowsGestures: Bool { cardsAnswered >= Self.compassRetiredAfter }
+
     /// Le rappel du coup de cœur. La planche des gestes ne s'ouvre qu'une fois,
     /// et le double tap est le seul geste qu'on ne devine pas : on le rappelle
     /// sur la carte à qui range des films vus à la file sans jamais en adorer
@@ -602,7 +609,8 @@ struct SwipeDeckView: View {
                     verdictIntensity: currentVerdict?.intensity ?? 0,
                     isArmed: gesture?.isArmed ?? false,
                     isSynopsisOpen: isSynopsisOpen,
-                    showsCompass: (isPressing || showsReminder) && !isSynopsisOpen,
+                    showsCompass: (isPressing || showsReminder) && !isSynopsisOpen && !knowsGestures,
+                    showsAllDirections: !knowsGestures,
                     onPlateHeight: { height in
                         // Le synopsis ouvert fait grandir la plaque, et le
                         // geste le referme : c'est la plaque repliée qui compte.
@@ -990,6 +998,7 @@ struct SwipeDeckView: View {
             )
         )
         lastCommitted = direction
+        if !knowsGestures { cardsAnswered += 1 }
         drag = .zero
         endGesture()
         isSynopsisOpen = false
@@ -1423,8 +1432,7 @@ struct SwipeDeckView: View {
     ///
     /// La planche des gestes ne s'ouvre qu'une fois dans une vie, et
     /// l'onboarding non plus. Ce rappel-ci revient à chaque
-    /// visite parce qu'il ne coûte rien : il ne demande aucun geste, ne
-    /// recouvre pas la carte et part tout seul. Il tient la même place que la
+    /// visite tant que les gestes ne sont pas acquis. Il tient la même place que la
     /// boussole du contact, si bien qu'on ne lit jamais deux dispositifs pour
     /// la même chose.
     ///
@@ -1434,7 +1442,7 @@ struct SwipeDeckView: View {
     /// raté d'animation.
     private func playReminder() async {
         try? await Task.sleep(for: .milliseconds(420))
-        guard !showGuide, selectedTab == 2 else { return }
+        guard !showGuide, !knowsGestures, selectedTab == 2 else { return }
 
         // Sans carte de tête, la boussole n'a aucun support : mieux vaut ne
         // rien jouer que consommer le rappel à vide.

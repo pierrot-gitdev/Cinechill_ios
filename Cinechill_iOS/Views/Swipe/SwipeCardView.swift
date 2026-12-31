@@ -78,6 +78,9 @@ struct SwipeCardView: View {
     var isSynopsisOpen = false
     /// Le doigt est posé sur la carte : on nomme les trois issues.
     var showsCompass = false
+    /// Les premières cartes montrent toutes les directions. Ensuite, seule
+    /// celle que le geste engage s'affiche.
+    var showsAllDirections = true
     /// La place que la barre prend en bas de la carte : la colonne des réponses
     /// se cale au-dessus, pour ne pas couvrir le titre.
     var onPlateHeight: ((CGFloat) -> Void)?
@@ -436,7 +439,7 @@ struct SwipeCardView: View {
     /// parcours le tampon du verdict a pris le relais, et laisser les deux se
     /// superposer ferait lire deux réponses à la même question.
     private var compass: some View {
-        SwipeCompass(engaged: verdict, intensity: verdictIntensity, isArmed: isArmed)
+        SwipeCompass(engaged: verdict, intensity: verdictIntensity, isArmed: isArmed, showsAll: showsAllDirections)
             // Elle reste tant qu'un verdict est en cours, même si le doigt a
             // quitté la zone qui l'avait fait apparaître : c'est elle qui porte
             // le retour du geste, il ne peut pas s'éteindre en cours de route.

@@ -14,14 +14,14 @@ import SwiftUI
 ///
 /// Le raccourci qui rend la famille évidente : le logo est une salle vue du
 /// dessus, donc **un utilisateur est une salle**. Un anneau ouvert, c'est
-/// quelqu'un ; deux anneaux, une relation ; et recommander un film, c'est
-/// laisser sortir de sa salle le faisceau qui l'a projeté.
+/// quelqu'un ; deux anneaux, une relation. Recommander fait exception : c'est
+/// un envoi, et l'avion en papier se reconnaît sans légende.
 enum CinechillHallIcon: CaseIterable {
     /// La salle — un profil.
     case salle
     /// Le hall — deux salles qui se croisent. Abonnés et abonnements.
     case hall
-    /// Le faisceau qui s'échappe par la brèche. Recommander.
+    /// L'avion en papier, et le point de lumière dans son sillage. Recommander.
     case recommander
     /// La salle devient la lentille — ni loupe générique, ni jumelles.
     case chercher
@@ -113,20 +113,15 @@ struct CinechillHallIconStroke: Shape {
             )
 
         case .recommander:
-            // La salle, plus petite pour laisser passer le faisceau, et le
-            // trait de lumière qui s'en échappe par la brèche.
-            path.addArc(
-                center: s.p(10.6, 13.4), radius: s.l(6.4),
-                startAngle: .degrees(-70), endAngle: .degrees(228),
-                clockwise: false
-            )
-            path.move(to: s.p(14.6, 8.4))
-            path.addLine(to: s.p(20.6, 3.6))
-            // La pointe du faisceau, ouverte : une flèche pleine serait le
-            // deuxième élément plein de l'icône.
-            path.move(to: s.p(16.6, 3.4))
-            path.addLine(to: s.p(20.9, 3.3))
-            path.addLine(to: s.p(20.8, 7.6))
+            // Un avion en papier. La salle et sa flèche se lisaient comme le
+            // symbole masculin.
+            path.move(to: s.p(20.4, 3.6))
+            path.addLine(to: s.p(3.6, 10))
+            path.addLine(to: s.p(10.4, 13.6))
+            path.addLine(to: s.p(14, 20.4))
+            path.closeSubpath()
+            path.move(to: s.p(20.4, 3.6))
+            path.addLine(to: s.p(10.4, 13.6))
 
         case .chercher:
             // La lentille est une salle : même anneau, même brèche au sommet.
@@ -162,7 +157,7 @@ struct CinechillHallIconLight: Shape {
         switch icon {
         case .salle:       center = s.p(12, 4.4)
         case .hall:        center = s.p(9, 4)
-        case .recommander: center = s.p(12.8, 8.2)
+        case .recommander: center = s.p(6.2, 17.8)
         case .chercher:    center = s.p(10.6, 4.2)
         }
 

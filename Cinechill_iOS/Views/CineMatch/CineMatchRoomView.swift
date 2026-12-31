@@ -200,9 +200,10 @@ struct CineMatchRoomView<Screen: View>: View, Animatable {
             // était écrasée sous lui.
             var height = min(size.height * 0.5, widest)
             var room = size.height - height - 6
-            // Moins de soixante points de salle (texte agrandi sur un petit
-            // écran) : l'écran seul, et toute la hauteur pour lui.
-            showsRows = room >= 60
+            // Moins de cent dix points de salle (texte agrandi sur un petit
+            // écran) : l'écran seul, et toute la hauteur pour lui. À soixante,
+            // l'affiche finissait grande comme un timbre.
+            showsRows = room >= 110
             if !showsRows {
                 height = min(size.height, size.width * 0.6 * RoomMetrics.posterRatio)
                 room = 0
@@ -248,8 +249,10 @@ struct CineMatchRoomView<Screen: View>: View, Animatable {
         .overlay(Color.black.opacity(max(0, 1 - state.screen) * 0.9).clipShape(shape).allowsHitTesting(false))
         .brightness(max(0, state.screen - 1) * 0.35)
         .opacity(isMarked ? 0.3 : 1)
-        .overlay(alignment: .topLeading) { tagView }
-        .overlay(alignment: .bottom) { cue }
+        // L'affiche ne grandit pas avec le texte : ce qui est écrit dessus non
+        // plus, sinon « Écarté » se coupait en deux.
+        .overlay(alignment: .topLeading) { tagView.dynamicTypeSize(...DynamicTypeSize.large) }
+        .overlay(alignment: .bottom) { cue.dynamicTypeSize(...DynamicTypeSize.large) }
         .scaleEffect(scale, anchor: .bottom)
         .offset(x: (size.width - width) / 2 + dragOffset * 0.35, y: top)
     }
@@ -259,6 +262,8 @@ struct CineMatchRoomView<Screen: View>: View, Animatable {
         if let tag {
             Text(tag)
                 .planLabel()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(Ink.ink)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -273,12 +278,15 @@ struct CineMatchRoomView<Screen: View>: View, Animatable {
     @ViewBuilder
     private var cue: some View {
         if showsTrailerCue {
-            HStack(spacing: 7) {
-                Image(systemName: "play.fill")
-                    .planFont(10, weight: .semibold)
-                Text("Bande-annonce", bundle: .app)
-                    .planFont(12, weight: .semibold)
-                    .lineLimit(1)
+            // Sur une petite affiche, le triangle seul plutôt qu'un mot coupé.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 7) {
+                    cueGlyph
+                    Text("Bande-annonce", bundle: .app)
+                        .planFont(12, weight: .semibold)
+                        .lineLimit(1)
+                }
+                cueGlyph
             }
             .foregroundStyle(.white)
             .padding(.leading, 9)
@@ -289,6 +297,10 @@ struct CineMatchRoomView<Screen: View>: View, Animatable {
             .transition(.opacity)
             .accessibilityHidden(true)
         }
+    }
+
+    private var cueGlyph: some View {
+        Image(systemName: "play.fill").planFont(10, weight: .semibold)
     }
 
     // MARK: - Les fauteuils

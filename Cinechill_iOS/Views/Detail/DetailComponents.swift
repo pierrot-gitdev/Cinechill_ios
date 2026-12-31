@@ -507,7 +507,10 @@ struct DetailFloorButton: View {
                     RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                         .fill(Ink.ink)
                 case .line:
+                    // Un fond plein : la fiche défile derrière, et on lisait les
+                    // noms des acteurs à travers le bouton.
                     RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
+                        .fill(Ink.ground)
                         .strokeBorder(Ink.ruleSet, lineWidth: 1)
                 }
             }
@@ -617,6 +620,7 @@ struct DetailLoveButton: View {
                 }
             }
             .frame(width: 48, height: Metrics.control)
+            .background(Ink.ground, in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                     .strokeBorder(Ink.ruleSet, lineWidth: 1)

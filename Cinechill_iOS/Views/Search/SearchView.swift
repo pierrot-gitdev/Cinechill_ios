@@ -121,7 +121,7 @@ struct SearchView: View {
     private var topBar: some View {
         HStack(alignment: .center, spacing: 14) {
             HallSearchField(
-                placeholder: String(localized: "Film, série, acteur, réalisateur", bundle: .app),
+                placeholder: model.scope.placeholder,
                 text: $model.query,
                 isBusy: model.isSearching || (model.isBrowsing && model.browser.isLoading),
                 focusesOnAppear: true

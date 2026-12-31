@@ -17,6 +17,7 @@ struct PublicProfileView: View {
     let profile: PublicProfile
 
     @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var socialStore: SocialStore
     @EnvironmentObject private var libraryStore: LibraryStore
 
@@ -211,9 +212,11 @@ struct PublicProfileView: View {
             PlanEdge()
             // Dans la colonne étroite de l'iPad, trois chiffres de front
             // coupaient « Abonnements » : les films passent sur leur rangée.
-            if widthClass.isWide { seenCell }
-            HStack(spacing: 0) {
-                if !widthClass.isWide { seenCell }
+            // Au texte agrandi aussi : les deux mots se touchaient.
+            let isSplit = widthClass.isWide || typeSize.isAccessibilitySize
+            if isSplit { seenCell }
+            HStack(alignment: .top, spacing: 8) {
+                if !isSplit { seenCell }
                 statCell(value: shown.followerCount, label: String(localized: "Abonnés", bundle: .app))
                 statCell(value: shown.followingCount, label: String(localized: "Abonnements", bundle: .app))
             }
@@ -231,12 +234,14 @@ struct PublicProfileView: View {
                 .planTitle(21)
                 .foregroundStyle(Ink.ink)
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
             Text(label)
                 .planLabel()
                 .foregroundStyle(Ink.ink2)
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)

@@ -27,6 +27,16 @@ enum SearchScope: Hashable, CaseIterable {
         }
     }
 
+    /// Ce que le champ propose de taper : il suit l'onglet.
+    var placeholder: String {
+        switch self {
+        case .films: String(localized: "Chercher un film", bundle: .app)
+        case .series: String(localized: "Chercher une série", bundle: .app)
+        case .artists: String(localized: "Chercher un artiste", bundle: .app)
+        case .profiles: String(localized: "Chercher un profil", bundle: .app)
+        }
+    }
+
     /// Le format cherché, ou rien pour les personnes.
     var mediaType: MediaType? {
         switch self {
@@ -37,13 +47,6 @@ enum SearchScope: Hashable, CaseIterable {
     }
 }
 
-/// La recherche de l'app : films, séries, artistes et profils.
-///
-/// La rapidité vient de la frappe, pas d'un bouton : chaque caractère relance
-/// la recherche, amortie de 250 ms pour qu'une saisie continue n'en déclenche
-/// qu'une. Les deux sources partent ensemble (le serveur pour les titres,
-/// Firestore pour les profils) et échouent chacune de son côté : un TMDB
-/// injoignable n'empêche pas de trouver quelqu'un.
 /// Où l'on en est des pages d'une recherche.
 struct TitlePaging {
     /// Ce qui a été cherché : la frappe a pu continuer depuis.
@@ -60,6 +63,13 @@ struct TitlePaging {
     }
 }
 
+/// La recherche de l'app : films, séries, artistes et profils.
+///
+/// La rapidité vient de la frappe, pas d'un bouton : chaque caractère relance
+/// la recherche, amortie de 250 ms pour qu'une saisie continue n'en déclenche
+/// qu'une. Les deux sources partent ensemble (le serveur pour les titres,
+/// Firestore pour les profils) et échouent chacune de son côté : un TMDB
+/// injoignable n'empêche pas de trouver quelqu'un.
 @Observable
 @MainActor
 final class SearchViewModel {

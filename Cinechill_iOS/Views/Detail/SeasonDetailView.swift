@@ -261,7 +261,7 @@ struct SeasonDetailView: View {
             DetailSectionHeader(
                 title: String(localized: "Les épisodes", bundle: .app),
                 // La consigne n'a de sens que si l'on peut encore choisir.
-                trailing: isDone ? nil : String(localized: "Touche celui à lancer", bundle: .app)
+                trailing: isDone ? nil : String(localized: "Touche l'épisode où tu en es", bundle: .app)
             )
 
             ForEach(episodes) { episode in
@@ -412,9 +412,13 @@ struct SeasonDetailView: View {
                 HStack(spacing: Metrics.gutter) {
                     if isReleased {
                         DetailFloorButton(
-                            title: isSeen && isQueued
-                                ? String(localized: "Revue", bundle: .app)
-                                : String(localized: "Vue", bundle: .app),
+                            // Les mots du film : une action se dit « Je l'ai vue »,
+                            // et « Vue » n'est plus que l'état acquis.
+                            title: isDone
+                                ? String(localized: "Vue", bundle: .app)
+                                : isSeen
+                                ? String(localized: "Je l'ai revue", bundle: .app)
+                                : String(localized: "Je l'ai vue", bundle: .app),
                             style: isDone ? .inked : (isQueued ? .paper : .line),
                             mark: isDone ? .acquired : .none,
                             isWaiting: pending == .seen || (isDone && pending == LibraryStore.MediaStatus.none)
@@ -432,7 +436,7 @@ struct SeasonDetailView: View {
                         DetailFloorButton(
                             title: isSeen
                                 ? String(localized: "Revoir", bundle: .app)
-                                : String(localized: "À voir", bundle: .app),
+                                : String(localized: "Je veux la voir", bundle: .app),
                             style: isReleased ? .line : .paper,
                             isWaiting: pending == .toWatch
                         ) {
@@ -456,6 +460,9 @@ struct SeasonDetailView: View {
             }
         }
         .wideColumn(Wide.actions + 2 * Metrics.margin)
+        // Aux tailles d'accessibilité, la barre prenait la moitié de l'écran et
+        // cachait la fiche : son texte s'arrête un cran avant.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         // Le voile laisse passer le toucher, le plancher non : un doigt à côté
         // d'un bouton n'ouvre pas ce qui défile derrière.
         .contentShape(Rectangle())

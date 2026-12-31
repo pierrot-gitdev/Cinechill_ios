@@ -67,7 +67,9 @@ struct LibraryToolbar<Model: LibraryBrowsing>: View {
                     sheet = .filters
                 }
                 ForEach(model.activeOptions) { option in
-                    LibraryChip(title: option.title, isOn: true, removes: true, action: option.toggle)
+                    LibraryChip(
+                        title: option.title, count: option.count, isOn: true, removes: true, action: option.toggle
+                    )
                 }
                 ForEach(model.quickOptions) { option in
                     LibraryChip(title: option.title, count: option.count, isOn: option.isOn, action: option.toggle)

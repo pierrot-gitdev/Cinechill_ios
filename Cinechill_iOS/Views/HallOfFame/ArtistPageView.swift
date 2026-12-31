@@ -409,7 +409,7 @@ private struct ArtistCreditRow: View {
     }
 }
 
-/// « À voir » et « Vu », pour ranger un film depuis une liste sans l'ouvrir.
+/// « Vu » et « À voir », dans l'ordre des fiches, pour ranger un film depuis une liste sans l'ouvrir.
 /// Un film vu n'affiche que « Vu », un film à venir que « À voir ».
 ///
 /// Un « Vu » posé ici se retire en le retouchant, tant qu'on reste sur l'écran.
@@ -432,16 +432,6 @@ struct FilmStatusChips: View {
         let isWaiting = pending != nil
 
         return HStack(spacing: 6) {
-            if status != .seen {
-                WaitingChip(
-                    title: String(localized: "À voir", bundle: .app),
-                    isOn: status == .toWatch,
-                    isWaiting: pending == .toWatch
-                ) {
-                    libraryStore.addToWatchlist(item)
-                }
-                .disabled(isWaiting)
-            }
             if canBeSeen || status == .seen {
                 WaitingChip(
                     title: String(localized: "Vu", bundle: .app),
@@ -459,6 +449,20 @@ struct FilmStatusChips: View {
                     }
                 }
                 .disabled(isWaiting)
+            }
+            // Marqué ici, « À voir » garde sa place vide : « Vu » glisserait sous
+            // le doigt qui vient de le toucher et voudrait le défaire.
+            if status != .seen || wasMarkedHere {
+                WaitingChip(
+                    title: String(localized: "À voir", bundle: .app),
+                    isOn: status == .toWatch,
+                    isWaiting: pending == .toWatch
+                ) {
+                    libraryStore.addToWatchlist(item)
+                }
+                .disabled(isWaiting || status == .seen)
+                .opacity(status == .seen ? 0 : 1)
+                .accessibilityHidden(status == .seen)
             }
         }
         .fixedSize()

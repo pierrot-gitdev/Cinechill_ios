@@ -286,12 +286,12 @@ extension CineMatchDuration {
     /// une heure et plus.
     func scenarioLabel(series: Bool) -> String {
         switch (self, series) {
-        case (.short, false): String(localized: "< 1h30", bundle: .app)
-        case (.medium, false): String(localized: "1h30 – 2h", bundle: .app)
-        case (.long, false): String(localized: "2h +", bundle: .app)
+        case (.short, false): String(localized: "< 1 h 30", bundle: .app)
+        case (.medium, false): String(localized: "1 h 30 – 2 h", bundle: .app)
+        case (.long, false): String(localized: "2 h +", bundle: .app)
         case (.short, true): String(localized: "< 30 min", bundle: .app)
-        case (.medium, true): String(localized: "30 min – 1h", bundle: .app)
-        case (.long, true): String(localized: "1h +", bundle: .app)
+        case (.medium, true): String(localized: "30 min – 1 h", bundle: .app)
+        case (.long, true): String(localized: "1 h +", bundle: .app)
         case (.any, _): String(localized: "Peu importe", bundle: .app)
         }
     }

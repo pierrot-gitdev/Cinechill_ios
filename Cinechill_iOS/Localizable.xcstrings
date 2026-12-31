@@ -4,6 +4,22 @@
     "" : {
 
     },
+    "< 1 h 30" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under 1h 30"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "< 1 h 30"
+          }
+        }
+      }
+    },
     " [Mot de passe oublié ?](cinechill-auth://reset)" : {
       "localizations" : {
         "en" : {
@@ -240,38 +256,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ : encore 1 film avant son entrée dans ton hall of fame"
-          }
-        }
-      }
-    },
-    "%@ %@ de ta galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The %1$@ %2$@ in your gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ %@ de ta galerie."
-          }
-        }
-      }
-    },
-    "%@ %@ des années %lld dans ta galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The %1$@ %2$@ from the %3$llds in your gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ %@ des années %lld dans ta galerie."
           }
         }
       }
@@ -544,22 +528,6 @@
         }
       }
     },
-    "%@ film de ce genre et de cette décennie dans ta galerie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The %@ movie of this genre and decade in your gallery."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ film de ce genre et de cette décennie dans ta galerie."
-          }
-        }
-      }
-    },
     "%@ films" : {
       "localizations" : {
         "en" : {
@@ -572,22 +540,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ films"
-          }
-        }
-      }
-    },
-    "%@ films vus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ movies watched"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ films vus"
           }
         }
       }
@@ -952,6 +904,70 @@
         }
       }
     },
+    "1 h +" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over 1h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h +"
+          }
+        }
+      }
+    },
+    "1 h 30 – 2 h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1h 30 – 2h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 h 30 – 2 h"
+          }
+        }
+      }
+    },
+    "2 h +" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over 2h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 h +"
+          }
+        }
+      }
+    },
+    "30 min – 1 h" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 min – 1h"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 min – 1 h"
+          }
+        }
+      }
+    },
     "Ajoute d'abord des films que tu as vus. Tu pourras ensuite dire ce que tu en as pensé." : {
       "localizations" : {
         "en" : {
@@ -980,6 +996,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoute d'abord des séries que tu as vues. Tu pourras ensuite dire celles que tu as adorées."
+          }
+        }
+      }
+    },
+    "Ajouter à ma watchlist" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to my watchlist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à ma watchlist"
           }
         }
       }
@@ -1192,6 +1224,38 @@
         }
       }
     },
+    "Chercher un artiste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for an artist"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher un artiste"
+          }
+        }
+      }
+    },
+    "Chercher une série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for a series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher une série"
+          }
+        }
+      }
+    },
     "Commencer une nouvelle galerie" : {
       "localizations" : {
         "en" : {
@@ -1268,6 +1332,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Essaie une autre durée ou d'autres plateformes."
+          }
+        }
+      }
+    },
+    "Je l'ai revue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I rewatched it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je l'ai revue"
+          }
+        }
+      }
+    },
+    "Je l'ai vue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I've seen it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je l'ai vue"
+          }
+        }
+      }
+    },
+    "Je veux la voir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I want to see it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je veux la voir"
           }
         }
       }
@@ -2216,22 +2328,6 @@
         }
       }
     },
-    "< 1h30" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Under 1h 30m"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "< 1h30"
-          }
-        }
-      }
-    },
     "< 30 min" : {
       "localizations" : {
         "en" : {
@@ -2333,7 +2429,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1h30"
+            "value" : "1h 30"
           }
         },
         "fr" : {
@@ -2424,38 +2520,6 @@
         }
       }
     },
-    "1h +" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over 1h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1h +"
-          }
-        }
-      }
-    },
-    "1h30 – 2h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1h 30m – 2h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1h30 – 2h"
-          }
-        }
-      }
-    },
     "2 h" : {
       "localizations" : {
         "en" : {
@@ -2477,29 +2541,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2 h 30"
+            "value" : "2h 30"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "2 h 30"
-          }
-        }
-      }
-    },
-    "2h +" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Over 2h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2h +"
           }
         }
       }
@@ -2628,22 +2676,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "25 films sortis avant 1970."
-          }
-        }
-      }
-    },
-    "30 min – 1h" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 min – 1h"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 min – 1h"
           }
         }
       }
@@ -3021,7 +3053,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We'll tell you what's left before CinéMatch, and when a film is about to leave your watchlist."
+            "value" : "We'll tell you what's left before CinéMatch, and when a movie is about to leave your watchlist."
           }
         },
         "fr" : {
@@ -3037,7 +3069,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We'll let you know when a friend recommends a film and when someone follows you."
+            "value" : "We'll let you know when a friend recommends a movie and when someone follows you."
           }
         },
         "fr" : {
@@ -3288,22 +3320,6 @@
         }
       }
     },
-    "Revue" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rewatched"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revue"
-          }
-        }
-      }
-    },
     "Rien vu pour l'instant" : {
       "localizations" : {
         "en" : {
@@ -3325,7 +3341,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Know when someone recommends a film"
+            "value" : "Know when someone recommends a movie"
           }
         },
         "fr" : {
@@ -3464,6 +3480,22 @@
         }
       }
     },
+    "Touche l'épisode où tu en es" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the episode you're on"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche l'épisode où tu en es"
+          }
+        }
+      }
+    },
     "Touche pour le retirer" : {
       "localizations" : {
         "en" : {
@@ -3592,6 +3624,22 @@
         }
       }
     },
+    "Tu le retrouves dans « Vus sur TikTok », avec le lien de la vidéo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll find it under “Seen on TikTok”, with the video's link."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu le retrouves dans « Vus sur TikTok », avec le lien de la vidéo."
+          }
+        }
+      }
+    },
     "Un compte sauvegardé avec Apple ne s'ouvre que sur iPhone et iPad." : {
       "localizations" : {
         "en" : {
@@ -3613,7 +3661,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A film about to leave your watchlist, or one opening in theaters with an artist from your hall of fame."
+            "value" : "A movie about to leave your watchlist, or one opening in theaters with an artist from your hall of fame."
           }
         },
         "fr" : {
@@ -3924,22 +3972,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À toi de jouer"
-          }
-        }
-      }
-    },
-    "à trouver" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "to go"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "à trouver"
           }
         }
       }
@@ -4313,22 +4345,6 @@
         }
       }
     },
-    "Ajouté à À voir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Added to Watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouté à À voir"
-          }
-        }
-      }
-    },
     "Ajouté à ta galerie" : {
       "localizations" : {
         "en" : {
@@ -4430,7 +4446,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adds the film to your watchlist. It stays in your gallery."
+            "value" : "Adds the movie to your watchlist. It stays in your gallery."
           }
         },
         "fr" : {
@@ -4537,22 +4553,6 @@
         }
       }
     },
-    "Ajouter à À voir" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Watchlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter à À voir"
-          }
-        }
-      }
-    },
     "Ajouter depuis TikTok" : {
       "localizations" : {
         "en" : {
@@ -4606,7 +4606,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Include films to rent"
+            "value" : "Include movies to rent"
           }
         },
         "fr" : {
@@ -6863,7 +6863,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find the film"
+            "value" : "Find the movie"
           }
         },
         "fr" : {
@@ -6895,7 +6895,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search for a film"
+            "value" : "Search for a movie"
           }
         },
         "fr" : {
@@ -7135,7 +7135,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose the film"
+            "value" : "Choose the movie"
           }
         },
         "fr" : {
@@ -8456,7 +8456,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 h 30 to 2 h"
+            "value" : "1h 30 to 2h"
           }
         },
         "fr" : {
@@ -8472,7 +8472,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2 h to 2 h 30"
+            "value" : "2h to 2h 30"
           }
         },
         "fr" : {
@@ -9669,7 +9669,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld more films to add"
+            "value" : "%lld more movies to add"
           }
         },
         "fr" : {
@@ -9781,7 +9781,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 more film to add"
+            "value" : "1 more movie to add"
           }
         },
         "fr" : {
@@ -10636,22 +10636,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "film vu"
-          }
-        }
-      }
-    },
-    "Film, série, acteur, réalisateur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movie, series, actor, director"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Film, série, acteur, réalisateur"
           }
         }
       }
@@ -12678,7 +12662,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The film will no longer count as seen."
+            "value" : "The movie will no longer count as seen."
           }
         },
         "fr" : {
@@ -12726,7 +12710,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The film stays in your gallery"
+            "value" : "The movie stays in your gallery"
           }
         },
         "fr" : {
@@ -12774,7 +12758,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puts it in place of the suggested film."
+            "value" : "Puts it in place of the suggested movie."
           }
         },
         "fr" : {
@@ -13030,7 +13014,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Available films change from one country to another, even on Netflix. Pick the one you watch from."
+            "value" : "Available movies change from one country to another, even on Netflix. Pick the one you watch from."
           }
         },
         "fr" : {
@@ -13622,7 +13606,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Under 1 h 30"
+            "value" : "Under 1h 30"
           }
         },
         "fr" : {
@@ -14326,7 +14310,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Looking for the film"
+            "value" : "Looking for the movie"
           }
         },
         "fr" : {
@@ -15014,7 +14998,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We couldn't find a film in the video. Type its title."
+            "value" : "We couldn't find a movie in the video. Type its title."
           }
         },
         "fr" : {
@@ -15391,7 +15375,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We'll find the film it talks about"
+            "value" : "We'll find the movie it talks about"
           }
         },
         "fr" : {
@@ -16351,7 +16335,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Over 2 h 30"
+            "value" : "Over 2h 30"
           }
         },
         "fr" : {
@@ -16527,7 +16511,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One step left: tap the films you loved."
+            "value" : "One step left: tap the movies you loved."
           }
         },
         "fr" : {
@@ -16543,7 +16527,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One step left: tap the films that let you down. If none did, that counts too."
+            "value" : "One step left: tap the movies that let you down. If none did, that counts too."
           }
         },
         "fr" : {
@@ -17023,7 +17007,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To search for another film."
+            "value" : "To search for another movie."
           }
         },
         "fr" : {
@@ -19966,7 +19950,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If it's a TikTok video, we'll find the film."
+            "value" : "If it's a TikTok video, we'll find the movie."
           }
         },
         "fr" : {
@@ -21306,22 +21290,6 @@
         }
       }
     },
-    "Touche celui à lancer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the one to play"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touche celui à lancer"
-          }
-        }
-      }
-    },
     "Touche ceux que tu as adorés. On s'en sert d'abord pour te proposer des films." : {
       "localizations" : {
         "en" : {
@@ -21942,22 +21910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as déjà vu %lld de ses saisons."
-          }
-        }
-      }
-    },
-    "Tu as déjà vu %lld films de ce genre sortis dans les années %lld." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You've already seen %1$lld movies of this genre from the %2$llds."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu as déjà vu %lld films de ce genre sortis dans les années %lld."
           }
         }
       }
@@ -22599,22 +22551,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu le regardes où ?"
-          }
-        }
-      }
-    },
-    "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll find it under “Seen on social media”, with the video's link."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu le retrouves dans « Vus sur les réseaux », avec le lien de la vidéo."
           }
         }
       }

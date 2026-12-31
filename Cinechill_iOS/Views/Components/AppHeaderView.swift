@@ -385,7 +385,10 @@ struct PlanHeader<Trailing: View>: View {
                     .frame(width: 22, height: 22)
                     // La cible déborde largement le tracé : 22 pt ne se touchent pas.
                     .frame(width: 34, height: 34, alignment: .leading)
+                    // 44 pt au toucher, sans déplacer le titre.
+                    .padding(5)
                     .contentShape(Rectangle())
+                    .padding(-5)
             }
             .buttonStyle(PressableScaleStyle(scale: 0.9))
             .accessibilityLabel(leading == .back ? String(localized: "Retour", bundle: .app) : String(localized: "Fermer", bundle: .app))

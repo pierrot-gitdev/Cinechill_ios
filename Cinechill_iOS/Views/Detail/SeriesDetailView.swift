@@ -440,14 +440,14 @@ struct SeriesDetailView: View {
                         }
                     } else if season.isReleased {
                         DetailFloorButton(
-                            title: String(localized: "Vue", bundle: .app),
+                            title: String(localized: "Je l'ai vue", bundle: .app),
                             isWaiting: libraryStore.pendingStatus(for: seasonItem) == .seen
                         ) {
                             Haptics.impact(.medium)
                             libraryStore.addToGallery(seasonItem)
                         }
                         DetailFloorButton(
-                            title: String(localized: "À voir", bundle: .app),
+                            title: String(localized: "Je veux la voir", bundle: .app),
                             isWaiting: libraryStore.pendingStatus(for: seasonItem) == .toWatch
                         ) {
                             Haptics.impact(.medium)
@@ -458,7 +458,7 @@ struct SeriesDetailView: View {
                         // file, c'est dire qu'on la regardera : elle y attendra,
                         // avec sa date, sans prétendre être disponible.
                         DetailFloorButton(
-                            title: String(localized: "À voir", bundle: .app),
+                            title: String(localized: "Je veux la voir", bundle: .app),
                             style: .paper,
                             isWaiting: waitingStatus
                         ) {
@@ -473,6 +473,9 @@ struct SeriesDetailView: View {
                 .disabled(waitingStatus || waitingEpisode)
             }
             .wideColumn(Wide.actions + 2 * Metrics.margin)
+            // Aux tailles d'accessibilité, la barre prenait la moitié de l'écran et
+            // cachait la fiche : son texte s'arrête un cran avant.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             // Le voile laisse passer le toucher, le plancher non : un doigt à côté
             // d'un bouton n'ouvre pas ce qui défile derrière.
             .contentShape(Rectangle())

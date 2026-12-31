@@ -89,6 +89,10 @@ struct FilmDetailView: View {
         )
     }
 
+    /// « Tu l'as regardé ? » est à l'écran : « Je l'ai vu » se tait en bas, il
+    /// répondrait à la même question sans l'avis.
+    private var isAskingVerdict: Bool { asksVerdict && showsVerdict }
+
     /// Avant sa sortie, un film ne peut qu'être mis de côté.
     private var isReleased: Bool { TVDate.isOut(displayItem.releaseDate) }
 
@@ -163,7 +167,7 @@ struct FilmDetailView: View {
                 hero
 
                 VStack(alignment: .leading, spacing: 0) {
-                    if asksVerdict, showsVerdict {
+                    if isAskingVerdict {
                         FilmVerdictPrompt(item: displayItem) {
                             withAnimation(Metrics.unfold) { showsVerdict = false }
                             Task { await askDarker() }
@@ -546,6 +550,9 @@ struct FilmDetailView: View {
             .padding(.top, 12)
             .padding(.bottom, 10)
             .wideColumn(Wide.actions + 2 * Metrics.margin)
+            // Aux tailles d'accessibilité, la barre prenait la moitié de l'écran et
+            // cachait la fiche : son texte s'arrête un cran avant.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         // Le voile laisse passer le toucher, le plancher non : un doigt à côté
         // d'un bouton n'ouvre pas ce qui défile derrière.
@@ -764,7 +771,7 @@ struct FilmDetailView: View {
         switch currentStatus {
         case .none:
             HStack(spacing: Metrics.gutter) {
-                if isReleased {
+                if isReleased, !isAskingVerdict {
                     DetailFloorButton(
                         title: String(localized: "Je l'ai vu", bundle: .app),
                         style: .line,
@@ -783,7 +790,7 @@ struct FilmDetailView: View {
             .disabled(isPending)
 
         case .toWatch:
-            if isReleased {
+            if isReleased, !isAskingVerdict {
                 DetailFloorButton(
                     title: String(localized: "Je l'ai vu", bundle: .app),
                     style: .paper,
@@ -863,6 +870,7 @@ struct FilmDetailView: View {
                 .overlay { if isWaiting { CinechillSpinner(size: 14) } }
                 .padding(.horizontal, 16)
                 .frame(minHeight: Metrics.control)
+                .background(Ink.ground, in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                         .strokeBorder(Ink.ruleSet, lineWidth: 1)
@@ -936,6 +944,7 @@ struct FilmDetailView: View {
                 )
             }
         }
+        .background(Ink.ground, in: RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Metrics.radius, style: .continuous)
                 .strokeBorder(Ink.ruleSet, lineWidth: 1)
