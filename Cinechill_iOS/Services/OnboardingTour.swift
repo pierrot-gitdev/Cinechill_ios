@@ -99,6 +99,14 @@ final class OnboardingTour {
         show(.platforms)
     }
 
+    /// Le compte vient d'être créé par « C'est parti » : rien à relire, le
+    /// parcours s'ouvre avant que l'accueil ne se montre.
+    func startBrandNew() {
+        guard step == nil, let uid = Auth.auth().currentUser?.uid, loadLocal(uid: uid) == nil else { return }
+        self.uid = uid
+        show(.platforms)
+    }
+
     private func show(_ step: Step) {
         movedForward = true
         self.step = step

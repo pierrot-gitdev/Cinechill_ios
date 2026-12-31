@@ -36,7 +36,11 @@ struct ClaimHandleSheet: View {
     @State private var isTaken = false
     @FocusState private var focus: Field?
 
-    private var isValid: Bool { PlanHandle.isValid(handle) && !isTaken }
+    /// Le pseudo d'origine n'est pas un changement : le bouton l'acceptait,
+    /// vibrait comme une réussite, et rien n'avait bougé.
+    private var isValid: Bool {
+        PlanHandle.isValid(handle) && !isTaken && handle != socialStore.myProfile?.handle
+    }
     private var isFirstClaim: Bool { socialStore.myProfile == nil }
 
     /// La saisie passe par une liaison intermédiaire : la normalisation se fait

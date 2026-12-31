@@ -361,8 +361,8 @@ struct ShareView: View {
 
     private var signedOut: some View {
         message(
-            title: String(localized: "Connecte-toi d'abord", bundle: .app),
-            detail: String(localized: "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau.", bundle: .app),
+            title: String(localized: "Ouvre d'abord Cinechill", bundle: .app),
+            detail: String(localized: "Ouvre l'app une fois, puis partage la vidéo à nouveau.", bundle: .app),
             retries: false
         )
     }

@@ -37,9 +37,9 @@ enum SocialError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notAuthenticated:
-            // Pas d'écriture inclusive au point médian : la tournure à
-            // l'impératif évite d'accorder.
-            return String(localized: "Connecte-toi pour continuer.", bundle: .app)
+            // Le compte se crée tout seul : sans session, il n'y a rien à
+            // connecter, seulement à attendre.
+            return String(localized: "On n'a pas pu ouvrir ta galerie. Réessaie dans un instant.", bundle: .app)
         case .missingBaseURL:
             return String(localized: "Configuration serveur manquante.", bundle: .app)
         case .handleTaken:

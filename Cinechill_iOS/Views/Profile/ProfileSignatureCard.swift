@@ -24,6 +24,17 @@ struct ProfileSignatureCard: View {
     private var galleryCount: Int { libraryStore.galleryFilms.count }
     private var distinction: Distinction { .distinction(for: galleryCount) }
 
+    private var handle: String? { socialStore.myProfile?.handleDisplay }
+
+    /// Sans compte, on n'a souvent ni nom ni adresse : le pseudo prend la
+    /// place du titre, et à défaut l'écran dit de qui est ce profil.
+    private var title: String {
+        if let name = profileStore.chosenName { return name }
+        if let handle { return handle }
+        guard profileStore.displayName.isEmpty else { return profileStore.displayName }
+        return String(localized: "Ton profil", bundle: .app)
+    }
+
     private var displayedBadge: Badge? {
         if let id = libraryStore.displayedBadgeID, let badge = BadgeCatalog.badge(id: id) {
             return badge
@@ -42,7 +53,7 @@ struct ProfileSignatureCard: View {
             )
 
             // Deux lignes : un nom composé à rallonge se coupait au milieu.
-            Text(profileStore.displayName)
+            Text(title)
                 .planTitle(22)
                 .foregroundStyle(Ink.ink)
                 .lineLimit(2)
@@ -52,7 +63,7 @@ struct ProfileSignatureCard: View {
             // La seule preuve visible, sur tout l'écran, qu'un pseudo a été
             // choisi : sans elle, « Choisir un pseudo » réussit sans que rien ne
             // change à l'écran hormis deux compteurs à 0.
-            if let handle = socialStore.myProfile?.handleDisplay {
+            if let handle, handle != title {
                 Text(handle)
                     .planFont(12.5)
                     .foregroundStyle(Ink.ink2)
@@ -79,7 +90,7 @@ struct ProfileSignatureCard: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            String(localized: "\(profileStore.displayName), \(distinction.label), \(galleryCount) films", bundle: .app)
+            String(localized: "\(title), \(distinction.label), \(galleryCount) films", bundle: .app)
         )
     }
 }

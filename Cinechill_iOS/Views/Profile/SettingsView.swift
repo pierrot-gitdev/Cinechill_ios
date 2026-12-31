@@ -613,7 +613,9 @@ struct SettingsView: View {
             try await libraryStore.deleteAccount()
             dismiss()
         } catch {
-            actionMessage = String(localized: "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie.", bundle: .app)
+            actionMessage = authService.isAnonymous
+                ? String(localized: "On n'a pas pu supprimer tes données. Vérifie ta connexion et réessaie.", bundle: .app)
+                : String(localized: "On n'a pas pu supprimer ton compte. Vérifie ta connexion et réessaie.", bundle: .app)
         }
     }
 

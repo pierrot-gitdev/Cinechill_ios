@@ -28,14 +28,24 @@ nonisolated enum NotificationPreference: String, CaseIterable, Sendable {
 
     private static var uid: String { Auth.auth().currentUser?.uid ?? "anonymous" }
 
+    private func key(_ uid: String) -> String { "\(rawValue).\(uid)" }
+
+    /// Deux galeries réunies : le compte change, le téléphone garde ses choix.
+    static func carry(from old: String, to new: String) {
+        for preference in allCases {
+            guard let choice = UserDefaults.standard.object(forKey: preference.key(old)) else { continue }
+            UserDefaults.standard.set(choice, forKey: preference.key(new))
+        }
+    }
+
     var isOn: Bool {
-        let key = "\(rawValue).\(Self.uid)"
+        let key = key(Self.uid)
         guard UserDefaults.standard.object(forKey: key) != nil else { return defaultValue }
         return UserDefaults.standard.bool(forKey: key)
     }
 
     func set(_ value: Bool) {
-        UserDefaults.standard.set(value, forKey: "\(rawValue).\(Self.uid)")
+        UserDefaults.standard.set(value, forKey: key(Self.uid))
     }
 }
 

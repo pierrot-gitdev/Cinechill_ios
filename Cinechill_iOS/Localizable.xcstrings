@@ -952,6 +952,54 @@
         }
       }
     },
+    "Aucun compte Cinechill avec ce compte Apple. Essaie avec Google ou ton email." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Cinechill account with this Apple account. Try Google or your email."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun compte Cinechill avec ce compte Apple. Essaie avec Google ou ton email."
+          }
+        }
+      }
+    },
+    "Aucun compte Cinechill avec ce compte Google. Essaie avec Apple ou ton email." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Cinechill account with this Google account. Try Apple or your email."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun compte Cinechill avec ce compte Google. Essaie avec Apple ou ton email."
+          }
+        }
+      }
+    },
+    "Aucun compte Cinechill avec ce compte Google. Essaie avec ton email." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Cinechill account with this Google account. Try your email."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun compte Cinechill avec ce compte Google. Essaie avec ton email."
+          }
+        }
+      }
+    },
     "Aucun film dans ta galerie" : {
       "localizations" : {
         "en" : {
@@ -2728,6 +2776,38 @@
         }
       }
     },
+    "On n'a pas pu ouvrir ta galerie. Réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't open your gallery. Try again in a moment."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu ouvrir ta galerie. Réessaie dans un instant."
+          }
+        }
+      }
+    },
+    "On n'a pas pu supprimer tes données. Vérifie ta connexion et réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't delete your data. Check your connection and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a pas pu supprimer tes données. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
     "On n'a pas trouvé d'autre film pour compléter." : {
       "localizations" : {
         "en" : {
@@ -2836,6 +2916,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oui, je l'arrête"
+          }
+        }
+      }
+    },
+    "Ouvre d'abord Cinechill" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Cinechill first"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre d'abord Cinechill"
+          }
+        }
+      }
+    },
+    "Ouvre l'app une fois, puis partage la vidéo à nouveau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the app once, then share the video again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l'app une fois, puis partage la vidéo à nouveau."
+          }
+        }
+      }
+    },
+    "Pour retrouver tes films sur Android, choisis Google." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To find your movies on Android, choose Google."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour retrouver tes films sur Android, choisis Google."
           }
         }
       }
@@ -3032,6 +3160,22 @@
         }
       }
     },
+    "Ton profil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your profile"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton profil"
+          }
+        }
+      }
+    },
     "Touche celles que tu as adorées. On s'en sert d'abord pour te proposer des séries." : {
       "localizations" : {
         "en" : {
@@ -3092,6 +3236,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu as déjà une galerie sur Cinechill. On n'a pas pu la charger. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
+    "Un compte sauvegardé avec Apple ne s'ouvre que sur iPhone et iPad." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An account saved with Apple only opens on iPhone and iPad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un compte sauvegardé avec Apple ne s'ouvre que sur iPhone et iPad."
           }
         }
       }
@@ -7399,38 +7559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecte-toi avec Google. Tu retrouveras ta galerie et ta watchlist sur un autre appareil."
-          }
-        }
-      }
-    },
-    "Connecte-toi d'abord" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in first"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecte-toi d'abord"
-          }
-        }
-      }
-    },
-    "Connecte-toi pour continuer." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in to continue."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecte-toi pour continuer."
           }
         }
       }
@@ -14982,22 +15110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublié ?"
-          }
-        }
-      }
-    },
-    "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Cinechill and sign in, then share the video again."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre Cinechill et connecte-toi, puis partage la vidéo à nouveau."
           }
         }
       }
@@ -22999,22 +23111,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "URL backend invalide."
-          }
-        }
-      }
-    },
-    "Utilisateur" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisateur"
           }
         }
       }

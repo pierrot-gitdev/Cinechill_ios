@@ -126,6 +126,16 @@ final class AuthService: ObservableObject {
     /// téléphone jusqu'à ce qu'elle soit réglée (`completeMerge`).
     private var holdsUser = false
 
+    /// Le compte vient d'être créé par « C'est parti » : l'onboarding s'ouvre
+    /// tout de suite, sans attendre une galerie qu'on sait vide.
+    private var isBrandNew = false
+
+    /// Vrai une seule fois, pour le compte qui vient d'être créé.
+    func takeBrandNew() -> Bool {
+        defer { isBrandNew = false }
+        return isBrandNew
+    }
+
     /// L'identifiant du compte connecté. Ce qui dépend du compte se règle
     /// dessus, et non sur `isAuthenticated` : passer d'un compte à un autre
     /// sur le même téléphone laisse `isAuthenticated` à vrai de bout en bout.
@@ -286,10 +296,13 @@ final class AuthService: ObservableObject {
     /// n'importe quel compte ; la personne n'a rien à saisir.
     func startAnonymously() async throws {
 #if canImport(FirebaseAuth)
+        // Avant l'appel : l'écouteur ouvre les onglets dès que la session existe.
+        isBrandNew = true
         do {
             _ = try await Auth.auth().signInAnonymously()
             errorMessage = nil
         } catch {
+            isBrandNew = false
             throw fail(Self.translate(error, during: .signIn))
         }
 #else
@@ -436,6 +449,9 @@ final class AuthService: ObservableObject {
 #if canImport(FirebaseAuth)
     private func enter(_ merge: AccountMerge) async throws {
         try await Auth.auth().updateCurrentUser(merge.existing)
+        // Les réglages de notification sont rangés par compte sur le
+        // téléphone : sans ça, ceux qu'on avait coupés se rallumaient.
+        NotificationPreference.carry(from: merge.phone.uid, to: merge.existing.uid)
         AccountMerge.close()
         SessionRestore.forget(uid: merge.phone.uid)
         errorMessage = nil
@@ -557,9 +573,13 @@ final class AuthService: ObservableObject {
 #if canImport(FirebaseAuth)
         do {
             let apple = try await AppleSignInCoordinator().run()
-            let result = try await Auth.auth().signIn(with: Self.credential(for: apple))
+            let user = try await openKnownAccount(
+                with: Self.credential(for: apple),
+                appleCode: apple.authorizationCode,
+                orElse: String(localized: "Aucun compte Cinechill avec ce compte Apple. Essaie avec Google ou ton email.", bundle: .app)
+            )
             errorMessage = nil
-            await adoptAppleName(apple, for: result.user)
+            await adoptAppleName(apple, for: user)
         } catch let error as ASAuthorizationError {
             // Un refus de la feuille n'est pas une panne : on ne laisse pas un
             // bandeau d'erreur derrière un geste volontaire.
@@ -583,6 +603,32 @@ final class AuthService: ObservableObject {
     }
 
 #if canImport(FirebaseAuth)
+    /// « J'ai déjà un compte » n'en crée jamais un. Apple ou Google ouvrent un
+    /// compte neuf à qui n'en avait pas : la personne inscrite avec l'autre
+    /// arrivait dans une app vide, sans savoir pourquoi. Ce compte-là est
+    /// effacé aussitôt, et on lui dit d'essayer autrement.
+    private func openKnownAccount(
+        with credential: AuthCredential,
+        appleCode: String? = nil,
+        orElse message: String
+    ) async throws -> FirebaseAuth.User {
+        // Les onglets n'ont pas à s'ouvrir sur un compte qu'on va effacer.
+        holdsUser = true
+        defer { publishUser() }
+        let result = try await Auth.auth().signIn(with: credential)
+        guard result.additionalUserInfo?.isNewUser == true else { return result.user }
+        // Apple ne donne le nom qu'à la première autorisation : la retirer le
+        // laisse disponible pour plus tard.
+        if let appleCode { try? await Auth.auth().revokeToken(withAuthorizationCode: appleCode) }
+        do {
+            try await result.user.delete()
+        } catch {
+            // Effacé ou non, on n'y reste pas.
+            try? Auth.auth().signOut()
+        }
+        throw AuthFailure.form(message)
+    }
+
     private static func credential(for apple: AppleSignInCoordinator.Result) -> AuthCredential {
         OAuthProvider.appleCredential(
             withIDToken: apple.identityToken,
@@ -649,7 +695,10 @@ final class AuthService: ObservableObject {
 #if canImport(FirebaseAuth) && canImport(GoogleSignIn)
         do {
             guard let credential = try await googleCredential() else { return }
-            _ = try await Auth.auth().signIn(with: credential)
+            _ = try await openKnownAccount(
+                with: credential,
+                orElse: String(localized: "Aucun compte Cinechill avec ce compte Google. Essaie avec Apple ou ton email.", bundle: .app)
+            )
             errorMessage = nil
         } catch let failure as AuthFailure {
             throw fail(failure)

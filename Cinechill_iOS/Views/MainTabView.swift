@@ -128,6 +128,15 @@ struct MainTabView: View {
         .onChange(of: selectedTab) { _, tab in
             mountedTabs.insert(tab)
             tabBarFold.unfold()
+            // « Sauvegarder mes films », due pendant qu'on balayait.
+            if libraryStore.hasLoadedGalleryOnce { offerSaveIfDue(libraryStore.galleryFilms.count) }
+        }
+        // Le compte neuf entre dans l'onboarding avant la première image des
+        // onglets : l'accueil se montrait le temps d'une réponse du serveur.
+        .onAppear {
+            guard authService.takeBrandNew() else { return }
+            tour.startBrandNew()
+            tourChecked = true
         }
         // Le toucher d'une notification, rejoué dès que l'app peut l'accueillir.
         .onChange(of: notificationRouter.pending, initial: true) { _, _ in
@@ -224,8 +233,9 @@ struct MainTabView: View {
                 return
             }
             // Écartée parce qu'une autre fenêtre vient de partir : la demande
-            // reviendra au prochain moment qui la justifie.
-            if !popupQueue.request(.notificationPrompt) {
+            // reviendra au prochain moment qui la justifie. Rien ne se pose
+            // non plus sur la carte qu'on balaie.
+            if selectedTab == 2 || !popupQueue.request(.notificationPrompt) {
                 notificationPermission.pendingPrompt = nil
             }
         }
@@ -344,8 +354,11 @@ struct MainTabView: View {
     /// Demande son tour au guichet. Écartée parce qu'une autre fenêtre vient
     /// de partir, elle se représentera au film suivant : rien n'est marqué
     /// tant qu'elle ne s'est pas montrée.
+    ///
+    /// Jamais sur Découvrir : elle montait sur la carte au 50e film, devant la
+    /// fête de l'étape gagnée. Elle attend qu'on change d'onglet.
     private func offerSaveIfDue(_ count: Int) {
-        guard !tour.isRunning,
+        guard !tour.isRunning, selectedTab != 2,
               SaveFilmsPrompt.isDue(filmCount: count, isAnonymous: authService.isAnonymous)
         else { return }
         popupQueue.request(.saveFilms)

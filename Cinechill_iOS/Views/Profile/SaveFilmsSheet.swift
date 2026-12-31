@@ -103,6 +103,14 @@ struct SaveFilmsSheet: View {
             ) {
                 save(with: .google)
             }
+            // L'app Android n'a pas la connexion Apple.
+            Text("Pour retrouver tes films sur Android, choisis Google.", bundle: .app)
+                .planFont(12.5)
+                .foregroundStyle(Ink.ink2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
             quiet(String(localized: "Plus tard", bundle: .app)) { dismiss() }
         }
         .padding(.top, 24)

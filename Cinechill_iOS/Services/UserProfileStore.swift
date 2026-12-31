@@ -47,7 +47,7 @@ final class UserProfileStore: ObservableObject {
         chosenName = user.displayName.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
         displayName = chosenName
             ?? user.email?.components(separatedBy: "@").first.flatMap { $0.isEmpty ? nil : $0 }
-            ?? String(localized: "Utilisateur", bundle: .app)
+            ?? ""
         googlePhotoURL = user.photoURL
         customPhotoData = UserDefaults.standard.data(forKey: Self.photoKey(uid: user.uid))
         if customPhotoData == nil { Task { await loadPublishedPhoto(uid: user.uid) } }

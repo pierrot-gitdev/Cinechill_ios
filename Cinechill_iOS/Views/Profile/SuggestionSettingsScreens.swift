@@ -19,7 +19,7 @@ struct PlatformSettingsView: View {
     var body: some View {
         SettingsSubpage(
             title: String(localized: "Mes plateformes", bundle: .app),
-            note: String(localized: "On ne te proposera que des films disponibles sur tes plateformes.", bundle: .app)
+            note: String(localized: "On ne te proposera que des films disponibles sur tes plateformes. Si tu ne coches rien, on te propose tout.", bundle: .app)
         ) {
             WatchRegionRow()
 

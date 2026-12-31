@@ -29,7 +29,7 @@ enum SwipeFeedClientError: LocalizedError {
         case .invalidURL:
             return String(localized: "URL backend invalide.", bundle: .app)
         case .notAuthenticated:
-            return String(localized: "Connecte-toi pour continuer.", bundle: .app)
+            return String(localized: "On n'a pas pu ouvrir ta galerie. Réessaie dans un instant.", bundle: .app)
         case .offline:
             return String(localized: "Pas de connexion internet. Réessaie quand tu auras du réseau.", bundle: .app)
         case .transport:
