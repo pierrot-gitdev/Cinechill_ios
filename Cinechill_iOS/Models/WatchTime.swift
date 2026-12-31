@@ -54,40 +54,29 @@ nonisolated struct WatchTime: Hashable, Sendable {
     }
 }
 
-/// Une durée découpée comme elle se lit : « 18 jours 3 h », « 14 h 20 min ».
+/// Une durée en heures, comme elle se lit : « 246 h », « 4 h 20 min ».
 ///
-/// Deux unités au plus. Au-delà d'un jour, les minutes ne disent plus rien.
+/// Jamais de jours. Les minutes ne se disent que sous dix heures : au-delà,
+/// elles n'apprennent plus rien.
 nonisolated struct WatchDuration: Hashable, Sendable {
     struct Part: Hashable, Sendable {
         let value: Int
         let unit: String
         /// L'unité en toutes lettres, quand elle suit seule un grand chiffre.
         let word: String
+
+        /// « 1 246 » : passé mille heures, le nombre se lit par tranches.
+        var number: String { value.formatted(.number.locale(AppLanguage.current.locale)) }
     }
 
     let main: Part
     let rest: Part?
 
     init(minutes: Int) {
-        let days = minutes / 1440
-        let hours = minutes % 1440 / 60
+        let hours = minutes / 60
         let remainder = minutes % 60
 
-        if days > 0 {
-            let unit = days == 1
-                ? String(localized: "jour", bundle: .app)
-                : String(localized: "jours", bundle: .app)
-            main = Part(value: days, unit: unit, word: unit)
-            rest = hours > 0 ? Self.short(hours, "h") : nil
-        } else if minutes >= 60 {
-            main = Part(
-                value: hours, unit: "h",
-                word: hours == 1
-                    ? String(localized: "heure", bundle: .app)
-                    : String(localized: "heures", bundle: .app)
-            )
-            rest = remainder > 0 ? Self.short(remainder, "min") : nil
-        } else if minutes > 0 {
+        if minutes > 0, hours == 0 {
             main = Part(
                 value: minutes, unit: "min",
                 word: minutes == 1
@@ -96,31 +85,23 @@ nonisolated struct WatchDuration: Hashable, Sendable {
             )
             rest = nil
         } else {
-            main = Part(value: 0, unit: "h", word: String(localized: "heure", bundle: .app))
-            rest = nil
+            main = Part(
+                value: hours, unit: "h",
+                word: hours <= 1
+                    ? String(localized: "heure", bundle: .app)
+                    : String(localized: "heures", bundle: .app)
+            )
+            rest = hours < 10 && remainder > 0
+                ? Part(value: remainder, unit: "min", word: "min") : nil
         }
     }
 
-    private static func short(_ value: Int, _ unit: String) -> Part {
-        Part(value: value, unit: unit, word: unit)
-    }
-
-    /// « 18 j 3 h », pour une ligne seule.
+    /// « 246 h », pour une ligne seule et pour VoiceOver.
     var compact: String {
-        let first = isDays
-            ? "\(main.value) \(String(localized: "j", bundle: .app))"
-            : "\(main.value) \(main.unit)"
+        let first = "\(main.number) \(main.unit)"
         guard let rest else { return first }
-        return "\(first) \(rest.value) \(rest.unit)"
+        return "\(first) \(rest.number) \(rest.unit)"
     }
-
-    /// En toutes lettres, pour VoiceOver.
-    var spoken: String {
-        guard let rest else { return "\(main.value) \(main.unit)" }
-        return "\(main.value) \(main.unit) \(rest.value) \(rest.unit)"
-    }
-
-    private var isDays: Bool { main.unit != "h" && main.unit != "min" }
 
     /// Les heures d'une part (films ou séries), pour la légende.
     static func hours(minutes: Int) -> String {

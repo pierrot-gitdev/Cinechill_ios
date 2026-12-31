@@ -30,38 +30,37 @@ enum ShareMetrics {
     static let shift = Animation.easeOut(duration: 0.18)
 }
 
-/// La police système à une taille qui suit Dynamic Type, comme `planFont`.
+/// La police de l'app à une taille qui suit Dynamic Type, comme `planFont`.
 private struct ShareScaledFont: ViewModifier {
     @ScaledMetric private var size: CGFloat
-    private let weight: Font.Weight
-    private let kerningRatio: CGFloat?
+    /// `nil` : un titre, en Jost.
+    private let weight: Font.Weight?
 
-    init(size: CGFloat, weight: Font.Weight, kerningRatio: CGFloat?) {
+    init(size: CGFloat, weight: Font.Weight?) {
         _size = ScaledMetric(wrappedValue: size, relativeTo: size >= 20 ? .title2 : size >= 14 ? .body : .footnote)
         self.weight = weight
-        self.kerningRatio = kerningRatio
     }
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let kerningRatio {
-            content
-                .font(.system(size: size, weight: weight))
-                .kerning(size * kerningRatio)
-        } else {
+        if let weight {
             content.font(.system(size: size, weight: weight))
+        } else {
+            content
+                .font(TitleFont.title(size))
+                .kerning(size * TitleFont.kerningRatio)
         }
     }
 }
 
 extension View {
     func shareFont(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {
-        modifier(ShareScaledFont(size: size, weight: weight, kerningRatio: nil))
+        modifier(ShareScaledFont(size: size, weight: weight))
     }
 
-    /// L'échelle de titre de l'app : graisse fine, interlettrage resserré.
+    /// L'échelle de titre de l'app (`planTitle`).
     func shareTitle(_ size: CGFloat = 22) -> some View {
-        modifier(ShareScaledFont(size: size, weight: .light, kerningRatio: -0.028))
+        modifier(ShareScaledFont(size: size, weight: nil))
     }
 }
 

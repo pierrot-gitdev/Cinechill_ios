@@ -393,8 +393,7 @@ struct AuthView: View {
 
     private func title(_ value: String, gap: CGFloat, compact: Bool) -> some View {
         Text(value)
-            .planFont(compact ? 28 : 34, weight: .light)
-            .kerning(compact ? -0.78 : -0.95)     // −0,028 em
+            .planTitle(compact ? 28 : 34)
             .foregroundStyle(AuthInk.ink)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, gap)
@@ -418,8 +417,7 @@ struct AuthView: View {
                 .padding(.top, 9)
             VStack(alignment: .leading, spacing: 12) {
                 Text(headline)
-                    .planFont(22, weight: .light)
-                    .kerning(-0.48)
+                    .planTitle(22)
                     .foregroundStyle(AuthInk.ink)
                 Text(detail)
                     .planFont(14)

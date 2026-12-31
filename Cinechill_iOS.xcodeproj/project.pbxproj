@@ -76,9 +76,12 @@
 		5A1E50000000000000000005 /* Exceptions for "Cinechill_iOS" folder in "CinechillShare" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Fonts/Jost-Medium.ttf",
+				"Fonts/Jost-SemiBold.ttf",
 				"GoogleService-Info.plist",
 				Localizable.xcstrings,
 				Views/Components/CinechillMark.swift,
+				Views/Components/TitleFont.swift,
 			);
 			target = 5A1E50000000000000000001 /* CinechillShare */;
 		};
@@ -104,8 +107,11 @@
 		8F816990306F220600FDBFCA /* Exceptions for "Cinechill_iOS" folder in "CinechillWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Fonts/Jost-Medium.ttf",
+				"Fonts/Jost-SemiBold.ttf",
 				Models/CineMatch/CineMatchActivityAttributes.swift,
 				Views/Components/CinechillMark.swift,
+				Views/Components/TitleFont.swift,
 			);
 			target = 8F81696C306F220300FDBFCA /* CinechillWidgetsExtension */;
 		};

@@ -868,8 +868,7 @@ struct CineMatchQuestionTitle: View {
 
     var body: some View {
         Text(text)
-            .planFont(24, weight: .regular, design: .serif)
-            .kerning(0.1)
+            .planTitle(24)
             .lineSpacing(2)
             .foregroundStyle(Ink.ink)
             .fixedSize(horizontal: false, vertical: true)

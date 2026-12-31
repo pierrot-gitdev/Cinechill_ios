@@ -80,7 +80,7 @@ struct WatchStickerView: View {
                 caps(onScreen).padding(.top, 10)
                 mark.padding(.top, 10)
             }
-            .frame(width: 180)
+            .frame(width: 164)
             // Remonté : les branches se referment vers le bas.
             .offset(y: -14)
         }
@@ -138,7 +138,7 @@ struct WatchStickerView: View {
             HStack(spacing: 10) {
                 Rectangle().fill(ink.film).frame(width: 10, height: 10)
                 Text("\(duration.compact) devant l'écran", bundle: .app)
-                    .font(.system(size: 28, weight: .light))
+                    .font(TitleFont.title(28))
                     .monospacedDigit()
             }
             mark.padding(.leading, 20)
@@ -159,14 +159,14 @@ struct WatchStickerView: View {
     }
 
     private func bigValue(_ size: CGFloat) -> some View {
-        Text(verbatim: "\(duration.main.value)")
-            .font(.system(size: size, weight: .thin))
+        Text(verbatim: duration.main.number)
+            .font(TitleFont.figure(size))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }
 
-    /// « jours et 3 h », sous le grand chiffre.
+    /// « heures », ou « heures et 20 min », sous le grand chiffre.
     private func secondLine(_ size: CGFloat) -> some View {
         let text: String = if let rest = duration.rest {
             String(localized: "\(duration.main.word) et \("\(rest.value) \(rest.unit)")", bundle: .app)
@@ -174,7 +174,7 @@ struct WatchStickerView: View {
             duration.main.word
         }
         return Text(text)
-            .font(.system(size: size, weight: .light))
+            .font(TitleFont.figure(size))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
     }
@@ -192,8 +192,8 @@ struct WatchStickerView: View {
 
     private func part(_ part: WatchDuration.Part, size: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(verbatim: "\(part.value)")
-                .font(.system(size: size, weight: .thin))
+            Text(verbatim: part.number)
+                .font(TitleFont.figure(size))
                 .monospacedDigit()
             Text(verbatim: part.unit)
                 .font(.system(size: size * 0.36, weight: .regular))

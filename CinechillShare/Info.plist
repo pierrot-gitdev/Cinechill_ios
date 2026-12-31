@@ -21,5 +21,10 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).ShareViewController</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Jost-SemiBold.ttf</string>
+		<string>Jost-Medium.ttf</string>
+	</array>
 </dict>
 </plist>

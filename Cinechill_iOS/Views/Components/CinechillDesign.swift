@@ -303,6 +303,13 @@ struct PlanGround: View {
 
 // MARK: - Typographie
 
+/// La police d'un texte : celle du système, ou Jost pour ce qui s'affiche en grand.
+private enum PlanFace {
+    case system(Font.Weight)
+    case title
+    case figure
+}
+
 /// Une taille de texte qui suit le réglage « Taille du texte » de l'iPhone.
 ///
 /// Les tailles du dessin restent celles d'origine à la taille par défaut :
@@ -317,31 +324,29 @@ private struct PlanScaledFont: ViewModifier {
     @ScaledMetric private var scaled: CGFloat
     @Environment(\.horizontalSizeClass) private var widthClass
     private var size: CGFloat { widthClass.isWide ? scaled * Wide.type : scaled }
-    private let weight: Font.Weight
-    private let design: Font.Design
-    /// Interlettrage en fraction de la taille, pour qu'il grandisse avec elle.
-    private let kerningRatio: CGFloat?
+    private let face: PlanFace
 
-    init(size: CGFloat, weight: Font.Weight, design: Font.Design, kerningRatio: CGFloat?) {
+    init(size: CGFloat, face: PlanFace) {
         _scaled = ScaledMetric(wrappedValue: size, relativeTo: Self.style(for: size))
-        self.weight = weight
-        self.design = design
-        self.kerningRatio = kerningRatio
+        self.face = face
     }
 
     /// L'interlettrage n'est posé que s'il est demandé : un `kerning(0)` d'office
     /// écraserait celui qu'un appelant ajoute par-dessus.
     @ViewBuilder
     func body(content: Content) -> some View {
-        // `.font(.system(size:))` ici et nulle part ailleurs : c'est la seule
-        // ligne qui pose la police. Écrire `planFont` à sa place ferait
-        // s'appeler le modificateur lui-même, sans fin.
-        if let kerningRatio {
+        // `.font(…)` ici et nulle part ailleurs : c'est le seul endroit qui
+        // pose la police. Écrire `planFont` à sa place ferait s'appeler le
+        // modificateur lui-même, sans fin.
+        switch face {
+        case let .system(weight):
+            content.font(.system(size: size, weight: weight))
+        case .title:
             content
-                .font(.system(size: size, weight: weight, design: design))
-                .kerning(size * kerningRatio)
-        } else {
-            content.font(.system(size: size, weight: weight, design: design))
+                .font(TitleFont.title(size))
+                .kerning(size * TitleFont.kerningRatio)
+        case .figure:
+            content.font(TitleFont.figure(size))
         }
     }
 
@@ -375,8 +380,8 @@ extension View {
     }
 
     /// La police système de l'app, à une taille qui suit Dynamic Type.
-    func planFont(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
-        modifier(PlanScaledFont(size: size, weight: weight, design: design, kerningRatio: nil))
+    func planFont(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {
+        modifier(PlanScaledFont(size: size, face: .system(weight)))
     }
 
     /// Le niveau de service : libellés de section, actions secondaires, unités.
@@ -388,12 +393,15 @@ extension View {
             .textCase(.uppercase)
     }
 
-    /// Un titre de planche. La graisse et l'interlettrage sont ceux de
-    /// l'authentification — c'est la seule échelle de titre de l'application.
+    /// Un titre de planche, en Jost. C'est la seule échelle de titre de
+    /// l'application.
     func planTitle(_ size: CGFloat = 22) -> some View {
-        // −0,028 em, la valeur du parcours d'authentification, qui suit la
-        // taille réelle quand le texte grandit.
-        modifier(PlanScaledFont(size: size, weight: .light, design: .default, kerningRatio: -0.028))
+        modifier(PlanScaledFont(size: size, face: .title))
+    }
+
+    /// Un grand chiffre isolé, en Jost, un cran plus fin qu'un titre.
+    func planFigure(_ size: CGFloat) -> some View {
+        modifier(PlanScaledFont(size: size, face: .figure))
     }
 }
 

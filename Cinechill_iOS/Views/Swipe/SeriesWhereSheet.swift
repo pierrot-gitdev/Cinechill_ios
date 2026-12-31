@@ -232,7 +232,7 @@ struct SeriesWhereSheet: View {
                     .planFont(13)
                     .foregroundStyle(Ink.ink2)
                 Text(String(localized: "\(episode) sur \(total)", bundle: .app))
-                    .planFont(20, weight: .bold)
+                    .planTitle(20)
                     .monospacedDigit()
                     .foregroundStyle(Ink.ink)
             }

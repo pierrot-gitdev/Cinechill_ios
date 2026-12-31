@@ -91,7 +91,7 @@ struct GallerySignatureView: View {
         }
     }
 
-    /// « 130 films · 12 séries · 18 j 3 h devant l'écran ». Le détail n'apparaît
+    /// « 130 films · 12 séries · 435 h devant l'écran ». Le détail n'apparaît
     /// qu'avec des séries, le temps que si on le connaît.
     @ViewBuilder
     private var compositionRow: some View {
@@ -102,8 +102,6 @@ struct GallerySignatureView: View {
         ] : []
         let time = watchMinutes > 0
             ? [String(localized: "\(duration.compact) devant l'écran", bundle: .app)] : []
-        let spokenTime = watchMinutes > 0
-            ? [String(localized: "\(duration.spoken) devant l'écran", bundle: .app)] : []
         if !(kinds + time).isEmpty {
             Text(verbatim: (kinds + time).joined(separator: " · "))
                 .planFont(12)
@@ -111,7 +109,7 @@ struct GallerySignatureView: View {
                 .foregroundStyle(Ink.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
-                .accessibilityLabel((kinds + spokenTime).joined(separator: ", "))
+                .accessibilityLabel((kinds + time).joined(separator: ", "))
         }
     }
 

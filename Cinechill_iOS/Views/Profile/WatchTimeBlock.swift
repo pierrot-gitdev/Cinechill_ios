@@ -91,13 +91,13 @@ struct WatchTimeBlock: View {
         .lineLimit(1)
         .minimumScaleFactor(0.4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(duration.spoken)
+        .accessibilityLabel(duration.compact)
     }
 
     private func part(_ part: WatchDuration.Part) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(verbatim: part.value.formatted(.number.locale(AppLanguage.current.locale)))
-                .planFont(54, weight: .ultraLight)
+            Text(verbatim: part.number)
+                .planFigure(54)
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(Ink.paper)

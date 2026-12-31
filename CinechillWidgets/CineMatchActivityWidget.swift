@@ -132,7 +132,7 @@ private struct ActivityFilmRow: View {
                 .frame(width: posterWidth, height: posterWidth * 1.5)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: attributes.title)
-                    .font(.system(size: titleSize, weight: .regular, design: .serif))
+                    .font(TitleFont.title(titleSize))
                     .foregroundStyle(ActivityInk.paper)
                     .lineLimit(2)
                 if !attributes.details.isEmpty {

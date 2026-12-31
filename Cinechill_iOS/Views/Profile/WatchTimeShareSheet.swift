@@ -104,7 +104,7 @@ struct WatchTimeShareSheet: View {
                     .frame(maxWidth: image.size.width, maxHeight: image.size.height)
                     .padding(8)
                     .accessibilityLabel(
-                        String(localized: "Aperçu du sticker : \(WatchDuration(minutes: watch.totalMinutes).spoken) devant l'écran", bundle: .app)
+                        String(localized: "Aperçu du sticker : \(WatchDuration(minutes: watch.totalMinutes).compact) devant l'écran", bundle: .app)
                     )
             }
         }

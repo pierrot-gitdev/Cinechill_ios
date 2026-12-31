@@ -108,7 +108,7 @@ struct TopFilmsGrid: View {
                 .aspectRatio(2 / 3, contentMode: .fit)
                 .overlay {
                     mark()
-                        .planFont(20, weight: .light)
+                        .planTitle(20)
                         .minimumScaleFactor(0.5)
                         .foregroundStyle(Ink.ink2)
                 }
