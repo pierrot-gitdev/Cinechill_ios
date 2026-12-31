@@ -48,6 +48,8 @@ struct TasteGridSheet: View {
     /// Films et saisons déjà jugés dans le deck, que la galerie n'a pas encore
     /// tous reçus : leur avis est donné, la planche ne le redemande pas.
     var judgedIDs: Set<String> = []
+    /// Mène à Découvrir quand la galerie est vide. `nil` : on y est déjà.
+    var onDiscover: (() -> Void)?
     /// Appelé à la fermeture, avec le nombre de films touchés et enregistrés.
     let onClose: (Int) -> Void
 
@@ -339,7 +341,46 @@ struct TasteGridSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// Rien n'a encore été rangé : la planche n'a jamais eu de quoi montrer.
+    /// Elle disait pourtant que tous les films avaient été vus ici.
+    private var isGalleryEmpty: Bool {
+        libraryStore.hasLoadedGalleryOnce
+            && (isSeries ? libraryStore.gallerySeasons.isEmpty : libraryStore.galleryFilms.isEmpty)
+    }
+
+    @ViewBuilder
     private var emptyState: some View {
+        if !loadFailed, isGalleryEmpty {
+            emptyGalleryState
+        } else {
+            nothingLeftState
+        }
+    }
+
+    private var emptyGalleryState: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            PlanEmptyState(
+                icon: .salle,
+                title: isSeries
+                    ? String(localized: "Aucune série dans ta galerie", bundle: .app)
+                    : String(localized: "Aucun film dans ta galerie", bundle: .app),
+                message: isSeries
+                    ? String(localized: "Ajoute d'abord des séries que tu as vues. Tu pourras ensuite dire celles que tu as adorées.", bundle: .app)
+                    : String(localized: "Ajoute d'abord des films que tu as vus. Tu pourras ensuite dire ce que tu en as pensé.", bundle: .app),
+                actionTitle: onDiscover == nil
+                    ? String(localized: "Fermer", bundle: .app)
+                    : String(localized: "Aller dans Découvrir", bundle: .app),
+                action: onDiscover ?? { onClose(savedHere) },
+                secondaryTitle: onDiscover == nil ? nil : String(localized: "Fermer", bundle: .app),
+                secondaryAction: onDiscover == nil ? nil : { onClose(savedHere) }
+            )
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 34)
+    }
+
+    private var nothingLeftState: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             PlanEmptyState(

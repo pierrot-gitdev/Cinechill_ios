@@ -5,7 +5,7 @@
 
 import Foundation
 
-nonisolated struct MediaItem: Identifiable, Hashable, Sendable {
+nonisolated struct MediaItem: Identifiable, Hashable, Codable, Sendable {
     /// L'identifiant de bibliothèque, qui est aussi celui du document Firestore.
     ///
     /// Une saison porte le sien : `tv-1399-s2`. **On range des saisons, jamais

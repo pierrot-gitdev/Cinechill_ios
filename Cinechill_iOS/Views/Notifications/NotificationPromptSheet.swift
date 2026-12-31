@@ -366,7 +366,8 @@ struct NotificationProfileView: View {
 
 /// La question du lendemain, posée seule à l'ouverture de l'app : le titre
 /// lancé la veille et ses quatre réponses. Elle se ferme d'elle-même après la
-/// réponse ; « Plus tard » la ferme sans répondre, et elle ne revient pas.
+/// réponse ; « Plus tard » la ferme sans répondre, et elle revient une fois, un
+/// autre jour.
 struct PendingVerdictView: View {
     let item: MediaItem
 

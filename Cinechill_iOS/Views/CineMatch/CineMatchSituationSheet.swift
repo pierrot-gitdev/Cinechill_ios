@@ -88,7 +88,7 @@ struct CineMatchSituationSheet: View {
                 // soirée, pas l'envie : elle se règle ici, une fois, et vaut
                 // pour toutes les recherches qui suivent.
                 if isSeries {
-                    question(String(localized: "Tu t'engages pour combien de temps ?", bundle: .app))
+                    question(String(localized: "Une série de quelle longueur ?", bundle: .app))
                         .padding(.top, 16)
 
                     FlowLayout(spacing: 6) {
@@ -225,6 +225,36 @@ struct CineMatchSituationSheet: View {
 
 // Propriétés calculées et non tables statiques : la langue peut changer en
 // cours de route, et une chaîne résolue une fois ne suivrait pas.
+
+extension View {
+    /// « Ce soir » ouvert depuis un écran sans résultat : la feuille se referme
+    /// sur la même demande, relancée si un réglage a changé. L'écran renvoyait
+    /// à l'accueil, et tout était à refaire.
+    func cineMatchSituationRetry(_ viewModel: CineMatchViewModel, isPresented: Binding<Bool>) -> some View {
+        modifier(CineMatchSituationRetry(viewModel: viewModel, isPresented: isPresented))
+    }
+}
+
+private struct CineMatchSituationRetry: ViewModifier {
+    let viewModel: CineMatchViewModel
+    @Binding var isPresented: Bool
+
+    @Environment(MediaCatalog.self) private var catalog
+    @State private var before: CineMatchSituation?
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: retryIfChanged) {
+            CineMatchSituationSheet(viewModel: viewModel, onClose: { isPresented = false })
+                .environment(catalog)
+                .onAppear { before = viewModel.situation }
+        }
+    }
+
+    private func retryIfChanged() {
+        guard let before, before != viewModel.situation else { return }
+        Task { await viewModel.retry() }
+    }
+}
 
 extension CineMatchCompany {
     /// Le libellé de la puce, repris mot pour mot dans le bandeau de l'accueil.

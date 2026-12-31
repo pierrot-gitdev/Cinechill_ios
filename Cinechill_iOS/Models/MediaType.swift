@@ -5,7 +5,7 @@
 
 import Foundation
 
-enum MediaType: String, Codable, CaseIterable, Identifiable {
+nonisolated enum MediaType: String, Codable, CaseIterable, Identifiable {
     case movie
     case tv
 

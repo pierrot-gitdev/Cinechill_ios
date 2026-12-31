@@ -104,6 +104,7 @@ nonisolated final class NotificationCenterDelegate: NSObject, UNUserNotification
         guard let item = payload.item else { return }
         do {
             try await LibraryStore.sendFilmVerdict(item: item, verdict: verdict)
+            PendingVerdict.clear(tmdbID: item.tmdbId)
         } catch {
             // Sans réseau, la réponse se perdrait en silence. On la redemande
             // plutôt en ouvrant la fiche au prochain passage dans l'app.

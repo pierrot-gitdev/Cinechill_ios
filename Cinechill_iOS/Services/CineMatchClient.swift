@@ -18,9 +18,9 @@ nonisolated enum CineMatchClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         // Le titre de l'écran dit déjà qu'il n'y a rien : le message dit
-        // seulement quoi changer, et « Retour à l'accueil » y mène.
+        // seulement quoi changer, et le bouton dessous l'ouvre.
         case .noCandidates, .noSeriesCandidates:
-            return String(localized: "Essaie une autre durée ou d'autres plateformes, depuis « Ce soir » sur l'accueil.", bundle: .app)
+            return String(localized: "Essaie une autre durée ou d'autres plateformes.", bundle: .app)
         }
     }
 
@@ -180,8 +180,8 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
         // Le parcours guidé n'en a qu'une ; « Un film comme… », plusieurs.
         if likesAnchor {
             if !facets.isEmpty { body["facets"] = facets }
-        } else if let facet = facets.first {
-            body["facet"] = facet
+        } else if !facets.isEmpty {
+            body["facets"] = facets
         }
         if let tweak { body["tweak"] = tweak.rawValue }
         if let style { body["style"] = style.rawValue }
@@ -347,7 +347,15 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
         guard let user = Auth.auth().currentUser else {
             throw RecommendationClientError.notAuthenticated
         }
-        let token = try await user.getIDToken()
+        let token: String
+        do {
+            token = try await user.getIDToken()
+        } catch let error as NSError where error.domain == AuthErrors.domain
+            && error.code == AuthErrorCode.networkError.rawValue {
+            // Hors ligne, le jeton échoue avant la requête, avec une erreur de
+            // Firebase : l'écran accusait notre serveur.
+            throw RecommendationClientError.transport(message: error.localizedDescription)
+        }
 
         var request = await URLRequest(backend: url)
         request.httpMethod = "POST"

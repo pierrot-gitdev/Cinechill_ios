@@ -43,6 +43,7 @@ struct CineMatchFiveView: View {
     @Environment(MediaCatalog.self) private var catalog
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Le déplacement sous le doigt : l'écran suit un peu.
     @State private var dragOffset: CGFloat = 0
@@ -67,8 +68,12 @@ struct CineMatchFiveView: View {
     @State private var widen: Double = 0
     /// De la salle allumée à la salle éteinte, film lancé.
     @State private var launch: Double = 0
-    /// L'heure du lancement : celle qui fixe « fin vers ».
-    @State private var launchedAt: Date?
+    /// « Ce soir », ouvert quand la proposition du jour n'a rien trouvé.
+    @State private var showsSituation = false
+    /// Le geste pour changer de film, montré une fois sur le téléphone.
+    @AppStorage("cinematch.swipeHintShown") private var swipeHintShown = false
+    /// La ligne qui le dit, jusqu'au premier changement de film.
+    @State private var showsSwipeHint = false
 
     init(viewModel: CineMatchViewModel, mode: CineMatchFiveMode) {
         self.viewModel = viewModel
@@ -139,8 +144,10 @@ struct CineMatchFiveView: View {
                         ? String(localized: "Aucune série pour ce soir", bundle: .app)
                         : String(localized: "Aucun film pour ce soir", bundle: .app),
                     message: message,
-                    actionTitle: String(localized: "Retour à l'accueil", bundle: .app),
-                    action: { viewModel.backToHome() }
+                    actionTitle: String(localized: "Modifier la soirée", bundle: .app),
+                    action: { showsSituation = true },
+                    secondaryTitle: String(localized: "Retour à l'accueil", bundle: .app),
+                    secondaryAction: { viewModel.backToHome() }
                 )
                 .frame(maxHeight: .infinity)
             } else if mode == .daily, let message = viewModel.errorMessage {
@@ -190,6 +197,10 @@ struct CineMatchFiveView: View {
                 },
                 onClose: { passRequest = nil }
             )
+        }
+        .cineMatchSituationRetry(viewModel, isPresented: $showsSituation)
+        .onChange(of: isRevealed) { _, revealed in
+            if revealed { showSwipeHintOnce() }
         }
         .onAppear {
             PosterImageCache.shared.prefetch(films.map(\.item.posterURL))
@@ -315,6 +326,22 @@ struct CineMatchFiveView: View {
 
             if mode == .five, !isLaunched, let outcome = viewModel.replaceOutcome {
                 replaceLine(outcome)
+            }
+
+            if mode == .five, !isLaunched, let refusal = viewModel.lastingRefusal {
+                lastingRefusalLine(refusal)
+            }
+
+            if showsSwipeHint, !isLaunched, !isTrailerOpen {
+                Text(isSeries
+                     ? String(localized: "Balaie vers la droite pour voir la série suivante.", bundle: .app)
+                     : String(localized: "Balaie vers la droite pour voir le film suivant.", bundle: .app))
+                    .planFont(13)
+                    .foregroundStyle(Ink.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity)
             }
 
             // Le film d'avant n'a pas disparu : il est rangé.
@@ -444,6 +471,64 @@ struct CineMatchFiveView: View {
         }
     }
 
+    /// « Ne plus me le proposer » se défait tant qu'on est là : une fois le
+    /// film remplacé, plus rien ne permettait de revenir dessus.
+    private func lastingRefusalLine(_ refusal: CineMatchViewModel.LastingRefusal) -> some View {
+        // Au texte agrandi, le bouton passe dessous.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+
+        return layout {
+            Text(lastingRefusalText(refusal))
+                .planFont(13)
+                .foregroundStyle(Ink.ink2)
+                // Un titre très long chassait l'affiche de l'écran.
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if refusal.phase != .undone {
+                Button {
+                    Task { await viewModel.undoLastingRefusal() }
+                } label: {
+                    Text(refusal.phase == .sending
+                         ? String(localized: "Un instant…", bundle: .app)
+                         : String(localized: "Annuler ce choix", bundle: .app))
+                        .planFont(13, weight: .semibold)
+                        .foregroundStyle(Ink.ink)
+                        .fixedSize()
+                        .padding(.vertical, 14)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableScaleStyle(scale: 0.97))
+                // La cible fait 44 pt sans écarter les lignes.
+                .padding(.vertical, -14)
+                .disabled(refusal.phase == .sending)
+            }
+        }
+        .transition(.opacity)
+        .animation(.easeOut(duration: 0.2), value: refusal)
+    }
+
+    private func lastingRefusalText(_ refusal: CineMatchViewModel.LastingRefusal) -> String {
+        guard refusal.phase != .failed else {
+            return String(localized: "On n'a pas pu annuler. Réessaie dans un instant.", bundle: .app)
+        }
+        let isUndone = refusal.phase == .undone
+        guard refusal.films.count == 1, let title = refusal.films.first?.item.title else {
+            return switch (isUndone, isSeries) {
+            case (false, false): String(localized: "Ces films ne te seront plus proposés.", bundle: .app)
+            case (false, true): String(localized: "Ces séries ne te seront plus proposées.", bundle: .app)
+            case (true, false): String(localized: "On pourra te proposer ces films un autre soir.", bundle: .app)
+            case (true, true): String(localized: "On pourra te proposer ces séries un autre soir.", bundle: .app)
+            }
+        }
+        return isUndone
+            ? String(localized: "On pourra te proposer \(title) un autre soir.", bundle: .app)
+            : String(localized: "On ne te proposera plus \(title).", bundle: .app)
+    }
+
     private var replaceFailedText: String {
         if viewModel.markedCount > 1 {
             return String(localized: "On n'a pas pu les remplacer. Réessaie dans un instant.", bundle: .app)
@@ -467,6 +552,10 @@ struct CineMatchFiveView: View {
         // alors que les deux étaient partis en galerie.
         let replaced: String
         let kept: String?
+        // La liste vient de raccourcir : on dit pourquoi.
+        let missing: String? = dropped == 0 ? nil : isSeries
+            ? String(localized: "On n'a pas trouvé d'autre série pour compléter.", bundle: .app)
+            : String(localized: "On n'a pas trouvé d'autre film pour compléter.", bundle: .app)
         if isSeries {
             replaced = count == 1
                 ? String(localized: "1 série remplacée.", bundle: .app)
@@ -486,7 +575,7 @@ struct CineMatchFiveView: View {
             default: String(localized: "Ceux que tu as vus sont dans ta galerie.", bundle: .app)
             }
         }
-        return [replaced, kept].compactMap { $0 }.joined(separator: " ")
+        return [replaced, missing, kept].compactMap { $0 }.joined(separator: " ")
     }
 
     private func wideningLine(_ text: String) -> some View {
@@ -562,8 +651,9 @@ struct CineMatchFiveView: View {
     private func tagText(for film: CineMatchFilm, mark: CineMatchViewModel.Mark?) -> String? {
         if let mark {
             return switch mark {
-            case .seen(loved: true): String(localized: "Déjà vu · coup de cœur", bundle: .app)
-            case .seen(loved: false): String(localized: "Déjà vu", bundle: .app)
+            case .seen(.loved): String(localized: "Déjà vu · coup de cœur", bundle: .app)
+            case .seen(.disliked): String(localized: "Déjà vu · pas aimé", bundle: .app)
+            case .seen(.liked): String(localized: "Déjà vu", bundle: .app)
             case .refused where isSeries: String(localized: "Écartée", bundle: .app)
             case .refused: String(localized: "Écarté", bundle: .app)
             }
@@ -641,7 +731,7 @@ struct CineMatchFiveView: View {
     /// plateforme. Plus de bouton galerie : la notification du lendemain
     /// demande comment c'était.
     private func launched(_ film: CineMatchFilm) -> some View {
-        let end = (launchedAt ?? Date()).addingTimeInterval(Double(film.runtimeMinutes ?? 0) * 60)
+        let end = (viewModel.launchedAt ?? Date()).addingTimeInterval(Double(film.runtimeMinutes ?? 0) * 60)
 
         return VStack(spacing: 8) {
             Group {
@@ -746,11 +836,14 @@ struct CineMatchFiveView: View {
     /// Le changement de film : l'écran s'éteint, le film change dans le noir,
     /// l'écran se rallume. `change` est fait au moment où l'écran est noir.
     private func playSwap(change: (() -> Void)? = nil) {
+        withAnimation(.easeOut(duration: 0.2)) { showsSwipeHint = false }
+        // Avant tout le reste : en mouvement réduit, la bande-annonce du film
+        // d'avant restait ouverte sur le suivant.
+        closeTrailer(animated: false)
         guard !reduceMotion else {
             change?()
             return
         }
-        closeTrailer(animated: false)
         let start = Date()
         sequence = CineMatchRoomSequence(kind: .swap, start: start)
         isTurning = true
@@ -808,6 +901,25 @@ struct CineMatchFiveView: View {
                     withAnimation(Self.recenter) { dragOffset = 0 }
                 }
             }
+    }
+
+    /// Le premier soir, l'écran se penche vers la droite et revient, et une
+    /// ligne dit le geste : rien ne montrait que d'autres films attendaient à
+    /// côté.
+    private func showSwipeHintOnce() {
+        guard mode == .five, !isLaunched, !swipeHintShown, films.count > 1, index < films.count - 1 else { return }
+        swipeHintShown = true
+        withAnimation(.easeOut(duration: 0.2)) { showsSwipeHint = true }
+        guard !reduceMotion else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(900))
+            guard dragOffset == 0, !isTurning, !isTrailerOpen, !isLaunched, showsSwipeHint else { return }
+            withAnimation(.easeOut(duration: 0.28)) { dragOffset = 44 }
+            try? await Task.sleep(for: .milliseconds(320))
+            // Le doigt a pris la main entre-temps : l'écran est à lui.
+            guard dragOffset == 44 else { return }
+            withAnimation(Self.recenter) { dragOffset = 0 }
+        }
     }
 
     /// Le rappel au centre : l'écran est tenu par un ressort, pas posé.
@@ -1036,7 +1148,8 @@ struct CineMatchFiveView: View {
     }
 
     /// Les raisons qui ont un sens pour ce film : « Trop long » sans durée
-    /// connue, ou « Trop sombre » sans ton connu, ne s'affichent pas. Les
+    /// connue, ou « Trop sombre » sans ton connu, ne s'affichent pas. « Pas ce
+    /// soir » vient d'abord : c'est la seule qui ne filtre rien d'autre. Les
     /// séries n'ont que deux réponses : leur moteur ne lit ni genre, ni durée,
     /// ni ton d'un refus.
     private func refusalOptions(for film: CineMatchFilm) -> [RefusalOption] {
@@ -1054,11 +1167,18 @@ struct CineMatchFiveView: View {
                 ),
             ]
         }
-        var options = [RefusalOption(
-            title: String(localized: "Pas ce genre", bundle: .app),
-            consequence: String(localized: "On écarte ce genre ce soir", bundle: .app),
-            reason: .genre
-        )]
+        var options = [
+            RefusalOption(
+                title: String(localized: "Pas ce soir", bundle: .app),
+                consequence: String(localized: "On en propose un autre", bundle: .app),
+                reason: nil
+            ),
+            RefusalOption(
+                title: String(localized: "Pas ce genre", bundle: .app),
+                consequence: String(localized: "On écarte ce genre ce soir", bundle: .app),
+                reason: .genre
+            ),
+        ]
         switch film.tone {
         case .dark:
             options.append(RefusalOption(
@@ -1097,8 +1217,8 @@ struct CineMatchFiveView: View {
         let film = reply.film
         passReply = nil
         switch reply.answer {
-        case .seen(let loved):
-            markSeen(film, loved: loved)
+        case .seen(let opinion):
+            markSeen(film, opinion: opinion)
         case .refused(let reason):
             viewModel.markRefused(film, reason: reason)
             advanceAfterMark()
@@ -1254,22 +1374,18 @@ struct CineMatchFiveView: View {
     /// Le film part en galerie tout de suite : vu, il l'est, qu'on remplace ou
     /// non. Parmi les cinq, il se marque et sera remplacé avec les autres ;
     /// proposé comme film du jour, un autre film du jour le remplace aussitôt.
-    private func markSeen(_ film: CineMatchFilm, loved: Bool) {
+    private func markSeen(_ film: CineMatchFilm, opinion: CineMatchOpinion) {
         let item = libraryItem(for: film)
         switch mode {
         case .five:
-            viewModel.markSeen(film, loved: loved)
+            viewModel.markSeen(film, opinion: opinion)
             libraryStore.addToGallery(item)
-            if loved {
-                // Rien n'a été annulé entre-temps : il est toujours marqué.
-                loveOnceInGallery(item) { viewModel.marks[film.id] == .seen(loved: true) }
-            }
+            // Rien n'a été annulé entre-temps : il est toujours marqué.
+            record(opinion, on: film) { viewModel.marks[film.id] == .seen(opinion) }
             advanceAfterMark()
         case .daily:
             libraryStore.addToGallery(item)
-            if loved {
-                loveOnceInGallery(item) { true }
-            }
+            record(opinion, on: film) { true }
             Task { await viewModel.replaceSeenDaily(film) }
         }
     }
@@ -1313,9 +1429,12 @@ struct CineMatchFiveView: View {
         }
     }
 
-    /// Le cœur attend que la galerie connaisse le film, faute de quoi le
-    /// serveur n'aurait rien sur quoi le poser.
-    private func loveOnceInGallery(_ item: MediaItem, stillWanted: @escaping () -> Bool) {
+    /// L'avis attend que la galerie connaisse le film, faute de quoi le serveur
+    /// n'aurait rien sur quoi le poser. « Pas aimé » part par le chemin de la
+    /// question du lendemain.
+    private func record(_ opinion: CineMatchOpinion, on film: CineMatchFilm, stillWanted: @escaping () -> Bool) {
+        guard opinion != .liked else { return }
+        let item = libraryItem(for: film)
         Task {
             let clock = ContinuousClock()
             let deadline = clock.now + .seconds(8)
@@ -1323,7 +1442,11 @@ struct CineMatchFiveView: View {
                 try? await Task.sleep(for: .milliseconds(150))
             }
             guard stillWanted() else { return }
-            libraryStore.setLove(item, loved: true)
+            if opinion == .loved {
+                libraryStore.setLove(item, loved: true)
+            } else {
+                await libraryStore.recordDislike(film.item)
+            }
         }
     }
 
@@ -1401,7 +1524,6 @@ struct CineMatchFiveView: View {
         // Le film commence : la salle s'éteint rang par rang, l'écran
         // s'élargit et se pose au milieu ; la plateforme s'ouvre une fois la
         // salle noire.
-        launchedAt = Date()
         withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .easeInOut(duration: 0.9)) {
             launch = 1
             isDark = true
@@ -1412,8 +1534,9 @@ struct CineMatchFiveView: View {
         }
     }
 
-    /// Ouvre l'app native de la plateforme si elle est installée, sinon son
-    /// site. Un film à louer ouvre la boutique qu'on a affichée.
+    /// Ouvre la plateforme affichée : son app si elle est installée, sinon son
+    /// site. Une autre ne prend le relais que si celle-là n'a ni l'une ni
+    /// l'autre. Un film à louer ouvre la boutique qu'on a affichée.
     private func openPlatform(for film: CineMatchFilm) {
         if let shop = rentalShop(for: film) {
             let apps = StreamingProviderLink.appURLs(forProviderID: shop.providerID, title: film.item.title)
@@ -1424,22 +1547,23 @@ struct CineMatchFiveView: View {
             }
             return
         }
-        let platformIDs = preferredPlatformIDs
-        for candidate in film.watchAppURLCandidates(preferring: platformIDs)
-        where UIApplication.shared.canOpenURL(candidate) {
-            UIApplication.shared.open(candidate)
-            return
+        for link in film.watchLinks(preferring: preferredPlatformIDs) {
+            if let app = link.appURLs.first(where: UIApplication.shared.canOpenURL) {
+                UIApplication.shared.open(app)
+                return
+            }
+            if let web = link.webURL {
+                openURL(web)
+                return
+            }
         }
-        guard let webURL = film.watchWebURL(preferring: platformIDs) else { return }
-        openURL(webURL)
     }
 
     private func canLaunch(_ film: CineMatchFilm) -> Bool {
         if let shop = rentalShop(for: film) {
             return StreamingProviderLink.rentalURL(forProviderID: shop.providerID, title: film.item.title) != nil
         }
-        return !film.watchAppURLCandidates(preferring: preferredPlatformIDs).isEmpty
-            || film.watchWebURL(preferring: preferredPlatformIDs) != nil
+        return !film.watchLinks(preferring: preferredPlatformIDs).isEmpty
     }
 
     private func launchTitle(for film: CineMatchFilm) -> String {
@@ -1578,7 +1702,7 @@ private struct PassRequest: Identifiable {
 }
 
 private enum PassAnswer {
-    case seen(loved: Bool)
+    case seen(CineMatchOpinion)
     case refused(CineMatchRefusalReason?)
     case nothing
 }
@@ -1634,7 +1758,7 @@ private struct CineMatchPassSheet: View {
 
     private var title: String {
         switch (showsLoved, isSeries) {
-        case (false, _): String(localized: "Pourquoi pas ?", bundle: .app)
+        case (false, _): String(localized: "Qu'est-ce qui ne va pas ?", bundle: .app)
         case (true, false): String(localized: "Tu l'as aimé ?", bundle: .app)
         case (true, true): String(localized: "Tu l'as aimée ?", bundle: .app)
         }
@@ -1675,10 +1799,9 @@ private struct CineMatchPassSheet: View {
         }
 
         ForEach(options) { option in
-            row(option.title) {
+            row(option.title, detail: option.consequence) {
                 onAnswer(.refused(option.reason))
             }
-            .accessibilityHint(option.consequence)
         }
 
         // Elle parle de toute la liste, pas de ce film : son texte le dit, et
@@ -1687,27 +1810,34 @@ private struct CineMatchPassSheet: View {
         row(isSeries
             ? String(localized: "Aucune de ces séries ne me tente", bundle: .app)
             : String(localized: "Aucun de ces films ne me tente", bundle: .app),
+            detail: String(localized: "Retour à l'accueil", bundle: .app),
             tint: Ink.ink2
         ) {
             onAnswer(.nothing)
         }
         .padding(.top, 14)
-        .accessibilityHint(String(localized: "Revient à l'accueil", bundle: .app))
     }
 
     @ViewBuilder
     private var lovedRows: some View {
         row(String(localized: "Coup de cœur", bundle: .app)) {
-            onAnswer(.seen(loved: true))
+            onAnswer(.seen(.loved))
         } icon: {
             Image(systemName: "heart")
                 .planFont(16, weight: .regular)
         }
 
         row(String(localized: "Vu, sans plus", bundle: .app)) {
-            onAnswer(.seen(loved: false))
+            onAnswer(.seen(.liked))
         } icon: {
             seenIcon
+        }
+
+        row(String(localized: "Pas aimé", bundle: .app)) {
+            onAnswer(.seen(.disliked))
+        } icon: {
+            Image(systemName: "hand.thumbsdown")
+                .planFont(16, weight: .regular)
         }
 
         if !startsAtSeen {
@@ -1729,6 +1859,7 @@ private struct CineMatchPassSheet: View {
 
     private func row(
         _ title: String,
+        detail: String? = nil,
         tint: Color = Ink.ink,
         action: @escaping () -> Void,
         @ViewBuilder icon: () -> some View = { EmptyView() }
@@ -1739,11 +1870,19 @@ private struct CineMatchPassSheet: View {
                 ZStack { icon() }
                     .frame(width: 22)
                     .accessibilityHidden(true)
-                Text(title)
-                    .planFont(16, weight: .medium)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .planFont(16, weight: .medium)
+                    // Ce que la réponse entraîne : seul VoiceOver le disait.
+                    if let detail {
+                        Text(detail)
+                            .planFont(12.5)
+                            .foregroundStyle(Ink.ink2)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(tint)
             .padding(.vertical, 8)

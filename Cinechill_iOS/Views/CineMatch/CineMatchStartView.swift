@@ -37,8 +37,8 @@ struct CineMatchStartView: View {
     @State private var pressedFilmID: Int?
     /// La retouche touchée, `nil` dans la clé pour « Pareil ».
     @State private var pressedTweak: String?
-    /// La facette touchée, « all » pour « Un peu de tout ».
-    @State private var pressedFacet: String?
+    /// « Ce soir », ouvert quand rien n'a été trouvé.
+    @State private var showsSituation = false
 
     private var isSeries: Bool { viewModel.format == .series }
     @Environment(\.horizontalSizeClass) private var widthClass
@@ -61,10 +61,10 @@ struct CineMatchStartView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(PlanGround(tone: .cineMatch))
         .animation(.easeOut(duration: 0.2), value: pageKey)
+        .cineMatchSituationRetry(viewModel, isPresented: $showsSituation)
         .onChange(of: viewModel.step) { _, _ in
             pressedFilmID = nil
             pressedTweak = nil
-            pressedFacet = nil
         }
         .onChange(of: viewModel.format) { _, _ in
             showsOtherStyles = false
@@ -452,12 +452,13 @@ struct CineMatchStartView: View {
         from step: CineMatchViewModel.Step,
         choose: @escaping (CineMatchGalleryFilm) async -> Void
     ) -> some View {
-        let isPressed = pressedFilmID == film.id
-        // Les voisins du film de départ arrivent : l'affiche prise le dit.
-        let isWaiting = isPressed && viewModel.isLoadingNear
+        // Les voisins du film de départ arrivent : l'affiche prise le dit,
+        // après « Réessayer » aussi.
+        let isWaiting = viewModel.isLoadingNear && viewModel.anchor?.id == film.id
+        let isPressed = pressedFilmID == film.id || isWaiting
 
         return CineMatchPosterTile(film: film, isPressed: isPressed, isWaiting: isWaiting) {
-            guard pressedFilmID == nil, !viewModel.isLoadingStarters else { return }
+            guard pressedFilmID == nil, !viewModel.isLoadingStarters, !viewModel.isLoadingNear else { return }
             pressedFilmID = film.id
             Task {
                 // Le temps de voir l'affiche prise, puis on part.
@@ -467,7 +468,7 @@ struct CineMatchStartView: View {
                 if viewModel.step == step { pressedFilmID = nil }
             }
         }
-        .disabled(pressedFilmID != nil && !isPressed)
+        .disabled((pressedFilmID != nil || viewModel.isLoadingNear) && !isPressed)
     }
 
     // MARK: Le second film
@@ -517,101 +518,117 @@ struct CineMatchStartView: View {
     /// d'autres films.
     /// « Un peu de tout » garde le film entier.
     private func facetPage(_ facets: [CineMatchFacet], anchor: CineMatchGalleryFilm) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                questionTitle(String(localized: "Tu veux retrouver quoi de \(anchor.title) ?", bundle: .app))
-
-                actionLine(String(localized: "Choisis ce qui compte le plus.", bundle: .app))
-
-                VStack(spacing: 7) {
-                    ForEach(facets) { facet in
-                        facetRow(facet, anchor: anchor)
-                    }
-                    facetRow(nil, anchor: anchor)
-                }
-                .padding(.top, 18)
-            }
-            .padding(.bottom, 12)
-        }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-    }
-
-    private func facetRow(_ facet: CineMatchFacet?, anchor: CineMatchGalleryFilm) -> some View {
-        let key = facet?.key ?? "all"
-        return choiceRow(
-            title: facet?.label ?? String(localized: "Un peu de tout", bundle: .app),
-            detail: facet == nil ? String(localized: "Au plus près de \(anchor.title)", bundle: .app) : nil,
-            isOn: pressedFacet == key,
-            isLocked: pressedFacet != nil
-        ) {
-            guard pressedFacet == nil else { return }
-            pressedFacet = key
-            Task {
-                // La ligne s'allume, puis on part : la réponse est vue prise.
-                try? await Task.sleep(for: .milliseconds(150))
-                await viewModel.chooseFacet(facet)
-                if viewModel.step == .refine { pressedFacet = nil }
-            }
-        }
+        answersPage(
+            anchor: anchor, facets: facets, chosen: viewModel.chosenFacets,
+            confirmTitle: String(localized: "Continuer", bundle: .app),
+            toggle: viewModel.toggleFacet,
+            confirm: viewModel.confirmFacets,
+            skip: viewModel.skipFacets
+        )
     }
 
     // MARK: La question de « Un film comme… »
 
-    /// « Tu veux retrouver quoi de Shrek ? » : une ou plusieurs réponses, puis
-    /// « Voir les films ». « Un peu de tout » passe la question, même avant
-    /// qu'elle arrive.
+    /// La même question, sur un film trouvé par recherche. « Un peu de tout »
+    /// la passe, même avant qu'elle arrive.
     @ViewBuilder
     private var recallPage: some View {
         if let anchor = viewModel.anchor {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    questionTitle(String(localized: "Tu veux retrouver quoi de \(anchor.title) ?", bundle: .app))
-                    actionLine(String(localized: "Choisis une ou plusieurs réponses.", bundle: .app))
+            answersPage(
+                anchor: anchor, facets: viewModel.recallFacets, chosen: viewModel.recalledFacets,
+                isLoading: viewModel.isLoadingRecall, hasFailed: viewModel.recallFailed,
+                confirmTitle: isSeries
+                    ? String(localized: "Voir les séries", bundle: .app)
+                    : String(localized: "Voir les films", bundle: .app),
+                toggle: viewModel.toggleRecall,
+                confirm: viewModel.confirmRecall,
+                skip: viewModel.skipRecall
+            )
+        }
+    }
 
-                    if viewModel.isLoadingRecall {
-                        CinechillSpinner(size: 26)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 72)
-                            .accessibilityLabel(String(localized: "Chargement…", bundle: .app))
-                    } else {
-                        VStack(spacing: 7) {
-                            ForEach(viewModel.recallFacets) { facet in
-                                choiceRow(
-                                    title: facet.label, detail: nil,
-                                    isOn: viewModel.recalledFacets.contains(facet),
-                                    isLocked: false, showsCheck: true
-                                ) {
-                                    viewModel.toggleRecall(facet)
-                                }
+    /// « Tu veux retrouver quoi de Shrek ? » : une ou plusieurs réponses, puis
+    /// le bouton. Les deux parcours posent la même question ; l'un n'acceptait
+    /// qu'une réponse.
+    private func answersPage(
+        anchor: CineMatchGalleryFilm, facets: [CineMatchFacet], chosen: [CineMatchFacet],
+        isLoading: Bool = false, hasFailed: Bool = false, confirmTitle: String,
+        toggle: @escaping (CineMatchFacet) -> Void,
+        confirm: @escaping () async -> Void,
+        skip: @escaping () async -> Void
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                questionTitle(String(localized: "Tu veux retrouver quoi de \(anchor.title) ?", bundle: .app))
+                if !hasFailed {
+                    actionLine(String(localized: "Choisis une ou plusieurs réponses.", bundle: .app))
+                }
+
+                if isLoading {
+                    CinechillSpinner(size: 26)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 72)
+                        .accessibilityLabel(String(localized: "Chargement…", bundle: .app))
+                } else if hasFailed {
+                    recallFailure
+                        .padding(.top, 18)
+                } else {
+                    VStack(spacing: 7) {
+                        ForEach(facets) { facet in
+                            choiceRow(
+                                title: facet.label, detail: nil,
+                                isOn: chosen.contains(facet),
+                                isLocked: false, showsCheck: true
+                            ) {
+                                toggle(facet)
                             }
                         }
-                        .padding(.top, 18)
-                        .transition(.opacity)
+                    }
+                    .padding(.top, 18)
+                    .transition(.opacity)
+                }
+            }
+            .padding(.bottom, 12)
+            .animation(.easeOut(duration: 0.2), value: isLoading)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if !hasFailed {
+                    PlanButton(title: confirmTitle, isEnabled: !chosen.isEmpty) {
+                        Task { await confirm() }
                     }
                 }
-                .padding(.bottom, 12)
-                .animation(.easeOut(duration: 0.2), value: viewModel.isLoadingRecall)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    PlanButton(
-                        title: viewModel.format == .series
-                            ? String(localized: "Voir les séries", bundle: .app)
-                            : String(localized: "Voir les films", bundle: .app),
-                        isEnabled: !viewModel.recalledFacets.isEmpty
-                    ) {
-                        Task { await viewModel.confirmRecall() }
-                    }
-                    textLink(String(localized: "Un peu de tout", bundle: .app), tint: Ink.ink) {
-                        Task { await viewModel.skipRecall() }
-                    }
+                textLink(String(localized: "Un peu de tout", bundle: .app), tint: Ink.ink) {
+                    Task { await skip() }
                 }
-                .padding(.top, 10)
-                .background(CineMatchInk.ground)
             }
+            .padding(.top, 10)
+            .background(CineMatchInk.ground)
+        }
+    }
+
+    /// Une coupure faisait sauter la question sans un mot.
+    private var recallFailure: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(isSeries
+                 ? String(localized: "On n'a pas pu charger les réponses. Réessaie, ou touche « Un peu de tout » pour voir les séries sans répondre.", bundle: .app)
+                 : String(localized: "On n'a pas pu charger les réponses. Réessaie, ou touche « Un peu de tout » pour voir les films sans répondre.", bundle: .app))
+                .planFont(13.5)
+                .foregroundStyle(Ink.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await viewModel.retryRecall() }
+            } label: {
+                Text("Réessayer", bundle: .app)
+                    .planFont(14, weight: .semibold)
+                    .foregroundStyle(Ink.ink)
+                    .padding(.trailing, 18)
+                    .frame(minHeight: Metrics.control)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableScaleStyle(scale: 0.97))
         }
     }
 
@@ -628,8 +645,9 @@ struct CineMatchStartView: View {
                     questionTitle(String(localized: "Comme \(anchor.title), mais… ?", bundle: .app))
                     actionLine(String(localized: "Choisis ce qui doit changer.", bundle: .app))
 
-                    if let facet = viewModel.chosenFacet {
-                        Text(String(localized: "Proche de \(anchor.title) : \(facet.label.afterColon)", bundle: .app))
+                    if !viewModel.chosenFacets.isEmpty {
+                        let asked = viewModel.chosenFacets.map(\.label.afterColon).joined(separator: ", ")
+                        Text(String(localized: "Proche de \(anchor.title) : \(asked)", bundle: .app))
                             .planFont(12.5)
                             .foregroundStyle(Ink.ink2)
                             .lineLimit(3)
@@ -784,8 +802,8 @@ struct CineMatchStartView: View {
     }
 
     /// Aucun film pour cette soirée : rien n'a échoué, et « Réessayer » ne
-    /// changerait rien. On le dit, et la seule issue utile est l'accueil, où
-    /// se règle la soirée.
+    /// changerait rien. On ouvre « Ce soir » sur place : les réponses restent,
+    /// et la recherche repart avec le nouveau réglage.
     @ViewBuilder
     private func failure(_ message: String) -> some View {
         if viewModel.failureIsNoCandidates {
@@ -794,8 +812,10 @@ struct CineMatchStartView: View {
                     ? String(localized: "Aucune série pour ce soir", bundle: .app)
                     : String(localized: "Aucun film pour ce soir", bundle: .app),
                 message: message,
-                actionTitle: String(localized: "Retour à l'accueil", bundle: .app),
-                action: { viewModel.backToHome() }
+                actionTitle: String(localized: "Modifier la soirée", bundle: .app),
+                action: { showsSituation = true },
+                secondaryTitle: String(localized: "Retour à l'accueil", bundle: .app),
+                secondaryAction: { viewModel.backToHome() }
             )
             .frame(maxHeight: .infinity)
         } else {

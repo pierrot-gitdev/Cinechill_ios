@@ -1,6 +1,6 @@
 import Foundation
 
-nonisolated struct StreamingPlatform: Identifiable, Hashable {
+nonisolated struct StreamingPlatform: Identifiable, Hashable, Codable {
     let id: String
     let providerID: Int
     let name: String

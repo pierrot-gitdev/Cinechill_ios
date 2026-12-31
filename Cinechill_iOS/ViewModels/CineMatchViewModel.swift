@@ -41,8 +41,8 @@ final class CineMatchViewModel {
 
     /// Ce qu'on a dit d'un des cinq. Un film marqué ne se lance plus : il se
     /// remplace, avec les autres films marqués, en un seul calcul.
-    enum Mark: Equatable {
-        case seen(loved: Bool)
+    nonisolated enum Mark: Equatable, Codable, Sendable {
+        case seen(CineMatchOpinion)
         /// « Pas celui-là ».
         case refused
     }
@@ -82,16 +82,17 @@ final class CineMatchViewModel {
     private(set) var isLoadingNear = false
     /// Le second film (« Plutôt du côté de… ? »). `nil` : « Pile comme ».
     private(set) var secondFilm: CineMatchGalleryFilm?
-    /// La facette (« Tu veux retrouver quoi de Heat ? »), qui remplace le
-    /// second film quand le serveur en propose. `nil` : « Un peu de tout ».
-    private(set) var chosenFacet: CineMatchFacet?
+    /// Les facettes cochées (« Tu veux retrouver quoi de Heat ? »), qui
+    /// remplacent le second film quand le serveur en propose. Vide : « Un peu
+    /// de tout ».
+    private(set) var chosenFacets: [CineMatchFacet] = []
     /// La retouche (« Comme Heat, mais… ? »). `nil` : « Pareil ».
     private(set) var chosenTweak: CineMatchTweak?
 
     /// Ce que les cinq doivent partager avec le film de départ, dans l'un ou
     /// l'autre parcours.
     var askedFacets: [CineMatchFacet] {
-        isReferenceRun ? recalledFacets : chosenFacet.map { [$0] } ?? []
+        isReferenceRun ? recalledFacets : chosenFacets
     }
 
     // MARK: « Un film comme… »
@@ -100,6 +101,9 @@ final class CineMatchViewModel {
     /// question arrive, et quand le serveur n'en a pas.
     private(set) var recallFacets: [CineMatchFacet] = []
     private(set) var isLoadingRecall = false
+    /// La question n'est pas arrivée : l'écran propose de réessayer, ou de s'en
+    /// passer. Elle sautait sans un mot.
+    private(set) var recallFailed = false
     /// Les réponses cochées, dans l'ordre de l'écran.
     private(set) var recalledFacets: [CineMatchFacet] = []
 
@@ -143,6 +147,8 @@ final class CineMatchViewModel {
     /// galerie : l'écran le dit, et l'attente parle d'un autre film.
     private(set) var dailyReplacedSeen = false
     private(set) var concludedFilm: CineMatchFilm?
+    /// L'heure du lancement : celle qui fixe « fin vers ».
+    private(set) var launchedAt: Date?
     /// Non nil : la vue affiche `PlanEmptyState` et « Réessayer ».
     private(set) var errorMessage: String?
 
@@ -165,6 +171,15 @@ final class CineMatchViewModel {
     private(set) var freshFilmIDs: Set<Int> = []
     private(set) var isReplacing = false
     private(set) var replaceOutcome: ReplaceOutcome?
+
+    /// Les films que le dernier remplacement a écartés pour toujours (« Ne plus
+    /// me le proposer »), tant qu'on peut encore revenir dessus.
+    struct LastingRefusal: Equatable {
+        enum Phase { case offered, sending, undone, failed }
+        let films: [CineMatchFilm]
+        var phase: Phase = .offered
+    }
+    private(set) var lastingRefusal: LastingRefusal?
     /// La séance écrite par le serveur pour ces cinq films.
     private var sessionID: String?
     /// Change à chaque nouveau remplacement et à chaque proposition effacée.
@@ -176,6 +191,7 @@ final class CineMatchViewModel {
     /// `journalEvening`) ; c'est ce journal qui permettra au moteur
     /// d'apprendre de ce que les gens font vraiment.
     private(set) var eveningID = CineMatchViewModel.newEveningID()
+    private var eveningStartedAt = Date.now
 
     /// 32 caractères hexadécimaux, sans tiret : le format que le serveur accepte.
     static func newEveningID() -> String {
@@ -355,6 +371,7 @@ final class CineMatchViewModel {
         // Tout de suite, sans attendre que la tâche parte : un second toucher
         // lançait sinon un second calcul.
         isLoadingRecall = true
+        recallFailed = false
         step = .recall
         await perform { [weak self] in await self?.loadRecall(for: film) }
     }
@@ -379,15 +396,30 @@ final class CineMatchViewModel {
         guard step == .recall else { return }
         recalledFacets = []
         isLoadingRecall = false
+        recallFailed = false
         step = .loadingFive
         await perform { [weak self] in await self?.loadFive() }
     }
 
+    /// « Réessayer », quand la question n'est pas arrivée.
+    func retryRecall() async {
+        guard step == .recall, recallFailed, let anchor else { return }
+        recallFailed = false
+        isLoadingRecall = true
+        await perform { [weak self] in await self?.loadRecall(for: anchor) }
+    }
+
     private func loadRecall(for film: CineMatchGalleryFilm) async {
-        // Une question qui n'arrive pas ne prive personne de ses cinq films :
-        // on part sans elle, et `loadFive` dira la panne s'il y en a une.
-        let facets = (try? await client.recall(anchorID: film.id, situation: situation,
-                                               format: format, evening: eveningID)) ?? []
+        let facets: [CineMatchFacet]
+        do {
+            facets = try await client.recall(anchorID: film.id, situation: situation,
+                                             format: format, evening: eveningID)
+        } catch {
+            guard !(error is CancellationError), !Task.isCancelled, step == .recall else { return }
+            isLoadingRecall = false
+            recallFailed = true
+            return
+        }
         guard !Task.isCancelled, step == .recall else { return }
         isLoadingRecall = false
         guard facets.count >= 2 else {
@@ -395,6 +427,24 @@ final class CineMatchViewModel {
             return
         }
         recallFacets = facets
+    }
+
+    /// Le titre cherché n'existe que dans l'autre format : la même recherche,
+    /// de l'autre côté. C'est une autre soirée pour le serveur, qui tient les
+    /// deux profils à part.
+    func searchOtherFormat() {
+        guard step == .reference else { return }
+        sendEvening(.abandon, step: journalStep)
+        deferredFormat = nil
+        let other: MediaFormat = format == .film ? .series : .film
+        parkedDurations[format] = situation.duration
+        situation.duration = parkedDurations[other] ?? .any
+        format = other
+        anchor = nil
+        recallFacets = []
+        recalledFacets = []
+        eveningID = Self.newEveningID()
+        beginEvening()
     }
 
     // MARK: - Le départ
@@ -427,7 +477,7 @@ final class CineMatchViewModel {
         recordStarterExposure()
         anchor = film
         secondFilm = nil
-        chosenFacet = nil
+        chosenFacets = []
         chosenTweak = nil
         nearPage = nil
         await perform { [weak self] in await self?.loadNear(for: film) }
@@ -440,12 +490,25 @@ final class CineMatchViewModel {
         await advanceAfterRefine()
     }
 
-    /// « Tu veux retrouver quoi de Heat ? » : une facette, ou `nil` pour
-    /// « Un peu de tout ».
-    func chooseFacet(_ facet: CineMatchFacet?) async {
+    /// « Tu veux retrouver quoi de Heat ? » : une réponse cochée ou décochée.
+    /// Plusieurs sont possibles, comme dans « Un film comme… ».
+    func toggleFacet(_ facet: CineMatchFacet) {
+        guard step == .refine, let facets = nearPage?.facets, facets.contains(facet) else { return }
+        let isOn = chosenFacets.contains(facet)
+        chosenFacets = facets.filter { $0 == facet ? !isOn : chosenFacets.contains($0) }
+    }
+
+    /// « Continuer », avec les réponses cochées.
+    func confirmFacets() async {
+        guard step == .refine, !chosenFacets.isEmpty else { return }
+        secondFilm = nil
+        await advanceAfterRefine()
+    }
+
+    /// « Un peu de tout » : le film entier compte.
+    func skipFacets() async {
         guard step == .refine, nearPage?.asksFacets == true else { return }
-        if let facet, nearPage?.facets.contains(facet) != true { return }
-        chosenFacet = facet
+        chosenFacets = []
         secondFilm = nil
         await advanceAfterRefine()
     }
@@ -496,7 +559,7 @@ final class CineMatchViewModel {
         guard step == .style, pendingStyle == nil, errorMessage == nil else { return }
         anchor = nil
         secondFilm = nil
-        chosenFacet = nil
+        chosenFacets = []
         chosenTweak = nil
         nearPage = nil
         selectedStyle = nil
@@ -524,12 +587,11 @@ final class CineMatchViewModel {
                 // restent aussi, pour en changer une.
                 step = recallFacets.isEmpty ? .reference : .recall
             } else if anchor == nil {
-                step = .style
+                showStyles()
             } else if hasTweaks {
                 step = .tweak
             } else if hasNearFilms {
                 secondFilm = nil
-                chosenFacet = nil
                 step = .refine
             } else {
                 leaveRefinement()
@@ -539,8 +601,8 @@ final class CineMatchViewModel {
             lastFailedAction = nil
             chosenTweak = nil
             if hasNearFilms {
+                // Les réponses cochées restent, pour en changer une.
                 secondFilm = nil
-                chosenFacet = nil
                 step = .refine
             } else {
                 leaveRefinement()
@@ -553,6 +615,7 @@ final class CineMatchViewModel {
             stopInflight()
             recallFacets = []
             recalledFacets = []
+            recallFailed = false
             step = .reference
         case .anchor:
             recordStarterExposure()
@@ -562,7 +625,7 @@ final class CineMatchViewModel {
             starterPage = nil
             selectedStyle = nil
             cycleStarterIDs = []
-            step = .style
+            showStyles()
         case .style, .reference, .home, .daily, .conclusion:
             backToHome()
         }
@@ -573,10 +636,23 @@ final class CineMatchViewModel {
         stopInflight()
         anchor = nil
         secondFilm = nil
-        chosenFacet = nil
+        chosenFacets = []
         chosenTweak = nil
         nearPage = nil
-        step = starterPage != nil ? .anchor : .style
+        if starterPage != nil {
+            step = .anchor
+        } else {
+            showStyles()
+        }
+    }
+
+    /// L'écran des styles. Une soirée retrouvée après une fermeture de l'app
+    /// n'en a chargé aucun : on les demande.
+    private func showStyles() {
+        step = .style
+        guard styleTiles.isEmpty, !isLoadingStyles else { return }
+        isLoadingStyles = true
+        inflight = Task { [weak self] in await self?.loadStyles() }
     }
 
     // MARK: - Résultats
@@ -585,6 +661,7 @@ final class CineMatchViewModel {
         guard films.indices.contains(index) else { return }
         currentIndex = index
         queueFiveExposure(films[index].id)
+        saveEvening()
     }
 
     /// Accueil → la proposition du jour. `.daily` sans film et sans erreur :
@@ -611,16 +688,19 @@ final class CineMatchViewModel {
         eveningClosed = true
         Task { try? await client.recordLaunch(tmdbID: film.id, format: format, evening: evening) }
         concludedFilm = film
+        launchedAt = .now
         step = .conclusion
         flushExposureInBackground()
+        saveEvening()
     }
 
     // MARK: - Films marqués
 
-    func markSeen(_ film: CineMatchFilm, loved: Bool) {
+    func markSeen(_ film: CineMatchFilm, opinion: CineMatchOpinion) {
         guard step == .five, films.contains(where: { $0.id == film.id }) else { return }
-        marks[film.id] = .seen(loved: loved)
-        replaceOutcome = nil
+        marks[film.id] = .seen(opinion)
+        clearReplaceOutcome()
+        saveEvening()
     }
 
     /// « Pas celui-là », avec sa raison en un toucher. Le refus part au serveur
@@ -631,7 +711,8 @@ final class CineMatchViewModel {
         guard step == .five, films.contains(where: { $0.id == film.id }) else { return }
         marks[film.id] = .refused
         refusalReasons[film.id] = reason
-        replaceOutcome = nil
+        clearReplaceOutcome()
+        saveEvening()
         let client = client
         let format = format
         let evening = eveningID
@@ -666,12 +747,40 @@ final class CineMatchViewModel {
         let wasRefused = marks[film.id] == .refused
         marks[film.id] = nil
         refusalReasons[film.id] = nil
-        replaceOutcome = nil
+        clearReplaceOutcome()
+        saveEvening()
         guard wasRefused else { return }
         let client = client
         let format = format
         let evening = eveningID
         sendRefusal { try? await client.recordUnpass(tmdbID: film.id, format: format, evening: evening) }
+    }
+
+    /// « Annuler », après un remplacement : les films écartés pour toujours
+    /// pourront revenir. Les remplaçants restent. L'écran attend la réponse du
+    /// serveur avant de le dire.
+    func undoLastingRefusal() async {
+        guard let refusal = lastingRefusal, refusal.phase == .offered || refusal.phase == .failed else { return }
+        lastingRefusal?.phase = .sending
+        let format = format
+        let evening = eveningID
+        // Le refus lui-même a pu ne pas être encore parti.
+        await refusalSending?.value
+        var undone = true
+        for film in refusal.films {
+            do {
+                try await client.recordUnpass(tmdbID: film.id, format: format, evening: evening)
+            } catch {
+                undone = false
+            }
+        }
+        guard lastingRefusal?.films == refusal.films else { return }
+        lastingRefusal?.phase = undone ? .undone : .failed
+    }
+
+    private func clearReplaceOutcome() {
+        replaceOutcome = nil
+        lastingRefusal = nil
     }
 
     /// La raison de chaque film écarté, tant qu'il n'est pas remplacé.
@@ -733,6 +842,7 @@ final class CineMatchViewModel {
     private func beginEvening() {
         eveningStarted = true
         eveningClosed = false
+        eveningStartedAt = .now
         sendEvening(.start, step: step == .daily ? journalStep : nil)
     }
 
@@ -751,7 +861,7 @@ final class CineMatchViewModel {
         replaceGeneration += 1
         let generation = replaceGeneration
         isReplacing = true
-        replaceOutcome = nil
+        clearReplaceOutcome()
         defer {
             if replaceGeneration == generation { isReplacing = false }
         }
@@ -785,7 +895,17 @@ final class CineMatchViewModel {
                 return
             }
             let firstArrival = next.firstIndex { arrived.contains($0.id) }
+            let forGood = marked.filter { marks[$0.id] == .refused && refusalReasons[$0.id] == .taste }
             films = next
+            // Un remplaçant venu d'une autre plateforme ou d'une autre durée
+            // arrivait sans un mot.
+            if let wider = response.widening, !arrived.isEmpty {
+                widening = CineMatchWidening(
+                    duration: wider.duration || widening?.duration == true,
+                    platforms: wider.platforms || widening?.platforms == true
+                )
+            }
+            lastingRefusal = forGood.isEmpty ? nil : LastingRefusal(films: forGood)
             marks = [:]
             refusalReasons = [:]
             freshFilmIDs = arrived
@@ -794,6 +914,7 @@ final class CineMatchViewModel {
             )
             currentIndex = firstArrival ?? min(currentIndex, next.count - 1)
             queueFiveExposure(films[currentIndex].id)
+            saveEvening()
         } catch {
             if error is CancellationError || Task.isCancelled { return }
             guard replaceGeneration == generation else { return }
@@ -824,7 +945,8 @@ final class CineMatchViewModel {
     func retry() async {
         guard let action = lastFailedAction else { return }
         lastFailedAction = nil
-        errorMessage = nil
+        // Chaque chargement efface le message en partant. L'effacer ici
+        // montrait, une image durant, l'écran d'avant sans attente.
         await perform(action)
     }
 
@@ -861,6 +983,8 @@ final class CineMatchViewModel {
 
     private func loadStarters(style: CineMatchStyle, page: Int, shownIDs: [Int]) async {
         isLoadingStarters = true
+        // Au « Réessayer », la tuile touchée tourne de nouveau.
+        if step == .style { pendingStyle = style }
         errorMessage = nil
         do {
             let result = try await client.starters(style: style, page: page, shownIDs: shownIDs, format: format,
@@ -928,7 +1052,7 @@ final class CineMatchViewModel {
             marks = [:]
             refusalReasons = [:]
             freshFilmIDs = []
-            replaceOutcome = nil
+            clearReplaceOutcome()
             widening = response.widening
             currentIndex = 0
             pendingFiveExposure = []
@@ -936,6 +1060,7 @@ final class CineMatchViewModel {
             // La première carte est à l'écran dès l'arrivée ; les suivantes
             // passent par `showCard`.
             queueFiveExposure(response.films[0].id)
+            saveEvening()
         } catch {
             fail(error) { [weak self] in await self?.loadFive() }
         }
@@ -971,6 +1096,61 @@ final class CineMatchViewModel {
         } catch {
             fail(error) { [weak self] in await self?.loadDaily(replacingSeen: seenID) }
         }
+    }
+
+    // MARK: - La soirée, d'une ouverture de l'app à l'autre
+
+    private func saveEvening() {
+        guard step == .five || step == .conclusion else { return }
+        CineMatchEveningStore.save(CineMatchSavedEvening(
+            startedAt: eveningStartedAt, eveningID: eveningID, format: format.rawValue, situation: situation,
+            addedPlatformIDs: addedPlatformIDs, removedPlatformIDs: removedPlatformIDs,
+            films: films, currentIndex: currentIndex, marks: marks, refusalReasons: refusalReasons,
+            widening: widening, sessionID: sessionID, isReferenceRun: isReferenceRun,
+            anchor: anchor, secondFilm: secondFilm, facets: askedFacets, tweak: chosenTweak, style: fiveStyle,
+            concludedFilm: concludedFilm, launchedAt: launchedAt
+        ))
+    }
+
+    /// L'app s'ouvre ou revient au premier plan. Une soirée d'hier s'efface ;
+    /// celle de ce soir, perdue quand iOS a fermé l'app, revient.
+    func resumeEvening(now: Date = .now) {
+        guard step == .home else {
+            if !CineMatchEveningStore.isSameEvening(eveningStartedAt, now) { backToHome() }
+            return
+        }
+        guard let saved = CineMatchEveningStore.load(now: now),
+              let savedFormat = MediaFormat(rawValue: saved.format),
+              saved.concludedFilm != nil || !saved.films.isEmpty
+        else { return }
+        format = savedFormat
+        situation = saved.situation
+        addedPlatformIDs = saved.addedPlatformIDs
+        removedPlatformIDs = saved.removedPlatformIDs
+        eveningID = saved.eveningID
+        eveningStartedAt = saved.startedAt
+        eveningStarted = true
+        eveningClosed = saved.concludedFilm != nil
+        films = saved.films
+        currentIndex = min(max(0, saved.currentIndex), max(0, saved.films.count - 1))
+        marks = saved.marks
+        refusalReasons = saved.refusalReasons
+        widening = saved.widening
+        sessionID = saved.sessionID
+        isReferenceRun = saved.isReferenceRun
+        referenceOpensKeyboard = false
+        anchor = saved.anchor
+        secondFilm = saved.secondFilm
+        if isReferenceRun { recalledFacets = saved.facets } else { chosenFacets = saved.facets }
+        chosenTweak = saved.tweak
+        fiveAnchorID = saved.anchor?.id
+        fiveSecondID = saved.secondFilm?.id
+        fiveFacets = saved.facets.map(\.key)
+        fiveTweak = saved.tweak
+        fiveStyle = saved.style
+        concludedFilm = saved.concludedFilm
+        launchedAt = saved.launchedAt
+        step = saved.concludedFilm == nil ? .five : .conclusion
     }
 
     // MARK: - Mécanique
@@ -1045,13 +1225,14 @@ final class CineMatchViewModel {
         nearPage = nil
         isLoadingNear = false
         secondFilm = nil
-        chosenFacet = nil
+        chosenFacets = []
         chosenTweak = nil
         visitStarterIDs = []
         cycleStarterIDs = []
         isReferenceRun = false
         recallFacets = []
         recalledFacets = []
+        recallFailed = false
         referenceOpensKeyboard = true
         errorMessage = nil
         lastFailedAction = nil
@@ -1061,10 +1242,12 @@ final class CineMatchViewModel {
     /// Les cinq et leurs marques. Les films eux-mêmes restent, le temps du
     /// fondu de sortie.
     private func clearFive() {
+        CineMatchEveningStore.clear()
+        launchedAt = nil
         marks = [:]
         refusalReasons = [:]
         freshFilmIDs = []
-        replaceOutcome = nil
+        clearReplaceOutcome()
         isReplacing = false
         replaceGeneration += 1
         sessionID = nil

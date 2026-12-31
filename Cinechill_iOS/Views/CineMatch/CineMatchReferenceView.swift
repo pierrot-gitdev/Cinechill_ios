@@ -19,7 +19,9 @@ struct CineMatchReferenceView: View {
     let viewModel: CineMatchViewModel
 
     @EnvironmentObject private var libraryStore: LibraryStore
+    @Environment(DoorStore.self) private var doorStore
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(MediaFormat.storageKey) private var formatRaw = MediaFormat.film.rawValue
 
     /// Le film touché. Il s'allume avant qu'on parte, comme dans
     /// `CineMatchStartView`, et plus aucun autre ne se prend.
@@ -133,25 +135,72 @@ struct CineMatchReferenceView: View {
         }
     }
 
+    private var otherFormat: MediaFormat { isSeries ? .film : .series }
+    /// Le titre existe, mais dans l'autre format : « Dark » cherché parmi les
+    /// films.
+    private var isInOtherFormat: Bool { !search.results(for: otherFormat).isEmpty }
+
     private var nothingFound: some View {
         let title = isSeries
             ? String(localized: "Aucune série à ce nom.", bundle: .app)
             : String(localized: "Aucun film à ce nom.", bundle: .app)
+        let detail = nothingFoundDetail
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .planFont(14, weight: .medium)
-                .foregroundStyle(Ink.ink)
-            Text("Vérifie l'orthographe ou essaie le titre original.", bundle: .app)
-                .planFont(13.5)
-                .foregroundStyle(Ink.ink2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .planFont(14, weight: .medium)
+                    .foregroundStyle(Ink.ink)
+                Text(detail)
+                    .planFont(13.5)
+                    .foregroundStyle(Ink.ink2)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+
+            if canSearchOtherFormat {
+                Button(action: searchOtherFormat) {
+                    Text(isSeries
+                         ? String(localized: "Chercher parmi les films", bundle: .app)
+                         : String(localized: "Chercher parmi les séries", bundle: .app))
+                        .planFont(14, weight: .semibold)
+                        .foregroundStyle(Ink.ink)
+                        .padding(.trailing, 18)
+                        .frame(minHeight: Metrics.control)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableScaleStyle(scale: 0.97))
+            }
         }
-        .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 18)
-        .accessibilityElement(children: .combine)
         // Le champ garde la main pendant la frappe : sans annonce, VoiceOver
         // ne dit pas que la recherche est finie.
-        .onAppear { AccessibilityNotification.Announcement(title).post() }
+        .onAppear { AccessibilityNotification.Announcement(title + " " + detail).post() }
+    }
+
+    /// Chaque format a sa Porte : fermée, on ne cherche pas derrière.
+    private var canSearchOtherFormat: Bool {
+        isInOtherFormat && doorStore.door(for: otherFormat).unlocked
+    }
+
+    private var nothingFoundDetail: String {
+        guard isInOtherFormat else {
+            return String(localized: "Vérifie l'orthographe ou essaie le titre original.", bundle: .app)
+        }
+        return switch (isSeries, canSearchOtherFormat) {
+        case (false, true): String(localized: "On a trouvé une série.", bundle: .app)
+        case (true, true): String(localized: "On a trouvé un film.", bundle: .app)
+        case (false, false):
+            String(localized: "On a trouvé une série, mais CinéMatch n'est pas encore ouvert pour les séries.", bundle: .app)
+        case (true, false):
+            String(localized: "On a trouvé un film, mais CinéMatch n'est pas encore ouvert pour les films.", bundle: .app)
+        }
+    }
+
+    /// La recherche reste, l'interrupteur Films · Séries suit.
+    private func searchOtherFormat() {
+        viewModel.searchOtherFormat()
+        formatRaw = viewModel.format.rawValue
     }
 
     private func resultRow(_ item: MediaItem) -> some View {

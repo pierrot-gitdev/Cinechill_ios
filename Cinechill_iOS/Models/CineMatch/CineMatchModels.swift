@@ -53,14 +53,14 @@ nonisolated enum CineMatchEngagement: String, CaseIterable, Codable, Sendable {
 ///
 /// Le style ne retire aucun candidat des cinq : il choisit seulement les six
 /// films qu'on propose comme point de départ.
-nonisolated enum CineMatchStyle: String, CaseIterable, Hashable, Sendable {
+nonisolated enum CineMatchStyle: String, CaseIterable, Hashable, Codable, Sendable {
     case thriller, action, scifi, comedy, drama, romance, horror, animation, history, documentary
 }
 
 /// « Comme Heat, mais… ? » : ce qu'on change au film choisi. Le serveur ne
 /// propose que celles qui ont un sens pour lui : rien de plus récent qu'un
 /// film de 2023, rien de moins connu qu'un film confidentiel.
-nonisolated enum CineMatchTweak: String, CaseIterable, Hashable, Sendable {
+nonisolated enum CineMatchTweak: String, CaseIterable, Hashable, Codable, Sendable {
     case recent, lesser, lighter, darker
 }
 
@@ -68,7 +68,7 @@ nonisolated enum CineMatchTweak: String, CaseIterable, Hashable, Sendable {
 /// cinq doivent partager (une situation, un lieu, une ambiance…). `key` est
 /// ce que le serveur attend en retour ; `label`, le texte affiché, dans la
 /// langue de l'app et le même pour tous les films (« Un duo comique »).
-nonisolated struct CineMatchFacet: Identifiable, Hashable, Sendable {
+nonisolated struct CineMatchFacet: Identifiable, Hashable, Codable, Sendable {
     let key: String
     let label: String
 
@@ -133,13 +133,13 @@ nonisolated struct CineMatchStarterPage: Equatable, Sendable {
 
 /// Où en est l'histoire d'une série proposée. La carte l'écrit toujours :
 /// commencer une série annulée, c'est savoir qu'elle n'aura pas de fin.
-nonisolated enum CineMatchSeriesStatus: String, Sendable {
+nonisolated enum CineMatchSeriesStatus: String, Codable, Sendable {
     case ended, returning, canceled
 }
 
 /// Un film de la galerie, montré en affiche : sur les tuiles et parmi les films
 /// de départ.
-nonisolated struct CineMatchGalleryFilm: Identifiable, Hashable, Sendable {
+nonisolated struct CineMatchGalleryFilm: Identifiable, Hashable, Codable, Sendable {
     let id: Int
     let title: String
     let posterPath: String?
@@ -173,7 +173,7 @@ nonisolated struct CineMatchDarkerQuestion: Hashable, Sendable {
 /// aussi : `item` en est alors le dossier, et la durée celle d'un épisode.
 /// Pourquoi un des cinq est là, dit sous son titre. Le serveur ne la donne
 /// que s'il en a une solide.
-nonisolated enum CineMatchReason: Hashable, Sendable {
+nonisolated enum CineMatchReason: Hashable, Codable, Sendable {
     /// Le film porte ce qu'on a voulu retrouver du film de départ (« Un
     /// braquage »).
     case facet(String)
@@ -186,7 +186,7 @@ nonisolated enum CineMatchReason: Hashable, Sendable {
 /// Pourquoi on écarte un des cinq, en un toucher (lot 1, 16 novembre 2026).
 /// Les quatre premières ne valent que pour la soirée ; « Ne plus me le proposer »
 /// l'écarte pour toujours.
-nonisolated enum CineMatchRefusalReason: String, Sendable {
+nonisolated enum CineMatchRefusalReason: String, Codable, Sendable {
     /// « Pas ce genre » : son genre est écarté ce soir.
     case genre
     /// « Trop sombre » : la soirée cherche plus léger.
@@ -199,9 +199,15 @@ nonisolated enum CineMatchRefusalReason: String, Sendable {
     case taste
 }
 
+/// Ce qu'on a pensé d'un des cinq qu'on avait déjà vu. Les mêmes réponses que
+/// la question du lendemain.
+nonisolated enum CineMatchOpinion: String, Codable, Sendable {
+    case loved, liked, disliked
+}
+
 /// Le ton d'un des cinq, d'après sa fiche : il décide si l'on propose « Trop
 /// sombre » ou « Trop léger » quand on l'écarte.
-nonisolated enum CineMatchTone: String, Sendable {
+nonisolated enum CineMatchTone: String, Codable, Sendable {
     case dark, light
 }
 
@@ -211,7 +217,7 @@ nonisolated enum CineMatchEveningEvent: String, Sendable {
     case start, abandon, nothing
 }
 
-nonisolated struct CineMatchFilm: Identifiable, Hashable, Sendable {
+nonisolated struct CineMatchFilm: Identifiable, Hashable, Codable, Sendable {
     let item: MediaItem
     /// La durée du film, ou celle d'un épisode.
     let runtimeMinutes: Int?
@@ -260,19 +266,19 @@ nonisolated struct CineMatchFilm: Identifiable, Hashable, Sendable {
         return URL(string: "youtube://www.youtube.com/watch?v=\(trailerKey)")
     }
 
-    /// Les URLs d'app native à tenter, dans l'ordre. Les plateformes de la
-    /// personne passent d'abord : ouvrir Netflix pour un film qui est aussi sur
-    /// Prime Video, alors qu'elle n'a que Prime, l'enverrait vers un mur.
-    func watchAppURLCandidates(preferring platformIDs: [String]) -> [URL] {
-        orderedProviderIDs(preferring: platformIDs).flatMap {
-            StreamingProviderLink.appURLs(forProviderID: $0, title: item.title)
-        }
-    }
-
-    func watchWebURL(preferring platformIDs: [String]) -> URL? {
-        orderedProviderIDs(preferring: platformIDs).lazy
-            .compactMap(TMDBDetailWatchProviderItem.webURL(forProviderID:))
-            .first
+    /// Où ouvrir le film, une plateforme à la fois : celle qu'on affiche
+    /// d'abord, par son app puis par son site. Toutes les apps passaient avant
+    /// les sites : « Lancer sur Netflix » ouvrait Prime Video quand l'app
+    /// Netflix n'était pas installée.
+    func watchLinks(preferring platformIDs: [String]) -> [CineMatchWatchLink] {
+        orderedProviderIDs(preferring: platformIDs)
+            .map {
+                CineMatchWatchLink(
+                    appURLs: StreamingProviderLink.appURLs(forProviderID: $0, title: item.title),
+                    webURL: TMDBDetailWatchProviderItem.webURL(forProviderID: $0)
+                )
+            }
+            .filter { !$0.appURLs.isEmpty || $0.webURL != nil }
     }
 
     /// La plateforme à afficher : une des siennes si le film y est, sinon la
@@ -300,9 +306,15 @@ nonisolated struct CineMatchFilm: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Les adresses d'un film sur une plateforme : son app, puis son site.
+nonisolated struct CineMatchWatchLink: Equatable, Sendable {
+    let appURLs: [URL]
+    let webURL: URL?
+}
+
 /// Ce que le serveur a dû relâcher pour trouver assez de films, pour que
 /// l'app le dise.
-nonisolated struct CineMatchWidening: Equatable, Sendable {
+nonisolated struct CineMatchWidening: Equatable, Codable, Sendable {
     let duration: Bool
     let platforms: Bool
 }

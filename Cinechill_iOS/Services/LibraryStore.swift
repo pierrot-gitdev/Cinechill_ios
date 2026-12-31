@@ -587,6 +587,17 @@ final class LibraryStore: ObservableObject {
         }
     }
 
+    /// « Pas aimé » dit dans CinéMatch, sur un film déjà vu : rien n'attend la
+    /// réponse à l'écran, un échec s'annonce comme les autres écritures.
+    func recordDislike(_ item: MediaItem) async {
+        do {
+            try await setFilmVerdict(item, verdict: .disliked)
+        } catch {
+            errorMessage = error.localizedDescription
+            writeFailure = UUID()
+        }
+    }
+
     /// L'appel lui-même, sans instance : les actions d'une notification
     /// arrivent parfois dans une app lancée en arrière-plan, où aucune vue n'a
     /// encore créé de bibliothèque.
@@ -664,6 +675,7 @@ final class LibraryStore: ObservableObject {
         // programmés sur le téléphone, eux, partiraient encore.
         LocalReminders.cancelAll()
         PendingVerdict.clear()
+        CineMatchEveningStore.clear()
         // La clé de récupération mène à un compte qui n'existe plus.
         if let uid { SessionRestore.forget(uid: uid) }
         // Seule déconnexion qui reste : le compte n'existe plus. L'app

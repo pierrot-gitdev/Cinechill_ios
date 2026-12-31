@@ -75,7 +75,15 @@ struct CineMatchView: View {
             // Elle remesure la Porte elle-même après une page de déceptions, et
             // les cœurs se comptent sur la galerie.
             .fullScreenCover(item: $tasteGrid) { kind in
-                TasteGridSheet(kind: kind, format: format, onClose: { _ in tasteGrid = nil })
+                TasteGridSheet(
+                    kind: kind,
+                    format: format,
+                    onDiscover: {
+                        tasteGrid = nil
+                        selectedTab = 2
+                    },
+                    onClose: { _ in tasteGrid = nil }
+                )
                     .environmentObject(libraryStore)
                     .environment(doorStore)
             }
@@ -103,7 +111,9 @@ struct CineMatchView: View {
             }
         }
         .task {
-            viewModel.setFormat(format)
+            // Une soirée retrouvée garde ses cinq films, même si l'interrupteur
+            // est passé sur l'autre format depuis : il attend l'accueil.
+            viewModel.requestFormat(format)
             viewModel.useSettingsPlatforms(libraryStore.preferredPlatformIDs)
             handleDoorRequest()
         }

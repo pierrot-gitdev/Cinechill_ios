@@ -154,7 +154,15 @@ struct MainTabView: View {
                 .environment(doorStore)
         }
         .fullScreenCover(item: $doorGrid) { request in
-            TasteGridSheet(kind: request.kind, format: request.format) { _ in doorGrid = nil }
+            TasteGridSheet(
+                kind: request.kind,
+                format: request.format,
+                onDiscover: {
+                    doorGrid = nil
+                    selectedTab = 2
+                },
+                onClose: { _ in doorGrid = nil }
+            )
                 .environmentObject(libraryStore)
                 .environment(doorStore)
         }
@@ -236,12 +244,15 @@ struct MainTabView: View {
             case .active:
                 VisitReporter.appDidBecomeActive()
                 LocalReminders.appDidBecomeActive()
+                // La soirée CinéMatch : celle d'hier s'efface, celle de ce soir
+                // revient si iOS avait fermé l'app.
+                cineMatchModel.resumeEvening()
                 // Les films balayés hors ligne partent dès l'ouverture : ils
                 // attendaient qu'on revienne sur Découvrir, et manquaient
                 // dans la galerie d'ici là.
                 Task { await swipeModel.resumePending() }
-                // L'avis du lendemain, dans l'app : une fois, à la première
-                // ouverture à partir du lendemain 5 h.
+                // L'avis du lendemain, dans l'app, à la première ouverture à
+                // partir du lendemain 5 h, et une fois encore après « Plus tard ».
                 if let item = PendingVerdict.takeDue() {
                     presentNotificationSheet(.verdict(item))
                 }

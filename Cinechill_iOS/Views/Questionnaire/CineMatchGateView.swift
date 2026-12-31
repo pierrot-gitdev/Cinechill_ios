@@ -251,8 +251,8 @@ struct CineMatchGateView: View {
     /// après coup retrouve la porte déjà ouverte, sans rejouer la cérémonie.
     private func playOpeningIfNeeded() async {
         guard door.unlocked else {
-            // Le serveur a refermé la porte — un film retiré de la galerie
-            // suffit. L'écran le suit sans discuter.
+            // La Porte n'est pas encore ouverte, ou celle d'un autre compte
+            // l'était. Une fois ouverte, elle ne se referme plus.
             openProgress = 0
             zoom = 1
             isOpening = false
