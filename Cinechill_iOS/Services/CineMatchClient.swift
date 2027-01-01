@@ -214,6 +214,7 @@ nonisolated struct BackendCineMatchClient: CineMatchFetching, Sendable {
             widening: decoded.widened.map {
                 CineMatchWidening(duration: $0.duration ?? false, platforms: $0.platforms ?? false)
             },
+            distance: decoded.distant.map { CineMatchDistance(isFar: $0.far ?? true, elsewhere: $0.elsewhere ?? false) },
             sessionID: decoded.sessionId,
             dropped: decoded.dropped ?? []
         )
@@ -595,9 +596,15 @@ private nonisolated struct WidenedDTO: Decodable, Sendable {
     let platforms: Bool?
 }
 
+private nonisolated struct DistantDTO: Decodable, Sendable {
+    let far: Bool?
+    let elsewhere: Bool?
+}
+
 private nonisolated struct FiveResponseDTO: Decodable, Sendable {
     let films: [FiveFilmDTO]
     let widened: WidenedDTO?
+    let distant: DistantDTO?
     let sessionId: String?
     let dropped: [Int]?
 }

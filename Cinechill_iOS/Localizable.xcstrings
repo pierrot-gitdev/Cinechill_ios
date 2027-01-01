@@ -5707,6 +5707,22 @@
         }
       }
     },
+    "Chercher partout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search everywhere"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chercher partout"
+          }
+        }
+      }
+    },
     "Chercher un acteur ou un réalisateur" : {
       "localizations" : {
         "en" : {
@@ -10322,6 +10338,38 @@
         }
       }
     },
+    "Il y a des films plus proches sur d'autres plateformes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are closer movies on other platforms."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il y a des films plus proches sur d'autres plateformes."
+          }
+        }
+      }
+    },
+    "Il y a des séries plus proches sur d'autres plateformes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are closer shows on other platforms."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il y a des séries plus proches sur d'autres plateformes."
+          }
+        }
+      }
+    },
     "Ils le verront dans leurs notifications." : {
       "localizations" : {
         "en" : {
@@ -14350,6 +14398,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On n'a pas trouvé de film dans la vidéo. Tape son titre."
+          }
+        }
+      }
+    },
+    "On n'a rien trouvé de très proche." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We didn't find anything very close."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a rien trouvé de très proche."
+          }
+        }
+      }
+    },
+    "On n'a rien trouvé de très proche sur tes plateformes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We didn't find anything very close on your platforms."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On n'a rien trouvé de très proche sur tes plateformes."
           }
         }
       }

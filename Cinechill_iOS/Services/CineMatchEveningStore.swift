@@ -37,6 +37,9 @@ nonisolated struct CineMatchSavedEvening: Codable, Sendable {
     let launchedAt: Date?
     /// Absent des soirées gardées par une version d'avant janvier 2027.
     var launchAddedSeason: Bool?
+    /// Absents eux aussi des soirées gardées par une version plus ancienne.
+    var distance: CineMatchDistance?
+    var searchesEverywhere: Bool?
 }
 
 nonisolated enum CineMatchEveningStore {

@@ -320,10 +320,21 @@ nonisolated struct CineMatchWidening: Equatable, Codable, Sendable {
     let platforms: Bool
 }
 
+/// Ce que la soirée permet est loin du titre choisi.
+nonisolated struct CineMatchDistance: Equatable, Codable, Sendable {
+    /// Aucun des cinq ne lui ressemble vraiment. Faux : certains conviennent,
+    /// mais d'autres plateformes en ont de bien plus proches.
+    let isFar: Bool
+    /// De plus proches existent hors des plateformes demandées.
+    let elsewhere: Bool
+}
+
 nonisolated struct CineMatchFiveResponse: Equatable, Sendable {
     let films: [CineMatchFilm]
     /// `nil` : rien n'a été élargi.
     let widening: CineMatchWidening?
+    /// `nil` : les films sont proches, ou le serveur ne sait pas le dire.
+    var distance: CineMatchDistance? = nil
     /// La séance écrite côté serveur : un remplacement s'y raccroche.
     var sessionID: String? = nil
     /// Remplacement seulement : les films gardés que le serveur remplace aussi,

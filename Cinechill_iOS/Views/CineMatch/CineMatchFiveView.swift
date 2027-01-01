@@ -313,8 +313,10 @@ struct CineMatchFiveView: View {
 
             // Ce qu'on a demandé, en une ligne : le film touché, le second
             // film, la retouche. Sans elle, rien ne disait plus pourquoi ces
-            // cinq-là. Absente après « Peu importe ».
-            if mode == .five, !isLaunched, let line = requestLine {
+            // cinq-là. Absente après « Peu importe », et au texte agrandi quand il
+            // faut dire que rien n'est proche : les deux écrasaient l'affiche.
+            if mode == .five, !isLaunched, !(typeSize.isAccessibilitySize && viewModel.distance != nil),
+               let line = requestLine {
                 Text(line)
                     .planFont(13)
                     .foregroundStyle(Ink.ink2)
@@ -330,6 +332,10 @@ struct CineMatchFiveView: View {
 
             if mode == .five, !isLaunched, let refusal = viewModel.lastingRefusal {
                 lastingRefusalLine(refusal)
+            }
+
+            if mode == .five, !isLaunched, let distance = viewModel.distance {
+                distanceLine(distance)
             }
 
             if showsSwipeHint, !isLaunched, !isTrailerOpen {
@@ -509,6 +515,52 @@ struct CineMatchFiveView: View {
         }
         .transition(.opacity)
         .animation(.easeOut(duration: 0.2), value: refusal)
+    }
+
+    /// Les cinq sont loin du titre choisi : on le dit, et s'il y a plus proche
+    /// sur d'autres plateformes, un toucher y va.
+    private func distanceLine(_ distance: CineMatchDistance) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+
+        return layout {
+            Text(distanceText(distance))
+                .planFont(13)
+                .foregroundStyle(Ink.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if distance.elsewhere {
+                Button {
+                    Task { await viewModel.searchEverywhere() }
+                } label: {
+                    Text("Chercher partout", bundle: .app)
+                        .planFont(13, weight: .semibold)
+                        .foregroundStyle(Ink.ink)
+                        .fixedSize()
+                        .padding(.vertical, 14)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableScaleStyle(scale: 0.97))
+                // La cible fait 44 pt sans écarter les lignes.
+                .padding(.vertical, -14)
+                .disabled(viewModel.isReplacing)
+            }
+        }
+    }
+
+    private func distanceText(_ distance: CineMatchDistance) -> String {
+        guard distance.isFar else {
+            return isSeries
+                ? String(localized: "Il y a des séries plus proches sur d'autres plateformes.", bundle: .app)
+                : String(localized: "Il y a des films plus proches sur d'autres plateformes.", bundle: .app)
+        }
+        // Une soirée peut ne demander que des films à louer. Au texte agrandi,
+        // la phrase courte laisse sa place à l'affiche.
+        return distance.elsewhere && !viewModel.situation.platformIDs.isEmpty && !typeSize.isAccessibilitySize
+            ? String(localized: "On n'a rien trouvé de très proche sur tes plateformes.", bundle: .app)
+            : String(localized: "On n'a rien trouvé de très proche.", bundle: .app)
     }
 
     private func lastingRefusalText(_ refusal: CineMatchViewModel.LastingRefusal) -> String {

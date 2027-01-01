@@ -142,6 +142,12 @@ final class CineMatchViewModel {
     private(set) var films: [CineMatchFilm] = []
     private(set) var currentIndex = 0
     private(set) var widening: CineMatchWidening?
+    /// Les cinq sont loin du titre choisi.
+    private(set) var distance: CineMatchDistance?
+    /// « Chercher partout » : ces cinq-là, et leurs remplaçants, viennent de
+    /// toutes les plateformes. Le réglage de « Ce soir » n'en bouge pas, et la
+    /// recherche suivante le retrouve.
+    private var searchesEverywhere = false
     private(set) var dailyFilm: CineMatchFilm?
     /// La proposition du jour remplace un film qu'on vient de ranger en
     /// galerie : l'écran le dit, et l'attente parle d'un autre film.
@@ -315,6 +321,7 @@ final class CineMatchViewModel {
         films = []
         currentIndex = 0
         widening = nil
+        distance = nil
         dailyFilm = nil
         dailyReplacedSeen = false
         concludedFilm = nil
@@ -330,6 +337,7 @@ final class CineMatchViewModel {
         films = []
         currentIndex = 0
         widening = nil
+        distance = nil
         concludedFilm = nil
         step = .style
         beginEvening()
@@ -350,6 +358,7 @@ final class CineMatchViewModel {
         films = []
         currentIndex = 0
         widening = nil
+        distance = nil
         concludedFilm = nil
         // Ici et non au retour à l'accueil : la page y garde ses résultats le
         // temps de son fondu.
@@ -912,7 +921,7 @@ final class CineMatchViewModel {
         }
         do {
             let response = try await client.picks(
-                situation: situation, anchorID: fiveAnchorID, secondID: fiveSecondID, facets: fiveFacets,
+                situation: fiveSituation, anchorID: fiveAnchorID, secondID: fiveSecondID, facets: fiveFacets,
                 tweak: fiveTweak, style: fiveStyle, likesAnchor: isReferenceRun, format: format,
                 replacing: CineMatchReplacement(
                     sessionID: sessionID, keepIDs: keepIDs, seenIDs: seenIDs, refusedIDs: refusedIDs,
@@ -1068,6 +1077,25 @@ final class CineMatchViewModel {
         }
     }
 
+    /// La soirée telle qu'on la demande pour les cinq.
+    private var fiveSituation: CineMatchSituation {
+        guard searchesEverywhere else { return situation }
+        var wide = situation
+        wide.platformIDs = []
+        wide.includesRentals = false
+        return wide
+    }
+
+    /// « Chercher partout » : la même demande, sans les plateformes.
+    func searchEverywhere() async {
+        guard step == .five, !isReplacing, distance?.elsewhere == true else { return }
+        flushExposureInBackground()
+        searchesEverywhere = true
+        // Ici et non dans la tâche : un second toucher ne relance rien.
+        step = .loadingFive
+        await perform { [weak self] in await self?.loadFive() }
+    }
+
     private func loadFive() async {
         let anchorID = anchor?.id
         let secondID = anchor == nil ? nil : secondFilm?.id
@@ -1078,7 +1106,7 @@ final class CineMatchViewModel {
         errorMessage = nil
         do {
             let response = try await client.picks(
-                situation: situation, anchorID: anchorID, secondID: secondID, facets: facets,
+                situation: fiveSituation, anchorID: anchorID, secondID: secondID, facets: facets,
                 tweak: tweak, style: style, likesAnchor: isReferenceRun, format: format,
                 replacing: nil, evening: eveningID
             )
@@ -1099,6 +1127,7 @@ final class CineMatchViewModel {
             freshFilmIDs = []
             clearReplaceOutcome()
             widening = response.widening
+            distance = response.distance
             currentIndex = 0
             pendingFiveExposure = []
             step = .five
@@ -1153,7 +1182,8 @@ final class CineMatchViewModel {
             films: films, currentIndex: currentIndex, marks: marks, refusalReasons: refusalReasons,
             widening: widening, sessionID: sessionID, isReferenceRun: isReferenceRun,
             anchor: anchor, secondFilm: secondFilm, facets: askedFacets, tweak: chosenTweak, style: fiveStyle,
-            concludedFilm: concludedFilm, launchedAt: launchedAt, launchAddedSeason: launchAddedSeason
+            concludedFilm: concludedFilm, launchedAt: launchedAt, launchAddedSeason: launchAddedSeason,
+            distance: distance, searchesEverywhere: searchesEverywhere
         ))
     }
 
@@ -1181,6 +1211,8 @@ final class CineMatchViewModel {
         marks = saved.marks
         refusalReasons = saved.refusalReasons
         widening = saved.widening
+        distance = saved.distance
+        searchesEverywhere = saved.searchesEverywhere ?? false
         sessionID = saved.sessionID
         isReferenceRun = saved.isReferenceRun
         referenceOpensKeyboard = false
@@ -1298,6 +1330,7 @@ final class CineMatchViewModel {
         isReplacing = false
         replaceGeneration += 1
         sessionID = nil
+        searchesEverywhere = false
         fiveAnchorID = nil
         fiveSecondID = nil
         fiveFacets = []
